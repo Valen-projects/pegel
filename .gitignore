@@ -1,0 +1,13 @@
+# Editor & System
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Testmusik nie hochladen
+*.mp3
+*.flac
+*.ogg
+*.oga
+*.m4a

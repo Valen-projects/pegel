@@ -1,0 +1,174 @@
+/*
+ * Modul: Playlist-Fenster.
+ *
+ * Zeigt die Titelliste. Einfacher Klick wählt aus, Doppelklick spielt ab.
+ * Unten: Ordner öffnen, Zufall, Wiederholen und eine Zusammenfassung.
+ *
+ * Ein Titel ("track") ist ein einfaches Objekt, das jede Musikquelle liefert:
+ *   { id, title, artist, album, duration, format, unplayable }
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+(function (Pegel) {
+  'use strict';
+
+  Pegel.modules.register({
+    id: 'window.playlist',
+    type: 'window',
+    name: 'Playlist-Fenster',
+
+    start(ctx) {
+      const { ui, events } = ctx;
+
+      const win = ui.createWindow({ id: 'playlist', title: 'Playlist', className: 'pg-playlist' });
+
+      win.body.innerHTML = `
+        <ol class="pg-tracklist" data-ref="list" role="listbox" tabindex="0" aria-label="Titelliste"></ol>
+        <div class="pg-playlist-footer">
+          <button class="pg-btn pg-btn-text" type="button" data-cmd="open-folder">${ui.icon('folder')}<span>Ordner öffnen</span></button>
+          <button class="pg-btn pg-btn-text" type="button" data-cmd="toggle-shuffle" data-ref="shuffle" aria-pressed="false">${ui.icon('shuffle')}<span>Zufall</span></button>
+          <button class="pg-btn pg-btn-text" type="button" data-cmd="toggle-repeat" data-ref="repeat" aria-pressed="false">${ui.icon('repeat')}<span>Wiederholen</span></button>
+          <span class="pg-playlist-summary" data-ref="summary"></span>
+        </div>
+      `;
+
+      const refs = ui.refs(win.root);
+      let tracks = [];
+      let selectedIndex = -1;
+      let currentIndex = -1;
+
+      // --- Bedienung -----------------------------------------------------
+      win.body.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cmd]');
+        if (btn) {
+          events.emit('cmd:' + btn.dataset.cmd);
+          return;
+        }
+        const item = e.target.closest('.pg-track');
+        if (item) select(Number(item.dataset.index));
+      });
+
+      refs.list.addEventListener('dblclick', (e) => {
+        const item = e.target.closest('.pg-track');
+        if (item) events.emit('cmd:play-index', Number(item.dataset.index));
+      });
+
+      // --- Anzeige -------------------------------------------------------
+      function displayName(track) {
+        return track.artist ? `${track.artist} – ${track.title}` : track.title;
+      }
+
+      function renderTracks(list) {
+        tracks = list;
+        selectedIndex = -1;
+        refs.list.replaceChildren();
+
+        if (!tracks.length) {
+          const empty = document.createElement('li');
+          empty.className = 'pg-empty';
+          empty.textContent = 'Noch keine Musik geladen. Klicke auf „Ordner öffnen“.';
+          refs.list.append(empty);
+        } else {
+          const frag = document.createDocumentFragment();
+          tracks.forEach((track, i) => frag.append(buildItem(track, i)));
+          refs.list.append(frag);
+        }
+        updateCurrent();
+        updateSummary();
+      }
+
+      function buildItem(track, index) {
+        const li = document.createElement('li');
+        li.className = 'pg-track';
+        li.dataset.index = index;
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', 'false');
+
+        const num = document.createElement('span');
+        num.className = 'pg-track-num';
+        num.textContent = `${index + 1}.`;
+
+        const name = document.createElement('span');
+        name.className = 'pg-track-title';
+        name.textContent = displayName(track);
+        name.title = displayName(track);
+
+        const time = document.createElement('span');
+        time.className = 'pg-track-time';
+        time.textContent = Number.isFinite(track.duration) ? ui.formatTime(track.duration) : '';
+
+        li.append(num, name, time);
+        if (track.unplayable) li.classList.add('is-unplayable');
+        return li;
+      }
+
+      /** Einen Titel neu zeichnen, z. B. wenn Tags oder Dauer nachgeladen wurden. */
+      function updateTrack(index) {
+        const old = refs.list.querySelector(`.pg-track[data-index="${index}"]`);
+        if (!old || !tracks[index]) return;
+        const fresh = buildItem(tracks[index], index);
+        fresh.className = old.className;
+        fresh.setAttribute('aria-selected', old.getAttribute('aria-selected'));
+        old.replaceWith(fresh);
+        updateSummary();
+      }
+
+      function select(index) {
+        const prev = refs.list.querySelector('.pg-track.is-selected');
+        if (prev) {
+          prev.classList.remove('is-selected');
+          prev.setAttribute('aria-selected', 'false');
+        }
+        selectedIndex = index;
+        const item = refs.list.querySelector(`.pg-track[data-index="${index}"]`);
+        if (item) {
+          item.classList.add('is-selected');
+          item.setAttribute('aria-selected', 'true');
+          item.scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      function setCurrent(index) {
+        currentIndex = index;
+        updateCurrent();
+      }
+
+      function updateCurrent() {
+        refs.list.querySelectorAll('.pg-track.is-current').forEach((el) => el.classList.remove('is-current'));
+        const item = refs.list.querySelector(`.pg-track[data-index="${currentIndex}"]`);
+        if (item) {
+          item.classList.add('is-current');
+          item.scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      function updateSummary() {
+        const total = tracks.reduce((sum, t) => sum + (Number.isFinite(t.duration) ? t.duration : 0), 0);
+        const count = `${tracks.length} Titel`;
+        refs.summary.textContent = total > 0 ? `${count} · ${ui.formatTime(total)}` : count;
+      }
+
+      function setShuffle(on) {
+        refs.shuffle.setAttribute('aria-pressed', String(Boolean(on)));
+      }
+
+      function setRepeat(on) {
+        refs.repeat.setAttribute('aria-pressed', String(Boolean(on)));
+      }
+
+      // --- Startzustand --------------------------------------------------
+      ctx.desktop.appendChild(win.root);
+      renderTracks([]);
+
+      return {
+        renderTracks,
+        updateTrack,
+        select,
+        setCurrent,
+        setShuffle,
+        setRepeat,
+        getSelectedIndex: () => selectedIndex,
+      };
+    },
+  });
+})(window.Pegel);
