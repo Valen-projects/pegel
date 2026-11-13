@@ -385,32 +385,61 @@
         });
       }
 
+      // Gezeichnete Zeilen (Position → Element). Vorhandene Zeilen bleiben
+      // stehen und bekommen nur neue Markierungen – sonst trifft der zweite
+      // Klick eines Doppelklicks eine neue Zeile und zählt nicht als Doppelklick.
+      let drawn = new Map();
+      let drawnRows = null;
+
+      function makeRow(i, cols) {
+        const row = document.createElement('div');
+        row.className = 'pg-lib-row';
+        row.dataset.pos = i;
+        row.style.top = `${i * ROW}px`;
+        row.setAttribute('role', 'option');
+        row.title = tooltipFor(rows[i]);
+        cellsFor(rows[i]).forEach((text, k) => {
+          const span = document.createElement('span');
+          span.className = 'pg-lib-cell' + (cols[k] && cols[k].num ? ' is-num' : '');
+          span.textContent = text;
+          row.append(span);
+        });
+        return row;
+      }
+
       function drawRows() {
         const box = refs.rows;
+        if (drawnRows !== rows) {
+          // Andere Liste (Ansicht, Sortierung, Suche …): alles neu.
+          drawn.forEach((el) => el.remove());
+          drawn = new Map();
+          drawnRows = rows;
+        }
         refs.spacer.style.height = `${rows.length * ROW}px`;
         const first = Math.max(0, Math.floor(box.scrollTop / ROW) - OVERSCAN);
         const last = Math.min(rows.length, Math.ceil((box.scrollTop + box.clientHeight) / ROW) + OVERSCAN);
+        for (const [i, el] of drawn) {
+          if (i < first || i >= last) {
+            el.remove();
+            drawn.delete(i);
+          }
+        }
         const cols = columns();
         const frag = document.createDocumentFragment();
         for (let i = first; i < last; i++) {
-          const item = rows[i];
-          const row = document.createElement('div');
-          row.className = 'pg-lib-row' + (selected.has(i) ? ' is-selected' : '') + (i === cursor ? ' is-cursor' : '');
-          row.dataset.pos = i;
-          row.style.top = `${i * ROW}px`;
-          row.setAttribute('role', 'option');
-          row.setAttribute('aria-selected', String(selected.has(i)));
-          row.title = tooltipFor(item);
-          cellsFor(item).forEach((text, k) => {
-            const span = document.createElement('span');
-            span.className = 'pg-lib-cell' + (cols[k] && cols[k].num ? ' is-num' : '');
-            span.textContent = text;
-            row.append(span);
-          });
-          frag.append(row);
+          if (!drawn.has(i)) {
+            const el = makeRow(i, cols);
+            drawn.set(i, el);
+            frag.append(el);
+          }
         }
-        box.querySelectorAll('.pg-lib-row').forEach((r) => r.remove());
         box.append(frag);
+        for (const [i, el] of drawn) {
+          const on = selected.has(i);
+          el.classList.toggle('is-selected', on);
+          el.classList.toggle('is-cursor', i === cursor);
+          el.setAttribute('aria-selected', String(on));
+        }
         // Spaltenköpfe um die Breite der Scrollleiste einrücken, damit sie über den Spalten stehen.
         refs.head.style.paddingRight = `${Math.max(0, box.offsetWidth - box.clientWidth - 2)}px`;
       }
@@ -668,13 +697,24 @@
         return row ? Number(row.dataset.pos) : -1;
       }
 
+      // Doppelklick: über "dblclick" und zur Sicherheit über den Klickzähler
+      // (e.detail) – je nachdem, was das System meldet. Nur einmal auslösen.
+      let lastActivate = -Infinity;
+      function activateOnce(pos) {
+        const now = performance.now();
+        if (now - lastActivate < 500) return;
+        lastActivate = now;
+        activate(pos);
+      }
       refs.rows.addEventListener('click', (e) => {
         const pos = rowPos(e);
-        if (pos >= 0) select(pos, { add: e.ctrlKey || e.metaKey, range: e.shiftKey });
+        if (pos < 0) return;
+        if (e.detail === 2 && !e.ctrlKey && !e.metaKey && !e.shiftKey) activateOnce(pos);
+        else select(pos, { add: e.ctrlKey || e.metaKey, range: e.shiftKey });
       });
       refs.rows.addEventListener('dblclick', (e) => {
         const pos = rowPos(e);
-        if (pos >= 0) activate(pos);
+        if (pos >= 0) activateOnce(pos);
       });
 
       refs.head.addEventListener('click', (e) => {
