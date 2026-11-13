@@ -32,7 +32,8 @@
     reset:   {
       stroke: 'M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5',
     },
-    minimize: { fill: 'M5 15h14v3H5z' },
+    minimize: { fill: 'M5 5h14v3H5z' },       // Fenster einklappen (nur Titelleiste)
+    taskbar:  { fill: 'M5 16h14v3H5z' },      // ganz Pegel in die Taskleiste
     close:    { stroke: 'M6.5 6.5l11 11M17.5 6.5l-11 11' },
     power:    { stroke: 'M12 3.5v8M7 6.5a7.5 7.5 0 1 0 10 0' },
   };

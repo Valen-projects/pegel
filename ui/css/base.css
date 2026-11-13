@@ -19,7 +19,12 @@ body {
   font-size: 13px;
   line-height: 1.35;
   -webkit-font-smoothing: antialiased;
+  /* Wie ein echtes Programm: Klicken und Ziehen markiert keinen Text.
+     Ausnahmen: Eingabefelder und der Info-Text (.pg-doc). */
+  -webkit-user-select: none;
+  user-select: none;
 }
+input, textarea { -webkit-user-select: text; user-select: text; }
 
 button, input { font: inherit; color: inherit; }
 
@@ -608,6 +613,7 @@ html.pg-overlay body { background: transparent; }
   font-size: 13px;
   line-height: 1.55;
   scrollbar-color: var(--pg-scrollbar-thumb) var(--pg-list-bg);
+  -webkit-user-select: text;
   user-select: text;
 }
 .pg-doc:focus-visible { outline: 2px solid var(--pg-focus); outline-offset: 1px; }

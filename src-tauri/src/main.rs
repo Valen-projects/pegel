@@ -36,6 +36,7 @@ fn main() {
             commands::readme_text,
             commands::open_link,
             commands::set_hit_regions,
+            commands::minimize_app,
             commands::quit,
         ])
         .run(tauri::generate_context!())

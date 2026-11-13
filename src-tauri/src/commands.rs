@@ -136,3 +136,9 @@ pub fn set_hit_regions(window: tauri::WebviewWindow, regions: Vec<HitRect>) -> R
 pub fn quit(app: tauri::AppHandle) {
     app.exit(0);
 }
+
+/// Pegel samt aller Fenster in die Taskleiste schicken.
+#[tauri::command]
+pub fn minimize_app(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.minimize().map_err(|e| e.to_string())
+}

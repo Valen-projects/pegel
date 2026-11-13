@@ -8,6 +8,7 @@
  *    Pegel-Fenster ("Klick-Maske"), damit Klicks auf leere Stellen zum
  *    Desktop bzw. zu anderen Programmen durchgehen,
  *  - beendet Pegel auf den Befehl "cmd:quit".
+ *  - schickt Pegel samt aller Fenster in die Taskleiste ("cmd:minimize-app").
  *
  * Ohne Rust-Kern (Vorschau im Browser) tut es nichts.
  *
@@ -35,6 +36,11 @@
 
       events.on('windows:layout', sendRegions);
       events.on('app:ready', sendRegions);
+
+      // Alle Pegel-Fenster liegen in einem Programmfenster – das wird als Ganzes minimiert.
+      events.on('cmd:minimize-app', () => {
+        platform.invoke('minimize_app').catch((err) => console.error(`[${config.appName}] Minimieren fehlgeschlagen:`, err));
+      });
 
       events.on('cmd:quit', () => {
         platform.invoke('quit').catch((err) => console.error(`[${config.appName}] Beenden fehlgeschlagen:`, err));

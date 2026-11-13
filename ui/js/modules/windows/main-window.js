@@ -117,8 +117,17 @@
         </div>
       `;
 
-      // Beenden-Knopf – nur in der Desktop-App (ein Browser-Tab schließt man selbst).
+      // "In die Leiste" und Beenden – nur in der Desktop-App.
       if (ctx.platform && ctx.platform.available) {
+        const trayBtn = document.createElement('button');
+        trayBtn.type = 'button';
+        trayBtn.className = 'pg-tb-btn';
+        trayBtn.dataset.cmd = 'minimize-app';
+        trayBtn.title = 'In die Taskleiste (alle Fenster)';
+        trayBtn.setAttribute('aria-label', `${config.appName} in die Taskleiste minimieren`);
+        trayBtn.innerHTML = ui.icon('taskbar');
+        win.titlebar.querySelector('.pg-titlebar-buttons').append(trayBtn);
+
         const quitBtn = document.createElement('button');
         quitBtn.type = 'button';
         quitBtn.className = 'pg-tb-btn';

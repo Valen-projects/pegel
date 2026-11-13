@@ -328,7 +328,7 @@
     win.root.hidden = !win.visible;
     win.root.classList.toggle('is-minimized', win.minimized);
     if (win.minBtn) {
-      const label = win.minimized ? 'Wiederherstellen' : 'Minimieren';
+      const label = win.minimized ? 'Ausklappen' : 'Einklappen';
       win.minBtn.title = label;
       win.minBtn.setAttribute('aria-label', `${win.opts.title}: ${label}`);
       win.minBtn.setAttribute('aria-pressed', String(win.minimized));
