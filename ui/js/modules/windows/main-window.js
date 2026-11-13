@@ -268,10 +268,21 @@
       events.on('core:ready', (info) => {
         setMarquee(`${config.appName} ${config.version}  ·  Rust-Kern ${info.version} verbunden  ·  Wähle einen Musikordner, um loszulegen.`);
       });
-      events.on('source:loading', ({ name }) => setMarquee(`Lese Ordner „${name}“ …`));
-      events.on('playlist:loaded', ({ tracks, name, unreadable }) => {
-        const extra = unreadable ? `  ·  ${unreadable} Datei(en) ohne lesbare Titel-Infos` : '';
+      events.on('source:loading', ({ name }) => setMarquee(`Lese „${name}“ …`));
+      events.on('playlist:loaded', ({ tracks, name, unreadable, missing }) => {
+        let extra = unreadable ? `  ·  ${unreadable} Datei(en) ohne lesbare Titel-Infos` : '';
+        if (missing) extra += `  ·  ${missing} Datei(en) nicht mehr gefunden`;
         setMarquee(`${tracks.length} Titel aus „${name}“ geladen${extra}`);
+      });
+      // Hinweise beim Bearbeiten der Playlist – nur, wenn gerade nichts läuft,
+      // damit der Titel des laufenden Stücks stehen bleibt.
+      const showNotice = (text) => {
+        if (win.root.dataset.state !== 'playing' && win.root.dataset.state !== 'paused') setMarquee(text);
+      };
+      events.on('playlist:notice', ({ message }) => showNotice(message));
+      events.on('playlist:changed', ({ tracks, added, removed, missing }) => {
+        if (added) showNotice(`${added} Titel hinzugefügt  ·  jetzt ${tracks.length} Titel${missing ? `  ·  ${missing} nicht gefunden` : ''}`);
+        else if (removed) showNotice(`${removed} Titel entfernt  ·  jetzt ${tracks.length} Titel`);
       });
       events.on('source:error', ({ message }) => setMarquee(message));
       // --- Wiedergabe ----------------------------------------------------

@@ -5,7 +5,7 @@
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
-use pegel_core::{CoreInfo, LocalFolder, MusicSource, SourceReport};
+use pegel_core::CoreInfo;
 use serde::Deserialize;
 use tauri::State;
 
@@ -41,19 +41,6 @@ pub async fn choose_folder(app: tauri::AppHandle) -> Option<String> {
         .into_path()
         .ok()
         .map(|p| p.to_string_lossy().into_owned())
-}
-
-/// Liest einen Musikordner ein (samt Unterordnern) und merkt sich die Titel
-/// für die Wiedergabe. Läuft im Hintergrund, damit die Oberfläche flüssig bleibt.
-#[tauri::command]
-pub async fn scan_folder(state: State<'_, AppState>, path: String) -> Result<SourceReport, String> {
-    let report = tauri::async_runtime::spawn_blocking(move || LocalFolder::new(path).load())
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())?;
-
-    state.player.set_playlist(report.tracks.clone());
-    Ok(report)
 }
 
 /// Befehle an die Wiedergabe. In JavaScript z. B.:

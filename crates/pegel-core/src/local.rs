@@ -80,6 +80,40 @@ impl MusicSource for LocalFolder {
     }
 }
 
+/// Ergebnis von [`load_paths`].
+#[derive(Debug, Default)]
+pub struct PathsReport {
+    pub tracks: Vec<Track>,
+    /// Dateien ohne lesbare Titel-Infos (trotzdem in `tracks`).
+    pub unreadable: usize,
+    /// Pfade, die es nicht (mehr) gibt.
+    pub missing: usize,
+}
+
+/// Liest beliebige Pfade ein: Musikdateien direkt, Ordner samt Unterordnern.
+/// Andere Dateien werden still übersprungen. Die Reihenfolge bleibt erhalten
+/// (Ordnerinhalte nach Pfad sortiert).
+pub fn load_paths(paths: &[PathBuf]) -> PathsReport {
+    let mut files = Vec::new();
+    let mut missing = 0;
+    for path in paths {
+        if path.is_dir() {
+            if let Ok(found) = LocalFolder::new(path.clone()).find_files() {
+                files.extend(found);
+            }
+        } else if path.is_file() {
+            if is_supported(path) {
+                files.push(path.clone());
+            }
+        } else {
+            missing += 1;
+        }
+    }
+    let results: Vec<(Track, bool)> = files.par_iter().map(|p| build_track(0, p)).collect();
+    let unreadable = results.iter().filter(|(_, ok)| !ok).count();
+    PathsReport { tracks: results.into_iter().map(|(t, _)| t).collect(), unreadable, missing }
+}
+
 /// Baut einen Titel aus einer Datei. Der zweite Wert sagt, ob die Tags lesbar waren.
 fn build_track(id: u32, path: &Path) -> (Track, bool) {
     let file_name = path
@@ -122,7 +156,7 @@ fn extension(path: &Path) -> Option<String> {
     path.extension().map(|e| e.to_string_lossy().to_lowercase())
 }
 
-fn is_supported(path: &Path) -> bool {
+pub fn is_supported(path: &Path) -> bool {
     extension(path).is_some_and(|e| SUPPORTED_EXTENSIONS.contains(&e.as_str()))
 }
 

@@ -13,12 +13,14 @@
 //! - [`spectrum`] – Frequenz-Analyse für die Visualisierung
 //! - [`order`]  – Abspiel-Reihenfolge: Zufall und Wiederholen
 //! - [`eq`]     – Equalizer (10 Bänder + Vorverstärkung)
+//! - [`playlist`] – Playlist bearbeiten, M3U speichern/laden
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 pub mod eq;
 pub mod local;
 pub mod order;
+pub mod playlist;
 pub mod player;
 pub mod source;
 pub mod spectrum;
@@ -26,7 +28,8 @@ pub mod tags;
 pub mod track;
 
 pub use eq::EqSettings;
-pub use local::LocalFolder;
+pub use local::{load_paths, LocalFolder, PathsReport};
+pub use playlist::{Playlist, SortKey};
 pub use order::RepeatMode;
 pub use player::{PlaybackState, Player, PlayerEvent};
 pub use source::{MusicSource, SourceError, SourceReport};

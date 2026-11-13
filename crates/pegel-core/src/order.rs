@@ -80,6 +80,32 @@ impl PlayOrder {
         }
     }
 
+    /// Die Playlist wurde bearbeitet. `mapping` übersetzt alte in neue
+    /// Positionen (None = entfernt). Die bisherige Zufallsreihenfolge bleibt
+    /// erhalten; neue Titel werden zufällig hinter `current` einsortiert.
+    pub fn remap(&mut self, mapping: impl Fn(usize) -> Option<usize>, new_len: usize, current: Option<usize>) {
+        if !self.shuffle {
+            self.order = (0..new_len).collect();
+            return;
+        }
+        let mut seen = vec![false; new_len];
+        let mut order: Vec<usize> = Vec::with_capacity(new_len);
+        for &old in &self.order {
+            if let Some(new) = mapping(old).filter(|&n| n < new_len && !seen[n]) {
+                seen[new] = true;
+                order.push(new);
+            }
+        }
+        let mut fresh: Vec<usize> = (0..new_len).filter(|&n| !seen[n]).collect();
+        self.rng.shuffle(&mut fresh);
+        let start = current.and_then(|c| order.iter().position(|&i| i == c)).map_or(0, |p| p + 1);
+        for n in fresh {
+            let at = self.rng.usize(start..=order.len());
+            order.insert(at, n);
+        }
+        self.order = order;
+    }
+
     /// Erster Titel der Reihenfolge.
     pub fn first(&self) -> Option<usize> {
         self.order.first().copied()
@@ -196,6 +222,23 @@ mod tests {
         let played = walk(&mut o, false);
         assert_eq!(played[0], 4);
         assert_eq!(played.len(), 8);
+    }
+
+    #[test]
+    fn remap_keeps_shuffle_order_and_adds_new_tracks_later() {
+        let mut o = PlayOrder::with_seed(4);
+        o.reset(5);
+        o.set_shuffle(true, Some(2));
+        let before = walk(&mut o, false);
+        // Titel an alter Position 4 entfernt, zwei neue (5, 6) am Ende
+        let map = |i: usize| if i == 4 { None } else { Some(i) };
+        o.remap(map, 6, Some(2));
+        let after = walk(&mut o, false);
+        assert_eq!(after.len(), 6);
+        let kept: Vec<usize> = after.iter().copied().filter(|&i| i < 4).collect();
+        let expected: Vec<usize> = before.iter().copied().filter(|&i| i < 4).collect();
+        assert_eq!(kept, expected, "alte Reihenfolge bleibt");
+        assert_eq!(after[0], 2, "laufender Titel bleibt vorn");
     }
 
     #[test]

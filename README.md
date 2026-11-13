@@ -5,7 +5,7 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er: ein Player mit Leuchtanzeige, Lauftext und Spektrum-Balken, dazu Playlist, Equalizer und Bibliothek als eigenständige Fenster, die sich frei anordnen und aneinander andocken lassen. Das Design ist eigenständig, modern und gut lesbar.
 
-> **Version 0.1.0** – die erste nutzbare Fassung. Musikordner einlesen, abspielen (MP3, FLAC, OGG, M4A), Zufall und Wiederholen, Equalizer, Spektrum-Anzeige, Tastenkürzel und das Fenster-System funktionieren. Die Bibliothek ist als Fenster schon da, ihre Funktion folgt (siehe „Geplant“).
+> **Version 0.1.0** – die erste nutzbare Fassung. Musik einlesen und abspielen (MP3, FLAC, OGG, M4A), Playlist bearbeiten, speichern und laden, Zufall und Wiederholen, Equalizer, Spektrum-Anzeige, Tastenkürzel und das Fenster-System funktionieren. Die Bibliothek ist als Fenster schon da, ihre Funktion folgt (siehe „Geplant“).
 
 ## Installieren (Linux)
 
@@ -24,11 +24,23 @@ Dann im Pegel-Ordner:
 
 Das Bauen dauert einige Minuten. Danach ist **Pegel** im Anwendungsmenü zu finden. Installiert wird nur für deinen Benutzer (`~/.local/bin/pegel`), ohne Administrator-Rechte. Deine Einstellungen bleiben beim Aktualisieren und Entfernen erhalten.
 
-## Musik laden
+## Musik laden und Playlist
 
-Klicke im Player auf das **Ordner-Symbol** oder in der Playlist auf **Ordner** und wähle deinen Musikordner. Pegel durchsucht ihn samt Unterordnern nach **MP3, FLAC, OGG und M4A** und liest Titel, Interpret, Album und Länge aus. Fehlen diese Angaben, nimmt Pegel den Dateinamen (zum Beispiel „Interpret - Titel.mp3“). Versteckte Ordner werden übersprungen.
+Klicke im Player auf das **Ordner-Symbol** und wähle deinen Musikordner. Pegel durchsucht ihn samt Unterordnern nach **MP3, FLAC, OGG und M4A** und liest Titel, Interpret, Album und Länge aus. Fehlen diese Angaben, nimmt Pegel den Dateinamen (zum Beispiel „Interpret - Titel.mp3“). Versteckte Ordner werden übersprungen.
 
-Pegel merkt sich den Ordner und lädt ihn beim nächsten Start automatisch.
+**Pegel merkt sich die Playlist** samt allen Änderungen und lädt sie beim nächsten Start wieder. Dateien, die es inzwischen nicht mehr gibt, werden dabei aussortiert.
+
+In der Playlist:
+
+- **+ Hinzufügen:** Dateien oder Ordner ans Ende anhängen. Oder die Liste ersetzen: Ordner öffnen bzw. eine Playlist-Datei (M3U) öffnen.
+- **Hineinziehen:** Dateien und Ordner aus dem Dateimanager in die Playlist ziehen. Sie landen genau dort, wo du sie loslässt. Auf dem Player losgelassen, kommen sie ans Ende und spielen sofort.
+- **Auswählen:** Klick wählt einen Titel, **Strg**+Klick fügt einzelne hinzu, **Shift**+Klick wählt einen Bereich, **Strg+A** alle.
+- **Umsortieren:** ausgewählte Titel mit der Maus an eine neue Stelle ziehen. Eine Linie zeigt, wo sie landen.
+- **− Entfernen:** die Auswahl entfernen (auch mit der Taste **Entf**), alle außer der Auswahl, nicht abspielbare Titel oder die ganze Liste.
+- **Liste:** als Playlist-Datei (M3U) speichern, nach Interpret, Titel, Album oder Ordner sortieren, Reihenfolge umkehren.
+- **Suchen:** ins Suchfeld oben tippen (oder **Strg+F**). Die Liste zeigt nur noch passende Titel. **Enter** spielt den ersten Treffer, **Esc** leert die Suche.
+
+Die Musik läuft beim Bearbeiten weiter. Entfernst du den laufenden Titel, spielt er zu Ende, danach geht es mit dem Titel weiter, der jetzt an seiner Stelle steht.
 
 ## Abspielen
 
@@ -56,6 +68,8 @@ Pegel merkt sich den Ordner und lädt ihn beim nächsten Start automatisch.
 | S | Zufall an/aus |
 | R | Wiederholen umschalten |
 | Enter | in der Playlist: ausgewählten Titel spielen |
+| Entf | in der Playlist: ausgewählte Titel entfernen |
+| Strg+A · Strg+F | in der Playlist: alles auswählen · suchen |
 
 In der Playlist wählen ↑ ↓ einen Titel aus. Beim Tippen in ein Eingabefeld sind die Kürzel aus.
 
@@ -92,7 +106,6 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 ## Geplant
 
-- Playlist bearbeiten: umsortieren, Einträge entfernen, suchen, mehrere Ordner und einzelne Dateien (auch per Drag & Drop), Playlists speichern und laden (M3U)
 - Bibliothek mit Sortierung nach Interpret, Album und Genre (das Fenster gibt es schon)
 - Skin-System für eigene Pegel-Designs
 - optionales Modul zum Laden klassischer Skins im `.wsz`-Format (Pegel liefert selbst keine fremden Skins mit)
@@ -109,7 +122,7 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 | Pfad | Inhalt |
 |---|---|
-| `crates/pegel-core/` | Rust-Kern: Audio, Equalizer, Spektrum, Abspiel-Reihenfolge, Musikquellen |
+| `crates/pegel-core/` | Rust-Kern: Audio, Equalizer, Spektrum, Playlist, Abspiel-Reihenfolge, Musikquellen |
 | `src-tauri/` | Desktop-App: Fenster, Befehle zwischen Oberfläche und Kern, Symbol |
 | `ui/js/config.js` | zentrale Einstellungen der Oberfläche (Name, Version, Schrittweiten) |
 | `ui/js/kernel/` | Kern der Oberfläche: Nachrichtenbus, Modul-Verwaltung, Fenster-Manager, Einstellungen |

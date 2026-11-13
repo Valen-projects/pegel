@@ -28,5 +28,13 @@
     }
   }
 
-  Pegel.settings = Object.freeze({ get, set });
+  function remove(key) {
+    try {
+      localStorage.removeItem(prefix + key);
+    } catch {
+      /* egal */
+    }
+  }
+
+  Pegel.settings = Object.freeze({ get, set, remove });
 })(window.Pegel);

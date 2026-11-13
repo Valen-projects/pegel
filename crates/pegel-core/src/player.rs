@@ -64,6 +64,7 @@ pub enum PlayerEvent {
 
 enum Command {
     SetPlaylist(Vec<Track>),
+    UpdatePlaylist(Vec<Track>),
     PlayIndex(u32),
     Play,
     Pause,
@@ -105,6 +106,11 @@ impl Player {
     /// Neue Playlist. Eine laufende Wiedergabe wird angehalten.
     pub fn set_playlist(&self, tracks: Vec<Track>) {
         self.send(Command::SetPlaylist(tracks));
+    }
+    /// Bearbeitete Playlist (umsortiert, ergänzt, Titel entfernt). Die
+    /// Wiedergabe läuft weiter; der laufende Titel wird an seiner `id` erkannt.
+    pub fn update_playlist(&self, tracks: Vec<Track>) {
+        self.send(Command::UpdatePlaylist(tracks));
     }
     /// Titel Nr. `index` abspielen (unspielbare werden übersprungen).
     pub fn play_index(&self, index: u32) {
@@ -188,6 +194,10 @@ struct AudioThread {
     order: PlayOrder,
     repeat: RepeatMode,
     current: Option<usize>,
+    /// Wurde der laufende Titel aus der Liste entfernt, geht es hier weiter.
+    resume_at: Option<usize>,
+    /// Länge des laufenden Titels (gilt auch, wenn er aus der Liste entfernt wurde).
+    playing_duration: Option<f64>,
     state: PlaybackState,
     volume: f32,
     last_position: Instant,
@@ -209,6 +219,8 @@ impl AudioThread {
             order: PlayOrder::new(),
             repeat: RepeatMode::Off,
             current: None,
+            resume_at: None,
+            playing_duration: None,
             state: PlaybackState::Stopped,
             volume: 0.8,
             last_position: Instant::now(),
@@ -242,8 +254,10 @@ impl AudioThread {
                 self.order.reset(tracks.len());
                 self.tracks = tracks;
                 self.current = None;
+                self.resume_at = None;
                 self.emit_state();
             }
+            Command::UpdatePlaylist(tracks) => self.update_playlist(tracks),
             Command::PlayIndex(index) => {
                 self.order.chosen(index as usize);
                 self.play_from(index as usize, Direction::Forward);
@@ -271,7 +285,10 @@ impl AudioThread {
                         self.play_from(next, Direction::Forward);
                     }
                 }
-                None => self.play_start(),
+                None => match self.take_resume() {
+                    Some(i) => self.play_from(i, Direction::Forward),
+                    None => self.play_start(),
+                },
             },
             Command::Previous => {
                 if self.position() > RESTART_THRESHOLD && self.state != PlaybackState::Stopped {
@@ -352,7 +369,12 @@ impl AudioThread {
 
     fn on_track_finished(&mut self) {
         let Some(cur) = self.current else {
-            self.stop();
+            // Der Titel war aus der Liste entfernt worden: an seiner Stelle weiter.
+            match self.take_resume() {
+                Some(i) => self.play_from(i, Direction::Forward),
+                None if self.repeat == RepeatMode::All && !self.tracks.is_empty() => self.play_start(),
+                None => self.stop(),
+            }
             return;
         };
         if self.repeat == RepeatMode::One {
@@ -363,6 +385,30 @@ impl AudioThread {
             Some(next) => self.play_from(next, Direction::Forward),
             None => self.stop(), // Ende der Playlist
         }
+    }
+
+    fn update_playlist(&mut self, tracks: Vec<Track>) {
+        let current_id = self.current.and_then(|i| self.tracks.get(i)).map(|t| t.id);
+        let old_index = self.current;
+        let old_ids: Vec<u32> = self.tracks.iter().map(|t| t.id).collect();
+        self.tracks = tracks;
+        let new_pos = |id: u32| self.tracks.iter().position(|t| t.id == id);
+        self.current = current_id.and_then(new_pos);
+        let mapping: Vec<Option<usize>> = old_ids.iter().map(|&id| new_pos(id)).collect();
+        let len = self.tracks.len();
+        self.order.remap(|i| mapping.get(i).copied().flatten(), len, self.current);
+        if self.current.is_none() && self.sink.is_some() {
+            // Laufender Titel wurde entfernt: Er spielt zu Ende, danach geht es
+            // mit dem Titel weiter, der jetzt an seiner Stelle steht.
+            self.resume_at = old_index.map(|i| i.min(len.saturating_sub(1))).filter(|_| len > 0);
+        } else if self.current.is_some() {
+            self.resume_at = None;
+        }
+        self.emit_state();
+    }
+
+    fn take_resume(&mut self) -> Option<usize> {
+        self.resume_at.take().filter(|&i| i < self.tracks.len())
     }
 
     /// Am Ende/Anfang der Playlist weitermachen? (Vor/Zurück per Hand)
@@ -446,6 +492,7 @@ impl AudioThread {
         sink.play();
 
         self.sink = Some(sink);
+        self.playing_duration = track.duration;
         self.current = Some(index);
         self.emit(PlayerEvent::TrackChanged { index: index as u32, track });
         self.set_state(PlaybackState::Playing);
@@ -516,6 +563,9 @@ impl AudioThread {
     }
 
     fn current_duration(&self) -> Option<f64> {
+        if self.sink.is_some() {
+            return self.playing_duration;
+        }
         self.current.and_then(|i| self.tracks.get(i)).and_then(|t| t.duration)
     }
 

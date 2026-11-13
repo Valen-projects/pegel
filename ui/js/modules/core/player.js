@@ -142,6 +142,9 @@
       events.on('playlist:loaded', ({ tracks }) => {
         hasPlaylist = tracks.length > 0;
       });
+      events.on('playlist:changed', ({ tracks }) => {
+        hasPlaylist = tracks.length > 0;
+      });
 
       // --- Meldungen des Kerns ------------------------------------------
       platform.listen('player', (ev) => {

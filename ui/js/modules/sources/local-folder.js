@@ -1,22 +1,18 @@
 /*
- * Modul: Musikquelle "Lokaler Ordner".
+ * Modul: Musikquelle "Lokale Dateien".
  *
- * - "cmd:open-folder" → öffnet den Ordner-Dialog des Systems
- * - liest den Ordner im Rust-Kern ein (samt Unterordnern und Titel-Infos)
- * - merkt sich den Ordner und lädt ihn beim nächsten Start automatisch
+ * Öffnet die Auswahl-Dialoge des Systems und gibt die gewählten Pfade an die
+ * Playlist (cmd:playlist-add). Das Einlesen (samt Unterordnern und
+ * Titel-Infos) erledigt der Rust-Kern.
  *
- * Meldungen an andere Module:
- *   source:loading   { source, location, name }
- *   playlist:loaded  { source, location, name, tracks, unreadable }
- *   source:error     { source, location, name, message }
+ *   cmd:open-folder  Ordner wählen – ersetzt die Playlist
+ *   cmd:add-folder   Ordner wählen – ans Ende der Playlist
+ *   cmd:add-files    Dateien wählen – ans Ende der Playlist
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 (function (Pegel) {
   'use strict';
-
-  const SOURCE = 'local';
-  const LAST_FOLDER_KEY = 'lastFolder';
 
   /** Letzter Teil eines Pfads, z. B. "/home/x/Musik/Rock" → "Rock". */
   function folderName(path) {
@@ -27,61 +23,44 @@
   Pegel.modules.register({
     id: 'source.local',
     type: 'source',
-    name: 'Lokaler Ordner',
+    name: 'Lokale Dateien',
 
     start(ctx) {
-      const { platform, events, settings, config } = ctx;
-      let loadToken = 0; // verhindert, dass ein älteres Ergebnis ein neueres überschreibt
+      const { platform, events, config } = ctx;
 
-      async function load(location) {
-        if (!platform || !platform.available) return;
-        const token = ++loadToken;
-        const name = folderName(location);
-        events.emit('source:loading', { source: SOURCE, location, name });
-
-        try {
-          const report = await platform.invoke('scan_folder', { path: location });
-          if (token !== loadToken) return;
-          settings.set(LAST_FOLDER_KEY, location);
-          events.emit('playlist:loaded', {
-            source: SOURCE,
-            location,
-            name,
-            tracks: report.tracks,
-            unreadable: report.unreadable,
-          });
-        } catch (err) {
-          if (token !== loadToken) return;
-          console.error(`[${config.appName}] Ordner konnte nicht gelesen werden:`, err);
-          events.emit('source:error', { source: SOURCE, location, name, message: String(err) });
-        }
+      function needsApp() {
+        if (platform && platform.available) return false;
+        events.emit('source:error', {
+          message: 'Musik öffnen geht nur in der Pegel-App (nicht in der Browser-Vorschau).',
+        });
+        return true;
       }
 
-      async function chooseFolder() {
-        if (!platform || !platform.available) {
-          events.emit('source:error', {
-            source: SOURCE,
-            message: 'Ordner öffnen geht nur in der Pegel-App (nicht in der Browser-Vorschau).',
-          });
-          return;
-        }
+      async function pickFolder(replace) {
+        if (needsApp()) return;
         try {
           const path = await platform.invoke('choose_folder');
-          if (path) await load(path);
+          if (path) events.emit('cmd:playlist-add', { paths: [path], replace, name: folderName(path) });
         } catch (err) {
           console.error(`[${config.appName}] Ordner-Dialog fehlgeschlagen:`, err);
         }
       }
 
-      events.on('cmd:open-folder', chooseFolder);
+      async function pickFiles() {
+        if (needsApp()) return;
+        try {
+          const paths = await platform.invoke('choose_files');
+          if (paths && paths.length) events.emit('cmd:playlist-add', { paths });
+        } catch (err) {
+          console.error(`[${config.appName}] Datei-Dialog fehlgeschlagen:`, err);
+        }
+      }
 
-      // Beim Start den zuletzt gewählten Ordner wieder laden.
-      events.on('core:ready', () => {
-        const last = settings.get(LAST_FOLDER_KEY, null);
-        if (last) load(last);
-      });
+      events.on('cmd:open-folder', () => pickFolder(true));
+      events.on('cmd:add-folder', () => pickFolder(false));
+      events.on('cmd:add-files', pickFiles);
 
-      return { load, chooseFolder };
+      return { pickFolder, pickFiles };
     },
   });
 })(window.Pegel);

@@ -10,6 +10,7 @@
 
 mod commands;
 mod overlay;
+mod playlist_cmds;
 mod state;
 
 use tauri::{Emitter, Manager};
@@ -25,13 +26,28 @@ fn main() {
             let player = pegel_core::Player::spawn(move |event| {
                 let _ = handle.emit("player", event);
             });
-            app.manage(state::AppState::new(player));
+            let data_dir = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| std::env::temp_dir().join("pegel"));
+            app.manage(state::AppState::new(player, data_dir));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::core_info,
             commands::choose_folder,
-            commands::scan_folder,
+            playlist_cmds::playlist_restore,
+            playlist_cmds::playlist_add,
+            playlist_cmds::playlist_open_file,
+            playlist_cmds::playlist_save_file,
+            playlist_cmds::playlist_remove,
+            playlist_cmds::playlist_clear,
+            playlist_cmds::playlist_move,
+            playlist_cmds::playlist_sort,
+            playlist_cmds::playlist_reverse,
+            playlist_cmds::choose_files,
+            playlist_cmds::choose_playlist_file,
+            playlist_cmds::choose_playlist_save,
             commands::player,
             commands::readme_text,
             commands::open_link,
