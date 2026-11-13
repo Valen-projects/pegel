@@ -71,7 +71,8 @@
    *   visible      (true)   – beim allerersten Start sichtbar?
    *   rememberVisible (true) – Sichtbarkeit beim nächsten Start wiederherstellen?
    *                (false: startet immer mit "visible", z. B. das Info-Fenster)
-   *   defaultWidth, defaultHeight, minWidth, minHeight – für veränderbare Fenster
+   *   defaultWidth, defaultHeight, minWidth, minHeight – für veränderbare Fenster.
+   *                minHeight: 'auto' = nie kleiner als der Inhalt von Natur aus ist
    *   mini         Element, das im minimierten Zustand in der Titelleiste erscheint
    */
   function create(options) {
@@ -209,10 +210,11 @@
       win.minimized = win.opts.minimizable ? Boolean(s.minimized) : false;
 
       if (win.opts.resizable) {
+        win.autoMinHeight = 0; // neu messen (Schrift/Design kann sich geändert haben)
         win.size = {
           // Ohne eigene Standardbreite gilt die Spaltenbreite aus dem Design.
           w: Math.max(win.opts.minWidth, s.w || win.opts.defaultWidth || designWidth(win)),
-          h: Math.max(win.opts.minHeight, s.h || win.opts.defaultHeight || win.opts.minHeight),
+          h: Math.max(minHeightOf(win), s.h || win.opts.defaultHeight || minHeightOf(win)),
         };
         applySize(win);
       }
@@ -276,7 +278,7 @@
       out[w.id] = { x: sideBySide ? x0 + colW : x0, y: sideY };
       // Beim allerersten Start so hoch wie die Spalte daneben – wirkt aufgeräumt.
       if (sideBySide && w.opts.resizable && !(saved[w.id] && saved[w.id].h)) {
-        w.size.h = Math.max(w.opts.minHeight, stackH);
+        w.size.h = Math.max(minHeightOf(w), stackH);
         applySize(w);
       }
       sideY += w.rect.h;
@@ -297,6 +299,29 @@
    * und auch dann, wenn das Fenster gerade ausgeblendet ist
    * (ausgeblendete Fenster haben sonst die Breite 0).
    */
+  /** Natürliche Höhe des Inhalts (ohne eingestellte Höhe, ausgeklappt). */
+  function designHeight(win) {
+    const { root } = win;
+    const wasHidden = root.hidden;
+    const wasMin = root.classList.contains('is-minimized');
+    const oldHeight = root.style.height;
+    root.hidden = false;
+    root.classList.remove('is-minimized');
+    root.style.height = '';
+    const height = root.offsetHeight;
+    root.style.height = oldHeight;
+    root.classList.toggle('is-minimized', wasMin);
+    root.hidden = wasHidden;
+    return height;
+  }
+
+  /** Kleinste erlaubte Höhe eines veränderbaren Fensters. */
+  function minHeightOf(win) {
+    if (win.opts.minHeight !== 'auto') return win.opts.minHeight;
+    if (!win.autoMinHeight) win.autoMinHeight = designHeight(win);
+    return win.autoMinHeight;
+  }
+
   function designWidth(win) {
     const { root } = win;
     const wasHidden = root.hidden;
@@ -595,6 +620,29 @@
     return { dw: bestR || 0, dh: bestB || 0 };
   }
 
+  /**
+   * Fenster, die unten (axis 'y') bzw. rechts (axis 'x') an `win` andocken –
+   * auch über mehrere Ecken. Sie wandern beim Größe-Ändern mit.
+   */
+  function attachedBeyond(win, axis) {
+    const t = 1;
+    const visible = [...wins.values()].filter((w) => w.visible && w !== win);
+    const chain = [win];
+    for (let i = 0; i < chain.length; i++) {
+      const a = chain[i].rect;
+      for (const w of visible) {
+        if (chain.includes(w)) continue;
+        const b = w.rect;
+        const hit =
+          axis === 'y'
+            ? Math.abs(a.y + a.h - b.y) <= t && a.x < b.x + b.w && b.x < a.x + a.w
+            : Math.abs(a.x + a.w - b.x) <= t && a.y < b.y + b.h && b.y < a.y + a.h;
+        if (hit) chain.push(w);
+      }
+    }
+    return chain.slice(1).map((w) => ({ win: w, x: w.rect.x, y: w.rect.y }));
+  }
+
   // ---------------------------------------------------------------------
   // Größe ändern
   // ---------------------------------------------------------------------
@@ -614,22 +662,40 @@
     // Rahmen: Unterschied zwischen eingestellter und tatsächlicher Größe.
     const extraW = win.rect.w - sw;
     const extraH = win.rect.h - sh;
-    const others = [...wins.values()].filter((w) => w !== win && w.visible).map((w) => w.rect);
+    // Angedockte Fenster unten/rechts wandern mit und zählen nicht als Magnet.
+    const below = attachedBeyond(win, 'y');
+    const right = attachedBeyond(win, 'x');
+    // Fenster → wandert nach unten (y) und/oder nach rechts (x) mit.
+    const followers = new Map();
+    for (const f of below) followers.set(f.win, { x: f.x, y: f.y, down: true, right: false });
+    for (const f of right) {
+      const e = followers.get(f.win) || { x: f.x, y: f.y, down: false, right: false };
+      e.right = true;
+      followers.set(f.win, e);
+    }
+    const others = [...wins.values()]
+      .filter((w) => w !== win && w.visible && !followers.has(w))
+      .map((w) => w.rect);
     capture(handle, e.pointerId);
     desktop.classList.add('is-resizing');
 
     const move = (ev) => {
       let w = Math.max(win.opts.minWidth, Math.round(sw + ev.clientX - sx));
-      let h = Math.max(win.opts.minHeight, Math.round(sh + ev.clientY - sy));
+      let h = Math.max(minHeightOf(win), Math.round(sh + ev.clientY - sy));
       // Shift gedrückt = frei, ohne Magnet.
       if (!ev.shiftKey) {
         const snapped = snapEdges({ x: win.rect.x, y: win.rect.y, w: w + extraW, h: h + extraH }, others);
         w = Math.max(win.opts.minWidth, w + snapped.dw);
-        h = Math.max(win.opts.minHeight, h + snapped.dh);
+        h = Math.max(minHeightOf(win), h + snapped.dh);
       }
       win.size.w = w;
       win.size.h = h;
       applySize(win);
+      const dw = win.rect.w - (sw + extraW);
+      const dh = win.rect.h - (sh + extraH);
+      for (const [fw, f] of followers) {
+        setPos(fw, f.x + (f.right ? dw : 0), f.y + (f.down ? dh : 0));
+      }
     };
     const end = () => {
       handle.removeEventListener('pointermove', move);

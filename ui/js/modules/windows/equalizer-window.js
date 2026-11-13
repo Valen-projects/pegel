@@ -21,7 +21,14 @@
     start(ctx) {
       const { windows } = ctx;
 
-      const win = windows.create({ id: 'equalizer', title: 'Equalizer', className: 'pg-equalizer' });
+      const win = windows.create({
+        id: 'equalizer',
+        title: 'Equalizer',
+        className: 'pg-equalizer',
+        resizable: true, // größer = längere Regler
+        minWidth: 360,
+        minHeight: 'auto',
+      });
 
       const slider = (label, aria) => `
         <div class="pg-eq-band">

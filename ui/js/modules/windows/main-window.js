@@ -52,6 +52,9 @@
         className: 'pg-main',
         closable: false, // Der Player lässt sich nur minimieren.
         leader: true,
+        resizable: true, // größer = größere Anzeige und längere Regler
+        minWidth: 360,
+        minHeight: 'auto',
         mini,
       });
 

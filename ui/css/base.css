@@ -281,9 +281,12 @@ html.pg-overlay body { background: transparent; }
    Player-Fenster
    ===================================================================== */
 
+/* Wird das Fenster größer, wächst die Anzeige mit (Spektrum, Lauftext). */
+.pg-main .pg-display { flex: 1; min-height: 0; }
+
 .pg-display {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: minmax(112px, 30%) minmax(0, 1fr);
   gap: 8px;
   padding: 5px 6px;
   background: var(--pg-display-bg);
@@ -294,7 +297,7 @@ html.pg-overlay body { background: transparent; }
   font-family: var(--pg-font-display);
 }
 
-.pg-display-left { display: flex; flex-direction: column; gap: 4px; }
+.pg-display-left { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
 
 .pg-time-row { display: flex; align-items: center; gap: 6px; }
 
@@ -312,10 +315,11 @@ html.pg-overlay body { background: transparent; }
 
 .pg-vis-slot {
   position: relative;
-  height: 26px;
+  flex: 1;
+  min-height: 26px;
   background: var(--pg-vis-bg);
 }
-.pg-vis-slot canvas { display: block; width: 100%; height: 100%; }
+.pg-vis-slot canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
 .pg-display-right {
   display: flex;
@@ -467,6 +471,8 @@ html.pg-overlay body { background: transparent; }
 .pg-eq-top { display: flex; gap: 2px; margin-bottom: 5px; }
 
 .pg-eq-panel {
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: stretch;
   gap: 6px;
@@ -480,11 +486,13 @@ html.pg-overlay body { background: transparent; }
 }
 .pg-eq-bands { display: flex; flex: 1; justify-content: space-between; }
 .pg-eq-band { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.pg-eq-band .pg-vrange { flex: 1; }
 .pg-eq-scale {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 64px;
+  min-height: 64px;
+  margin-bottom: 14px; /* Höhe der Beschriftung unter den Reglern */
   padding-right: 4px;
   border-right: 1px solid var(--pg-display-off);
   text-align: right;
@@ -494,7 +502,8 @@ html.pg-overlay body { background: transparent; }
   writing-mode: vertical-lr;
   direction: rtl;
   width: 16px;
-  height: 64px;
+  height: auto;
+  min-height: 64px;
   margin: 0;
   accent-color: var(--pg-range-fill);
 }
