@@ -61,6 +61,22 @@
         if (item) events.emit('cmd:play-index', Number(item.dataset.index));
       });
 
+      // Tastatur in der Liste: Enter spielt, Pfeile wählen aus.
+      refs.list.addEventListener('keydown', (e) => {
+        if (!tracks.length) return;
+        if (e.key === 'Enter' && selectedIndex >= 0) {
+          events.emit('cmd:play-index', selectedIndex);
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          const step = e.key === 'ArrowDown' ? 1 : -1;
+          const start = selectedIndex >= 0 ? selectedIndex : Math.max(currentIndex, 0) - step;
+          select(Math.min(tracks.length - 1, Math.max(0, start + step)));
+        } else {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation(); // nicht als Lautstärke-Taste weitergeben
+      });
+
       // --- Anzeige -------------------------------------------------------
       function displayName(track) {
         return track.artist ? `${track.artist} – ${track.title}` : track.title;
@@ -69,6 +85,7 @@
       function renderTracks(list) {
         tracks = list;
         selectedIndex = -1;
+        currentIndex = -1;
         refs.list.replaceChildren();
 
         if (!tracks.length) {
@@ -116,6 +133,7 @@
         if (!old || !tracks[index]) return;
         const fresh = buildItem(tracks[index], index);
         fresh.className = old.className;
+        fresh.classList.toggle('is-unplayable', Boolean(tracks[index].unplayable));
         fresh.setAttribute('aria-selected', old.getAttribute('aria-selected'));
         old.replaceWith(fresh);
         updateSummary();
@@ -182,6 +200,14 @@
       });
       events.on('source:error', ({ message }) => {
         if (!tracks.length) renderMessage(message);
+      });
+
+      // --- Meldungen der Wiedergabe -------------------------------------
+      events.on('engine:track', ({ index }) => setCurrent(index));
+      events.on('engine:track-failed', ({ index }) => {
+        if (!tracks[index]) return;
+        tracks[index].unplayable = true;
+        updateTrack(index);
       });
 
       // --- Startzustand --------------------------------------------------

@@ -1,0 +1,124 @@
+/*
+ * Modul: Wiedergabe (Brücke zum Audio-Teil im Rust-Kern).
+ *
+ * Das eigentliche Abspielen passiert in Rust. Dieses Modul
+ *   - übersetzt Befehle der Oberfläche (cmd:…) in Aufrufe an den Kern und
+ *   - verteilt die Meldungen des Kerns als engine:… an alle anderen Module.
+ *
+ * Befehle, auf die es hört:
+ *   cmd:play, cmd:pause, cmd:toggle-pause, cmd:stop, cmd:next, cmd:prev,
+ *   cmd:play-index (Nummer), cmd:seek (Anteil 0 … 1), cmd:seek-by (Sekunden),
+ *   cmd:volume (0 … 1)
+ *
+ * Meldungen, die es verschickt:
+ *   engine:state         { state: 'playing'|'paused'|'stopped', index }
+ *   engine:track         { index, track }
+ *   engine:time          { position, duration }
+ *   engine:track-failed  { index, message }
+ *   engine:error         { message }
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+(function (Pegel) {
+  'use strict';
+
+  const VOLUME_KEY = 'volume';
+
+  Pegel.modules.register({
+    id: 'core.player',
+    type: 'core',
+    name: 'Wiedergabe',
+
+    start(ctx) {
+      const { platform, events, settings, modules, config } = ctx;
+      let state = 'stopped';
+      let hasPlaylist = false;
+      let volume = clamp01(settings.get(VOLUME_KEY, config.defaultVolume));
+
+      function clamp01(v) {
+        v = Number(v);
+        return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : config.defaultVolume;
+      }
+
+      function send(action) {
+        if (!platform || !platform.available) return Promise.resolve();
+        return platform.invoke('player', { action }).catch((err) => {
+          console.error(`[${config.appName}] Wiedergabe-Befehl fehlgeschlagen:`, action, err);
+        });
+      }
+
+      function setVolume(v) {
+        volume = clamp01(v);
+        settings.set(VOLUME_KEY, volume);
+        send({ action: 'setVolume', volume });
+        events.emit('engine:volume', volume);
+      }
+
+      // --- Befehle der Oberfläche ---------------------------------------
+      events.on('cmd:play', () => {
+        // Gestoppt + in der Playlist ist etwas ausgewählt → genau das spielen.
+        const playlist = modules.get('window.playlist');
+        const selected = playlist && playlist.getSelectedIndex ? playlist.getSelectedIndex() : -1;
+        if (state === 'stopped' && selected >= 0) send({ action: 'playIndex', index: selected });
+        else send({ action: 'play' });
+      });
+      events.on('cmd:pause', () => send({ action: 'pause' }));
+      events.on('cmd:toggle-pause', () => {
+        if (state === 'stopped') events.emit('cmd:play');
+        else send({ action: 'togglePause' });
+      });
+      events.on('cmd:stop', () => send({ action: 'stop' }));
+      events.on('cmd:next', () => send({ action: 'next' }));
+      events.on('cmd:prev', () => send({ action: 'previous' }));
+      events.on('cmd:play-index', (index) => {
+        if (Number.isInteger(index) && index >= 0) send({ action: 'playIndex', index });
+      });
+      events.on('cmd:seek', (fraction) => {
+        if (Number.isFinite(fraction)) send({ action: 'seek', fraction: Math.min(1, Math.max(0, fraction)) });
+      });
+      events.on('cmd:seek-by', (seconds) => {
+        if (Number.isFinite(seconds)) send({ action: 'seekBy', seconds });
+      });
+      events.on('cmd:volume', setVolume);
+
+      // Eine neue Playlist stoppt im Kern die Wiedergabe.
+      events.on('playlist:loaded', ({ tracks }) => {
+        hasPlaylist = tracks.length > 0;
+      });
+
+      // --- Meldungen des Kerns ------------------------------------------
+      platform.listen('player', (ev) => {
+        switch (ev.type) {
+          case 'state':
+            state = ev.state;
+            events.emit('engine:state', { state: ev.state, index: ev.index ?? null });
+            break;
+          case 'trackChanged':
+            events.emit('engine:track', { index: ev.index, track: ev.track });
+            break;
+          case 'position':
+            events.emit('engine:time', { position: ev.position, duration: ev.duration ?? NaN });
+            break;
+          case 'trackFailed':
+            events.emit('engine:track-failed', { index: ev.index, message: ev.message });
+            break;
+          case 'error':
+            events.emit('engine:error', { message: ev.message });
+            break;
+          default:
+            break;
+        }
+      });
+
+      // Lautstärke vom letzten Mal an den Kern geben.
+      events.on('core:ready', () => send({ action: 'setVolume', volume }));
+
+      return {
+        getState: () => state,
+        getVolume: () => volume,
+        hasPlaylist: () => hasPlaylist,
+        setVolume,
+      };
+    },
+  });
+})(window.Pegel);

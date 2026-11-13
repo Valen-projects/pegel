@@ -9,18 +9,20 @@
 //! - [`source`] – Schnittstelle "Musikquelle" (lokaler Ordner, später Jellyfin, Navidrome)
 //! - [`local`]  – Quelle: lokaler Ordner
 //! - [`tags`]   – Titel, Interpret, kbps, kHz, Mono/Stereo auslesen
+//! - [`player`] – Wiedergabe in einem eigenen Audio-Thread
 //!
-//! Geplant: `playlist` (Zufall, Wiederholen), `player` (Abspielen),
-//! `spectrum` (Frequenz-Analyse für die Visualisierung).
+//! Geplant: Zufall/Wiederholen, `spectrum` (Frequenz-Analyse für die Visualisierung).
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 pub mod local;
+pub mod player;
 pub mod source;
 pub mod tags;
 pub mod track;
 
 pub use local::LocalFolder;
+pub use player::{PlaybackState, Player, PlayerEvent};
 pub use source::{MusicSource, SourceError, SourceReport};
 pub use track::Track;
 

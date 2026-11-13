@@ -249,6 +249,37 @@
         setMarquee(`${tracks.length} Titel aus „${name}“ geladen${extra}`);
       });
       events.on('source:error', ({ message }) => setMarquee(message));
+      // --- Wiedergabe ----------------------------------------------------
+      let lastTrackText = '';
+      events.on('engine:state', ({ state }) => {
+        setState(state);
+        if (state === 'stopped') setTime(0, duration);
+      });
+      events.on('engine:time', ({ position, duration: total }) => setTime(position, total));
+      events.on('engine:track', ({ index, track }) => {
+        const name = track.artist ? `${track.artist} – ${track.title}` : track.title;
+        const len = Number.isFinite(track.duration) ? ` (${ui.formatTime(track.duration)})` : '';
+        lastTrackText = `${index + 1}. ${name}${len}`;
+        setMarquee(lastTrackText);
+        setTrackInfo({
+          format: track.format,
+          kbps: track.bitrateKbps ?? NaN,
+          khz: track.sampleRate ? track.sampleRate / 1000 : NaN,
+          channels: track.channels ?? 0,
+        });
+        setTime(0, track.duration ?? NaN);
+      });
+      events.on('engine:track-failed', ({ index, message }) => {
+        setMarquee(`Titel ${index + 1} übersprungen: ${message}`);
+      });
+      events.on('engine:error', ({ message }) => setMarquee(message));
+      events.on('engine:volume', setVolume);
+      events.on('playlist:loaded', () => {
+        setState('stopped');
+        setTime(0, NaN);
+        setTrackInfo();
+      });
+
       events.on('core:missing', () => {
         setMarquee(`${config.appName} ${config.version}  ·  Vorschau ohne Rust-Kern – bitte Pegel über das Startsymbol öffnen.`);
       });

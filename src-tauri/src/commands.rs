@@ -6,6 +6,7 @@
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 use pegel_core::{CoreInfo, LocalFolder, MusicSource, SourceReport};
+use serde::Deserialize;
 use tauri::State;
 
 use crate::overlay::{self, HitRect};
@@ -51,8 +52,42 @@ pub async fn scan_folder(state: State<'_, AppState>, path: String) -> Result<Sou
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?;
 
-    state.set_tracks(report.tracks.clone());
+    state.player.set_playlist(report.tracks.clone());
     Ok(report)
+}
+
+/// Befehle an die Wiedergabe. In JavaScript z. B.:
+/// `invoke('player', { action: { action: 'playIndex', index: 3 } })`
+#[derive(Debug, Deserialize)]
+#[serde(tag = "action", rename_all = "camelCase")]
+pub enum PlayerAction {
+    PlayIndex { index: u32 },
+    Play,
+    Pause,
+    TogglePause,
+    Stop,
+    Next,
+    Previous,
+    Seek { fraction: f64 },
+    SeekBy { seconds: f64 },
+    SetVolume { volume: f32 },
+}
+
+#[tauri::command]
+pub fn player(state: State<'_, AppState>, action: PlayerAction) {
+    let p = &state.player;
+    match action {
+        PlayerAction::PlayIndex { index } => p.play_index(index),
+        PlayerAction::Play => p.play(),
+        PlayerAction::Pause => p.pause(),
+        PlayerAction::TogglePause => p.toggle_pause(),
+        PlayerAction::Stop => p.stop(),
+        PlayerAction::Next => p.next(),
+        PlayerAction::Previous => p.previous(),
+        PlayerAction::Seek { fraction } => p.seek(fraction),
+        PlayerAction::SeekBy { seconds } => p.seek_by(seconds),
+        PlayerAction::SetVolume { volume } => p.set_volume(volume),
+    }
 }
 
 /// Die README – beim Übersetzen fest ins Programm eingebaut.

@@ -5,13 +5,22 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er. Er hat ein Hauptfenster mit Leuchtanzeige und Lauftext, Equalizer, Playlist, Bibliothek und Spektrum-Visualisierung, in einem eigenen, modernen und gut lesbaren Retro-Design.
 
-> **Status:** frühe Entwicklung (v0.1). Oberfläche, Fenster-System und das Einlesen von Musikordnern funktionieren, die Wiedergabe wird gerade gebaut.
+> **Status:** frühe Entwicklung (v0.1). Oberfläche, Fenster-System, Einlesen von Musikordnern und die Wiedergabe funktionieren. Visualisierung, Zufall/Wiederholen und Tastenkürzel folgen.
 
 ## Musik laden
 
 Klicke im Player auf das **Ordner-Symbol** oder in der Playlist auf **Ordner** und wähle deinen Musikordner. Pegel durchsucht ihn samt Unterordnern nach **MP3, FLAC, OGG und M4A** und liest Titel, Interpret, Album und Länge aus. Fehlen diese Angaben, nimmt Pegel den Dateinamen (zum Beispiel „Interpret - Titel.mp3“). Versteckte Ordner werden übersprungen.
 
 Pegel merkt sich den Ordner und lädt ihn beim nächsten Start automatisch.
+
+## Abspielen
+
+- **Doppelklick** auf einen Titel in der Playlist (oder auswählen und **Enter**) spielt ihn ab.
+- **Play** startet den ausgewählten Titel bzw. setzt eine Pause fort. Läuft schon ein Titel, beginnt er von vorn.
+- **Pause** hält an und setzt beim zweiten Klick fort. **Stop** hält an und springt an den Anfang.
+- **Vor** springt zum nächsten Titel. **Zurück** springt an den Anfang des Titels, in den ersten 3 Sekunden zum vorherigen.
+- Am **Fortschrittsbalken** springst du an eine Stelle im Titel, der **Lautstärkeregler** wird gespeichert.
+- Nach dem Ende eines Titels geht es automatisch weiter. Dateien, die sich nicht abspielen lassen, werden übersprungen und in der Playlist durchgestrichen.
 
 ## Technik
 
