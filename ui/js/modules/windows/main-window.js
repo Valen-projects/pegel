@@ -21,6 +21,8 @@
     { id: 'equalizer', label: 'EQ', title: 'Equalizer' },
     { id: 'playlist', label: 'PL', title: 'Playlist' },
     { id: 'library', label: 'BIB', title: 'Bibliothek' },
+    // Pflicht: Info-Fenster (Anleitung, Lizenz, offizielle Quelle) muss immer erreichbar sein.
+    { id: 'info', label: 'INFO', title: 'Info & Anleitung' },
   ];
 
   Pegel.modules.register({

@@ -66,8 +66,11 @@
    *   minimizable  (true)   – darf minimiert werden
    *   leader       (false)  – nimmt angedockte Fenster beim Verschieben mit
    *   resizable    (false)  – Größe veränderbar
-   *   placement    ('stack' | 'side') – Standard-Anordnung: in der Spalte oder daneben
+   *   placement    ('stack' | 'side' | 'center') – Standard-Anordnung:
+   *                in der Spalte, daneben oder mittig über allem
    *   visible      (true)   – beim allerersten Start sichtbar?
+   *   rememberVisible (true) – Sichtbarkeit beim nächsten Start wiederherstellen?
+   *                (false: startet immer mit "visible", z. B. das Info-Fenster)
    *   defaultWidth, defaultHeight, minWidth, minHeight – für veränderbare Fenster
    *   mini         Element, das im minimierten Zustand in der Titelleiste erscheint
    */
@@ -80,6 +83,7 @@
         resizable: false,
         placement: 'stack',
         visible: true,
+        rememberVisible: true,
         minWidth: 300,
         minHeight: 120,
       },
@@ -200,7 +204,8 @@
 
     for (const win of wins.values()) {
       const s = saved[win.id] || {};
-      win.visible = win.opts.closable ? (typeof s.visible === 'boolean' ? s.visible : win.opts.visible) : true;
+      const remembered = win.opts.rememberVisible && typeof s.visible === 'boolean';
+      win.visible = win.opts.closable ? (remembered ? s.visible : win.opts.visible) : true;
       win.minimized = win.opts.minimizable ? Boolean(s.minimized) : false;
 
       if (win.opts.resizable) {
@@ -246,7 +251,8 @@
       w.root.hidden = wasHidden;
     });
 
-    const stack = all.filter((w) => w.opts.placement !== 'side');
+    const stack = all.filter((w) => w.opts.placement === 'stack');
+    const center = all.filter((w) => w.opts.placement === 'center');
     const side = all.filter((w) => w.opts.placement === 'side');
     const colW = Math.max(0, ...stack.map((w) => w.rect.w));
     const stackH = stack.reduce((sum, w) => sum + w.rect.h, 0);
@@ -274,6 +280,14 @@
         applySize(w);
       }
       sideY += w.rect.h;
+    }
+
+    const vh = desktop.clientHeight;
+    for (const w of center) {
+      out[w.id] = {
+        x: Math.max(MARGIN, Math.round((vw - w.rect.w) / 2)),
+        y: Math.max(MARGIN, Math.round((vh - w.rect.h) / 2)),
+      };
     }
     return out;
   }

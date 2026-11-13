@@ -17,6 +17,30 @@ pub fn core_info() -> CoreInfo {
     pegel_core::core_info()
 }
 
+/// Die README – beim Übersetzen fest ins Programm eingebaut.
+/// So bleibt sie im Info-Fenster erreichbar, auch wenn die Datei fehlt.
+const README: &str = include_str!("../../README.md");
+
+/// Liefert den Text der README für das Info-Fenster.
+#[tauri::command]
+pub fn readme_text() -> &'static str {
+    README
+}
+
+/// Öffnet einen Web-Link im normalen Browser.
+/// Aus Sicherheitsgründen nur http- und https-Adressen.
+#[tauri::command]
+pub fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err("Es werden nur Web-Links (http/https) geöffnet.".into());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 /// Setzt die Klick-Maske des durchsichtigen Programmfensters
 /// (die Bereiche der sichtbaren Pegel-Fenster).
 #[tauri::command]

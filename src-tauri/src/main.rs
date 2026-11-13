@@ -13,8 +13,11 @@ mod overlay;
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             commands::core_info,
+            commands::readme_text,
+            commands::open_link,
             commands::set_hit_regions,
             commands::quit,
         ])

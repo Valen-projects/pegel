@@ -1,5 +1,8 @@
 # Pegel
 
+> **Pegel ist kostenlos.** Die offizielle Quelle ist **https://github.com/Valen-projects/pegel**.
+> Falls du für Pegel bezahlt hast: Dort bekommst du ihn kostenlos.
+
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er. Er hat ein Hauptfenster mit Leuchtanzeige und Lauftext, Equalizer, Playlist, Bibliothek und Spektrum-Visualisierung, in einem eigenen, modernen und gut lesbaren Retro-Design.
 
 > **Status:** frühe Entwicklung (v0.1). Oberfläche, Fenster-System und Rust-Kern stehen, die Wiedergabe wird gerade gebaut.
@@ -33,6 +36,7 @@ Player, Equalizer, Playlist und Bibliothek sind eigenständige Fenster:
 - **Minimieren:** mit **–** oder einem Doppelklick auf die Titelleiste. Der Player lässt sich nur minimieren, nicht ausblenden.
 - **Größe ändern:** Playlist und Bibliothek am Griff unten rechts.
 - **Zurücksetzen:** der Knopf ↺ im Player stellt die Standard-Anordnung wieder her.
+- **Info:** der Schalter **INFO** im Player zeigt diese Anleitung. Beim allerersten Start öffnet sie sich automatisch.
 
 Positionen und Sichtbarkeit werden gespeichert.
 
@@ -63,6 +67,11 @@ Die Oberfläche ist modular aufgebaut. Ein kleiner Kern verwaltet Module, die si
 
 ## Lizenz
 
-[GPL-3.0-or-later](LICENSE). Du darfst Pegel frei nutzen, verändern und weitergeben. Veränderte Versionen müssen aber ebenfalls unter der GPL mit offenem Quellcode weitergegeben werden.
+[GPL-3.0-or-later](LICENSE) mit [Zusatzbedingungen](ZUSATZBEDINGUNGEN.md) nach Abschnitt 7.
+
+- Du darfst Pegel frei nutzen, verändern und weitergeben. Veränderte Fassungen müssen ebenfalls unter der GPL mit offenem Quellcode weitergegeben werden.
+- **Name und Logo „Pegel“** dürfen für veränderte oder verkaufte Fassungen nur mit Erlaubnis verwendet werden.
+- Veränderte Fassungen müssen als verändert gekennzeichnet sein.
+- Das Info-Fenster mit Lizenzhinweis und offizieller Quelle muss erhalten bleiben.
 
 Pegel ist ein eigenständiges Projekt. Es steht in keiner Verbindung zu anderen Musikplayern und verwendet keine fremden Namen, Logos oder Grafiken.

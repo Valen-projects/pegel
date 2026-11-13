@@ -23,6 +23,9 @@
     author: 'Die Pegel-Autoren', // Platzhalter, bis der Name feststeht.
     license: 'GPL-3.0-or-later',
 
+    // Offizielle, kostenlose Quelle von Pegel (steht ganz oben im Info-Fenster).
+    officialSource: 'https://github.com/Valen-projects/pegel',
+
     // Schlüssel für gespeicherte Einstellungen im Browser.
     // Achtung: Wird der Name geändert, beginnen die Einstellungen von vorn.
     storageKey: appName.toLowerCase(),
