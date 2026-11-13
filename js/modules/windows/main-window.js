@@ -1,9 +1,13 @@
 /*
- * Modul: Hauptfenster.
+ * Modul: Player-Fenster (Hauptfenster).
  *
- * Zeigt Lauftext, Zeit, Status, Fortschrittsbalken, Knöpfe und Lautstärke.
+ * Zeigt Zeit, Lauftext, Technik-Anzeige (kbps, kHz, Format, Mono/Stereo),
+ * Lautstärke, Fenster-Schalter, Fortschrittsbalken und die Bedienknöpfe.
  * Es spielt selbst nichts ab – es schickt nur Befehle (cmd:…) los und
  * zeigt an, was andere Module melden.
+ *
+ * Der Player ist das "Leit-Fenster": Er kann nicht ausgeblendet, nur minimiert
+ * werden, und nimmt angedockte Fenster beim Verschieben mit.
  *
  * Die Visualisierung zeichnet in den Platz "visSlot", den dieses Fenster bereitstellt.
  *
@@ -12,16 +16,47 @@
 (function (Pegel) {
   'use strict';
 
+  // Fenster, die man vom Player aus ein- und ausblenden kann.
+  const WINDOW_TOGGLES = [
+    { id: 'equalizer', label: 'EQ', title: 'Equalizer' },
+    { id: 'playlist', label: 'PL', title: 'Playlist' },
+    { id: 'library', label: 'BIB', title: 'Bibliothek' },
+  ];
+
   Pegel.modules.register({
     id: 'window.main',
     type: 'window',
-    name: 'Hauptfenster',
+    name: 'Player-Fenster',
 
     start(ctx) {
-      const { ui, events, config, settings } = ctx;
+      const { ui, events, config, settings, windows } = ctx;
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-      const win = ui.createWindow({ id: 'main', title: config.appName, className: 'pg-main' });
+      // Inhalt der Titelleiste im minimierten Zustand: Zeit + Mini-Knöpfe.
+      const mini = document.createElement('span');
+      mini.className = 'pg-mini';
+      mini.innerHTML = `
+        <span class="pg-mini-time" data-ref="miniTime">--:--</span>
+        <button class="pg-tb-btn" type="button" data-cmd="prev"  aria-label="Zurück">${ui.icon('prev')}</button>
+        <button class="pg-tb-btn" type="button" data-cmd="play"  aria-label="Play">${ui.icon('play')}</button>
+        <button class="pg-tb-btn" type="button" data-cmd="pause" aria-label="Pause">${ui.icon('pause')}</button>
+        <button class="pg-tb-btn" type="button" data-cmd="stop"  aria-label="Stop">${ui.icon('stop')}</button>
+        <button class="pg-tb-btn" type="button" data-cmd="next"  aria-label="Vor">${ui.icon('next')}</button>
+      `;
+
+      const win = windows.create({
+        id: 'main',
+        title: config.appName,
+        className: 'pg-main',
+        closable: false, // Der Player lässt sich nur minimieren.
+        leader: true,
+        mini,
+      });
+
+      const toggleButtons = WINDOW_TOGGLES.map(
+        (t) => `<button class="pg-btn pg-btn-mini" type="button" data-window="${t.id}" aria-pressed="false"
+                  title="${t.title} ein-/ausblenden" aria-label="${t.title} ein- oder ausblenden">${t.label}</button>`
+      ).join('');
 
       win.body.innerHTML = `
         <div class="pg-display">
@@ -37,10 +72,26 @@
               <div class="pg-marquee-track" data-ref="marqueeTrack"></div>
             </div>
             <div class="pg-info">
+              <span class="pg-readout"><b data-ref="kbps">---</b>kbps</span>
+              <span class="pg-readout"><b data-ref="khz">--</b>kHz</span>
               <span class="pg-badge" data-ref="format">----</span>
-              <span class="pg-info-item" data-ref="duration">--:--</span>
-              <span class="pg-info-item pg-info-pos" data-ref="position"></span>
+              <span class="pg-lamps">
+                <span class="pg-lamp" data-ref="mono">mono</span>
+                <span class="pg-lamp" data-ref="stereo">stereo</span>
+              </span>
             </div>
+          </div>
+        </div>
+
+        <div class="pg-mixer">
+          <label class="pg-volume" title="Lautstärke (Pfeiltasten ↑ ↓)">
+            <span class="pg-volume-icon">${ui.icon('volume')}</span>
+            <input class="pg-range" data-ref="volume" type="range" min="0" max="100" step="1" aria-label="Lautstärke">
+          </label>
+          <div class="pg-toggles" role="group" aria-label="Fenster">
+            ${toggleButtons}
+            <button class="pg-btn pg-btn-mini" type="button" data-cmd="reset-layout"
+                    title="Fenster-Anordnung zurücksetzen" aria-label="Fenster-Anordnung zurücksetzen">${ui.icon('reset')}</button>
           </div>
         </div>
 
@@ -57,21 +108,29 @@
             <button class="pg-btn" type="button" data-cmd="next"  title="Vor"               aria-label="Vor">${ui.icon('next')}</button>
           </div>
           <button class="pg-btn" type="button" data-cmd="open-folder" title="Musikordner öffnen" aria-label="Musikordner öffnen">${ui.icon('folder')}</button>
-          <label class="pg-volume" title="Lautstärke (Pfeiltasten ↑ ↓)">
-            <span class="pg-volume-icon">${ui.icon('volume')}</span>
-            <input class="pg-range" data-ref="volume" type="range" min="0" max="100" step="1" aria-label="Lautstärke">
-          </label>
+          <div class="pg-modes">
+            <button class="pg-btn" type="button" data-cmd="toggle-shuffle" data-ref="shuffle" aria-pressed="false" title="Zufall" aria-label="Zufall">${ui.icon('shuffle')}</button>
+            <button class="pg-btn" type="button" data-cmd="toggle-repeat" data-ref="repeat" aria-pressed="false" title="Wiederholen" aria-label="Wiederholen">${ui.icon('repeat')}</button>
+          </div>
         </div>
       `;
 
-      const refs = ui.refs(win.root);
+      const refs = Object.assign(ui.refs(win.root), ui.refs(mini));
       let duration = NaN;
       let seeking = false;
 
       // --- Knöpfe: schicken nur Befehle los -------------------------------
-      win.body.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-cmd]');
-        if (btn) events.emit('cmd:' + btn.dataset.cmd);
+      win.root.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cmd], [data-window]');
+        if (!btn) return;
+        if (btn.dataset.window) events.emit('cmd:toggle-window', btn.dataset.window);
+        else events.emit('cmd:' + btn.dataset.cmd);
+      });
+
+      // Fenster-Schalter zeigen an, ob das Fenster gerade sichtbar ist.
+      events.on('window:changed', ({ id, visible }) => {
+        const btn = win.body.querySelector(`[data-window="${id}"]`);
+        if (btn) btn.setAttribute('aria-pressed', String(visible));
       });
 
       // --- Fortschrittsbalken -------------------------------------------
@@ -128,7 +187,7 @@
 
       function setTime(current, total) {
         duration = total;
-        refs.duration.textContent = ui.formatTime(total);
+        refs.miniTime.textContent = ui.formatTime(current);
         if (seeking) return;
         refs.time.textContent = ui.formatTime(current);
         const canSeek = Number.isFinite(total) && total > 0;
@@ -137,9 +196,13 @@
         ui.setRangeFill(refs.seek);
       }
 
-      function setTrackInfo({ format = '----', position = '' } = {}) {
-        refs.format.textContent = format;
-        refs.position.textContent = position;
+      /** Technik-Anzeige. channels: 1 = mono, 2+ = stereo, sonst unbekannt. */
+      function setTrackInfo({ format, kbps, khz, channels } = {}) {
+        refs.format.textContent = format || '----';
+        refs.kbps.textContent = Number.isFinite(kbps) ? String(Math.round(kbps)) : '---';
+        refs.khz.textContent = Number.isFinite(khz) ? String(Math.round(khz)) : '--';
+        refs.mono.classList.toggle('is-on', channels === 1);
+        refs.stereo.classList.toggle('is-on', channels >= 2);
       }
 
       function setVolume(value) {
@@ -147,14 +210,31 @@
         ui.setRangeFill(refs.volume);
       }
 
+      function setShuffle(on) {
+        refs.shuffle.setAttribute('aria-pressed', String(Boolean(on)));
+      }
+
+      function setRepeat(on) {
+        refs.repeat.setAttribute('aria-pressed', String(Boolean(on)));
+      }
+
       // --- Startzustand --------------------------------------------------
-      ctx.desktop.appendChild(win.root);
       setState('stopped');
       setTime(0, NaN);
+      setTrackInfo();
       setVolume(settings.get('volume', config.defaultVolume));
       setMarquee(`${config.appName} ${config.version}  ·  Wähle einen Musikordner, um loszulegen.`);
 
-      return { visSlot: refs.visSlot, setMarquee, setState, setTime, setTrackInfo, setVolume };
+      return {
+        visSlot: refs.visSlot,
+        setMarquee,
+        setState,
+        setTime,
+        setTrackInfo,
+        setVolume,
+        setShuffle,
+        setRepeat,
+      };
     },
   });
 })(window.Pegel);

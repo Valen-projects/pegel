@@ -9,14 +9,23 @@
 (function (Pegel) {
   'use strict';
 
-  const { config, events, modules, settings, ui } = Pegel;
+  const { config, events, modules, settings, ui, windows } = Pegel;
 
   // Name aus der zentralen Konfiguration übernehmen.
   document.title = config.appName;
 
   // Theme laden (Grundlage für das spätere Skin-System).
+  // Nur neu laden, wenn ein anderes Theme eingestellt ist – sonst würden die
+  // Fenster kurz ohne Design vermessen.
   const themeLink = document.getElementById('pg-theme');
-  if (themeLink) themeLink.href = `css/themes/${config.theme}.css`;
+  const themeHref = `css/themes/${config.theme}.css`;
+  if (themeLink && themeLink.getAttribute('href') !== themeHref) {
+    themeLink.href = themeHref;
+    themeLink.addEventListener('load', () => windows.applyLayout(), { once: true });
+  }
+
+  const desktop = document.getElementById('pg-desktop');
+  windows.init(desktop);
 
   const ctx = {
     config,
@@ -24,10 +33,12 @@
     modules,
     settings,
     ui,
+    windows, // Fenster-Manager: Fenster anlegen, zeigen, ausblenden
     platform: Pegel.platform || null, // Browser- bzw. später Desktop-Funktionen
-    desktop: document.getElementById('pg-desktop'),
+    desktop,
   };
 
   modules.startAll(ctx);
+  windows.applyLayout(); // Fenster an gespeicherte bzw. Standard-Positionen setzen
   events.emit('app:ready', ctx);
 })(window.Pegel);

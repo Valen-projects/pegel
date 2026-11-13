@@ -2,7 +2,6 @@
  * Kern: kleine Helfer für die Oberfläche.
  *
  * - icon(name):        eigene, schlichte SVG-Symbole
- * - createWindow(...): baut ein Fenster mit Titelleiste (alle Fenster sehen gleich aus)
  * - refs(root):        sammelt alle Elemente mit data-ref="…"
  * - formatTime(sec):   123 → "02:03"
  * - setRangeFill(el):  färbt den gefüllten Teil eines Schiebereglers
@@ -30,6 +29,11 @@
     repeat:  {
       stroke: 'M4 11V9a2 2 0 0 1 2-2h14M17 4l3 3-3 3M20 13v2a2 2 0 0 1-2 2H4M7 20l-3-3 3-3',
     },
+    reset:   {
+      stroke: 'M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5',
+    },
+    minimize: { fill: 'M5 15h14v3H5z' },
+    close:    { stroke: 'M6.5 6.5l11 11M17.5 6.5l-11 11' },
   };
 
   function icon(name) {
@@ -41,42 +45,6 @@
       paths += `<path d="${def.stroke}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
     return `<svg class="pg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths}</svg>`;
-  }
-
-  /** Baut ein leeres Fenster: Titelleiste + Inhaltsbereich. */
-  function createWindow({ id, title, className = '' }) {
-    const root = document.createElement('section');
-    root.className = `pg-window ${className}`.trim();
-    root.id = `pg-win-${id}`;
-    root.setAttribute('aria-label', title);
-
-    const titlebar = document.createElement('header');
-    titlebar.className = 'pg-titlebar';
-
-    const label = document.createElement('span');
-    label.className = 'pg-titlebar-label';
-    label.textContent = title;
-
-    const grip = document.createElement('span');
-    grip.className = 'pg-titlebar-grip';
-    grip.setAttribute('aria-hidden', 'true');
-
-    titlebar.append(label, grip);
-
-    const body = document.createElement('div');
-    body.className = 'pg-window-body';
-
-    root.append(titlebar, body);
-
-    return {
-      root,
-      titlebar,
-      body,
-      setTitle(text) {
-        label.textContent = text;
-        root.setAttribute('aria-label', text);
-      },
-    };
   }
 
   function refs(root) {
@@ -104,5 +72,5 @@
     input.style.setProperty('--pg-fill', `${pct}%`);
   }
 
-  Pegel.ui = Object.freeze({ icon, createWindow, refs, formatTime, setRangeFill });
+  Pegel.ui = Object.freeze({ icon, refs, formatTime, setRangeFill });
 })(window.Pegel);

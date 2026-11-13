@@ -18,14 +18,22 @@
     name: 'Playlist-Fenster',
 
     start(ctx) {
-      const { ui, events } = ctx;
+      const { ui, events, windows } = ctx;
 
-      const win = ui.createWindow({ id: 'playlist', title: 'Playlist', className: 'pg-playlist' });
+      const win = windows.create({
+        id: 'playlist',
+        title: 'Playlist',
+        className: 'pg-playlist',
+        resizable: true,
+        defaultHeight: 280,
+        minWidth: 300,
+        minHeight: 140,
+      });
 
       win.body.innerHTML = `
         <ol class="pg-tracklist" data-ref="list" role="listbox" tabindex="0" aria-label="Titelliste"></ol>
         <div class="pg-playlist-footer">
-          <button class="pg-btn pg-btn-text" type="button" data-cmd="open-folder">${ui.icon('folder')}<span>Ordner öffnen</span></button>
+          <button class="pg-btn pg-btn-text" type="button" data-cmd="open-folder">${ui.icon('folder')}<span>Ordner</span></button>
           <button class="pg-btn pg-btn-text" type="button" data-cmd="toggle-shuffle" data-ref="shuffle" aria-pressed="false">${ui.icon('shuffle')}<span>Zufall</span></button>
           <button class="pg-btn pg-btn-text" type="button" data-cmd="toggle-repeat" data-ref="repeat" aria-pressed="false">${ui.icon('repeat')}<span>Wiederholen</span></button>
           <span class="pg-playlist-summary" data-ref="summary"></span>
@@ -157,7 +165,6 @@
       }
 
       // --- Startzustand --------------------------------------------------
-      ctx.desktop.appendChild(win.root);
       renderTracks([]);
 
       return {

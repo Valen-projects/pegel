@@ -17,10 +17,7 @@
   --pg-font-display: "JetBrains Mono", "DejaVu Sans Mono", "Noto Sans Mono", ui-monospace, monospace;
 
   /* Maße */
-  --pg-window-width: 460px;
-  --pg-window-gap: 6px;
-  --pg-playlist-height: 300px;
-  --pg-radius: 3px;
+  --pg-column-width: 400px; /* Breite von Player, Equalizer und Playlist */
 
   /* Hintergrund & Text */
   --pg-desktop-bg: radial-gradient(ellipse at top, #1d2126 0%, #111316 70%) fixed, #111316;
@@ -37,7 +34,8 @@
 
   /* Titelleiste */
   --pg-titlebar-bg: linear-gradient(180deg, #474a53 0%, #2f3137 100%);
-  --pg-titlebar-text: #f2e8d4;
+  --pg-titlebar-text: #ffcf7a;
+  --pg-titlebar-text-inactive: #a39d90;
   --pg-titlebar-grip: repeating-linear-gradient(to bottom, #6a6e78 0 1px, transparent 1px 3px);
 
   /* Knöpfe */
@@ -58,6 +56,7 @@
   --pg-display-text: #ffbf5e;
   --pg-display-dim: #b98a45;
   --pg-display-glow: rgba(255, 170, 60, 0.4);
+  --pg-display-off: #4a3a22; /* ausgeschaltete Leuchtanzeige */
 
   /* Visualisierung */
   --pg-vis-bg: repeating-linear-gradient(to bottom, rgba(47, 196, 166, 0.07) 0 1px, transparent 1px 4px);
@@ -74,4 +73,7 @@
   --pg-list-selected-bg: #1f4a44;
   --pg-list-selected-text: #ffffff;
   --pg-scrollbar-thumb: #3c4048;
+
+  /* Größen-Griff unten rechts */
+  --pg-resize-grip: linear-gradient(135deg, transparent 0 45%, #6a6e78 45% 52%, transparent 52% 64%, #6a6e78 64% 71%, transparent 71% 83%, #6a6e78 83% 90%, transparent 90%);
 }

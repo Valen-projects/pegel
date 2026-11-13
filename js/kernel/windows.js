@@ -1,0 +1,557 @@
+/*
+ * Kern: Fenster-Manager.
+ *
+ * Jedes Fenster (Player, Equalizer, Playlist, Bibliothek …) ist eigenständig:
+ *  - an der Titelleiste verschiebbar, mit Magnet-Andocken an andere Fenster
+ *    und an den Bildschirmrand
+ *  - das "Leit-Fenster" (der Player) nimmt angedockte Fenster beim Verschieben mit
+ *  - ausblendbar (×) – außer Fenster mit closable: false (der Player)
+ *  - minimierbar (zusammenrollen auf die Titelleiste)
+ *  - optional in der Größe veränderbar (Griff unten rechts)
+ *  - Position, Größe und Sichtbarkeit werden gespeichert
+ *
+ * Auf schmalen Bildschirmen (Handy) werden die Fenster einfach untereinander
+ * gestapelt und lassen sich nicht verschieben.
+ *
+ * Später in einer Desktop-App kann dieser Manager durch echte Betriebssystem-
+ * Fenster ersetzt werden – die Fenster-Module bleiben gleich.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+(function (Pegel) {
+  'use strict';
+
+  const SNAP = 12;                          // Magnet-Abstand in Pixeln
+  const FREE_MEDIA = '(min-width: 700px)';  // ab dieser Breite frei verschiebbar
+  const STORE_KEY = 'layout';
+  const MARGIN = 16;                        // Abstand zum Rand bei der Standard-Anordnung
+
+  const wins = new Map();
+  let desktop = null;
+  let saved = {};
+  let freeMode = true;
+  let zTop = 10;
+  let mq = null;
+
+  // ---------------------------------------------------------------------
+  // Start
+  // ---------------------------------------------------------------------
+
+  function init(desktopEl) {
+    desktop = desktopEl;
+    saved = Pegel.settings.get(STORE_KEY, {}) || {};
+    mq = window.matchMedia(FREE_MEDIA);
+    mq.addEventListener('change', applyLayout);
+    window.addEventListener('resize', () => {
+      if (freeMode) wins.forEach(clampIntoView);
+    });
+
+    Pegel.events.on('cmd:toggle-window', (id) => toggle(id));
+    Pegel.events.on('cmd:reset-layout', resetLayout);
+  }
+
+  // ---------------------------------------------------------------------
+  // Fenster anlegen
+  // ---------------------------------------------------------------------
+
+  /**
+   * Legt ein Fenster an.
+   * Optionen:
+   *   id, title, className
+   *   closable     (true)   – darf ausgeblendet werden
+   *   minimizable  (true)   – darf minimiert werden
+   *   leader       (false)  – nimmt angedockte Fenster beim Verschieben mit
+   *   resizable    (false)  – Größe veränderbar
+   *   placement    ('stack' | 'side') – Standard-Anordnung: in der Spalte oder daneben
+   *   visible      (true)   – beim allerersten Start sichtbar?
+   *   defaultWidth, defaultHeight, minWidth, minHeight – für veränderbare Fenster
+   *   mini         Element, das im minimierten Zustand in der Titelleiste erscheint
+   */
+  function create(options) {
+    const o = Object.assign(
+      {
+        closable: true,
+        minimizable: true,
+        leader: false,
+        resizable: false,
+        placement: 'stack',
+        visible: true,
+        minWidth: 300,
+        minHeight: 120,
+      },
+      options
+    );
+    const { ui } = Pegel;
+
+    const root = document.createElement('section');
+    root.className = `pg-window ${o.className || ''}`.trim();
+    root.id = `pg-win-${o.id}`;
+    root.dataset.window = o.id;
+    root.setAttribute('aria-label', o.title);
+    if (o.resizable) root.classList.add('is-resizable');
+    if (o.mini) root.classList.add('has-mini');
+
+    // Titelleiste: Rille – Titel – Rille – (Mini-Inhalt) – Knöpfe
+    const titlebar = document.createElement('header');
+    titlebar.className = 'pg-titlebar';
+
+    const gripL = document.createElement('span');
+    gripL.className = 'pg-titlebar-grip';
+    gripL.setAttribute('aria-hidden', 'true');
+
+    const label = document.createElement('span');
+    label.className = 'pg-titlebar-label';
+    label.textContent = o.title;
+
+    const gripR = gripL.cloneNode();
+
+    titlebar.append(gripL, label, gripR);
+
+    if (o.mini) {
+      const miniSlot = document.createElement('span');
+      miniSlot.className = 'pg-titlebar-mini';
+      miniSlot.append(o.mini);
+      titlebar.append(miniSlot);
+    }
+
+    const buttons = document.createElement('span');
+    buttons.className = 'pg-titlebar-buttons';
+    let minBtn = null;
+    if (o.minimizable) {
+      minBtn = document.createElement('button');
+      minBtn.type = 'button';
+      minBtn.className = 'pg-tb-btn';
+      minBtn.innerHTML = ui.icon('minimize');
+      buttons.append(minBtn);
+    }
+    if (o.closable) {
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'pg-tb-btn';
+      closeBtn.title = 'Ausblenden';
+      closeBtn.setAttribute('aria-label', `${o.title} ausblenden`);
+      closeBtn.innerHTML = ui.icon('close');
+      closeBtn.addEventListener('click', () => hide(o.id));
+      buttons.append(closeBtn);
+    }
+    titlebar.append(buttons);
+
+    const body = document.createElement('div');
+    body.className = 'pg-window-body';
+
+    root.append(titlebar, body);
+
+    let resizeHandle = null;
+    if (o.resizable) {
+      resizeHandle = document.createElement('span');
+      resizeHandle.className = 'pg-resize';
+      resizeHandle.title = 'Größe ändern';
+      resizeHandle.setAttribute('aria-hidden', 'true');
+      root.append(resizeHandle);
+    }
+
+    const win = {
+      id: o.id,
+      opts: o,
+      root,
+      titlebar,
+      body,
+      minBtn,
+      rect: { x: 0, y: 0, w: 0, h: 0 },
+      size: null, // {w, h} nur bei veränderbaren Fenstern
+      visible: o.visible,
+      minimized: false,
+    };
+    wins.set(o.id, win);
+    desktop.append(root);
+
+    // Bedienung
+    root.addEventListener('pointerdown', () => bringToFront(win));
+    titlebar.addEventListener('pointerdown', (e) => startDrag(win, e));
+    titlebar.addEventListener('dblclick', (e) => {
+      if (!e.target.closest('button, input') && o.minimizable) toggleMinimize(o.id);
+    });
+    if (minBtn) minBtn.addEventListener('click', () => toggleMinimize(o.id));
+    if (resizeHandle) resizeHandle.addEventListener('pointerdown', (e) => startResize(win, e));
+
+    return {
+      root,
+      titlebar,
+      body,
+      setTitle(text) {
+        label.textContent = text;
+        root.setAttribute('aria-label', text);
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------------
+  // Anordnung
+  // ---------------------------------------------------------------------
+
+  /** Setzt alle Fenster an ihre gespeicherte oder an die Standard-Position. */
+  function applyLayout() {
+    freeMode = mq.matches;
+    desktop.classList.toggle('is-free', freeMode);
+
+    for (const win of wins.values()) {
+      const s = saved[win.id] || {};
+      win.visible = win.opts.closable ? (typeof s.visible === 'boolean' ? s.visible : win.opts.visible) : true;
+      win.minimized = win.opts.minimizable ? Boolean(s.minimized) : false;
+
+      if (win.opts.resizable) {
+        win.size = {
+          // Ohne eigene Standardbreite gilt die Spaltenbreite aus dem Design.
+          w: Math.max(win.opts.minWidth, s.w || win.opts.defaultWidth || win.root.offsetWidth),
+          h: Math.max(win.opts.minHeight, s.h || win.opts.defaultHeight || win.opts.minHeight),
+        };
+        applySize(win);
+      }
+      renderState(win);
+    }
+
+    if (!freeMode) {
+      wins.forEach((w) => {
+        w.root.style.left = '';
+        w.root.style.top = '';
+      });
+      return;
+    }
+
+    const defaults = defaultPositions();
+    for (const win of wins.values()) {
+      const s = saved[win.id];
+      const pos = s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : defaults[win.id];
+      setPos(win, pos.x, pos.y);
+      clampIntoView(win);
+    }
+  }
+
+  /**
+   * Standard-Anordnung wie bei den klassischen Playern:
+   * Player, Equalizer und Playlist untereinander, die Bibliothek rechts daneben
+   * (oder darunter, wenn der Platz nicht reicht).
+   */
+  function defaultPositions() {
+    const all = [...wins.values()];
+    // Auch ausgeblendete Fenster kurz messen (ohne dass man es sieht).
+    all.forEach((w) => {
+      const wasHidden = w.root.hidden;
+      w.root.hidden = false;
+      measure(w);
+      w.root.hidden = wasHidden;
+    });
+
+    const stack = all.filter((w) => w.opts.placement !== 'side');
+    const side = all.filter((w) => w.opts.placement === 'side');
+    const colW = Math.max(0, ...stack.map((w) => w.rect.w));
+    const stackH = stack.reduce((sum, w) => sum + w.rect.h, 0);
+    const sideW = Math.max(0, ...side.map((w) => w.rect.w));
+    const vw = desktop.clientWidth;
+
+    const sideBySide = colW + sideW + MARGIN * 2 <= vw;
+    const totalW = sideBySide ? colW + sideW : colW;
+    const x0 = Math.max(MARGIN, Math.round((vw - totalW) / 2));
+    const y0 = MARGIN + 8;
+
+    const out = {};
+    let y = y0;
+    for (const w of stack) {
+      out[w.id] = { x: x0, y };
+      y += w.rect.h;
+    }
+
+    let sideY = sideBySide ? y0 : y;
+    for (const w of side) {
+      out[w.id] = { x: sideBySide ? x0 + colW : x0, y: sideY };
+      // Beim allerersten Start so hoch wie die Spalte daneben – wirkt aufgeräumt.
+      if (sideBySide && w.opts.resizable && !(saved[w.id] && saved[w.id].h)) {
+        w.size.h = Math.max(w.opts.minHeight, stackH);
+        applySize(w);
+      }
+      sideY += w.rect.h;
+    }
+    return out;
+  }
+
+  function resetLayout() {
+    saved = {};
+    Pegel.settings.set(STORE_KEY, saved);
+    applyLayout();
+  }
+
+  // ---------------------------------------------------------------------
+  // Sichtbarkeit & Minimieren
+  // ---------------------------------------------------------------------
+
+  function renderState(win) {
+    win.root.hidden = !win.visible;
+    win.root.classList.toggle('is-minimized', win.minimized);
+    if (win.minBtn) {
+      const label = win.minimized ? 'Wiederherstellen' : 'Minimieren';
+      win.minBtn.title = label;
+      win.minBtn.setAttribute('aria-label', `${win.opts.title}: ${label}`);
+      win.minBtn.setAttribute('aria-pressed', String(win.minimized));
+    }
+    Pegel.events.emit('window:changed', { id: win.id, visible: win.visible, minimized: win.minimized });
+  }
+
+  function show(id) {
+    const win = wins.get(id);
+    if (!win || win.visible) return;
+    win.visible = true;
+    renderState(win);
+    if (freeMode) clampIntoView(win);
+    bringToFront(win);
+    save();
+  }
+
+  function hide(id) {
+    const win = wins.get(id);
+    if (!win || !win.opts.closable || !win.visible) return;
+    win.visible = false;
+    renderState(win);
+    save();
+  }
+
+  function toggle(id) {
+    const win = wins.get(id);
+    if (!win) return;
+    if (win.visible) hide(id);
+    else show(id);
+  }
+
+  function toggleMinimize(id) {
+    const win = wins.get(id);
+    if (!win || !win.opts.minimizable) return;
+    win.minimized = !win.minimized;
+    renderState(win);
+    save();
+  }
+
+  function isVisible(id) {
+    const win = wins.get(id);
+    return Boolean(win && win.visible);
+  }
+
+  function bringToFront(win) {
+    win.root.style.zIndex = String(++zTop);
+    wins.forEach((w) => w.root.classList.toggle('is-active', w === win));
+  }
+
+  // ---------------------------------------------------------------------
+  // Position & Größe
+  // ---------------------------------------------------------------------
+
+  function measure(win) {
+    win.rect.w = win.root.offsetWidth;
+    win.rect.h = win.root.offsetHeight;
+  }
+
+  function setPos(win, x, y) {
+    win.rect.x = Math.round(x);
+    win.rect.y = Math.round(y);
+    win.root.style.left = `${win.rect.x}px`;
+    win.root.style.top = `${win.rect.y}px`;
+  }
+
+  function applySize(win) {
+    win.root.style.width = `${win.size.w}px`;
+    win.root.style.height = `${win.size.h}px`;
+    measure(win);
+  }
+
+  /** Sorgt dafür, dass jedes Fenster greifbar bleibt (Titelleiste sichtbar). */
+  function clampIntoView(win) {
+    if (!win.visible) return;
+    measure(win);
+    const vw = desktop.clientWidth;
+    const vh = desktop.clientHeight;
+    const x = Math.min(Math.max(win.rect.x, -(win.rect.w - 80)), vw - 80);
+    const y = Math.min(Math.max(win.rect.y, 0), vh - 24);
+    setPos(win, x, y);
+  }
+
+  // ---------------------------------------------------------------------
+  // Verschieben mit Magnet-Andocken
+  // ---------------------------------------------------------------------
+
+  function startDrag(win, e) {
+    if (!freeMode || e.button !== 0 || e.target.closest('button, input')) return;
+    e.preventDefault();
+    bringToFront(win);
+
+    wins.forEach((w) => w.visible && measure(w));
+    const group = win.opts.leader ? dockedGroup(win) : [win];
+    const others = [...wins.values()].filter((w) => w.visible && !group.includes(w));
+    const starts = group.map((w) => ({ w, x: w.rect.x, y: w.rect.y }));
+    const lead = starts[0];
+    const sx = e.clientX;
+    const sy = e.clientY;
+
+    capture(win.titlebar, e.pointerId);
+    desktop.classList.add('is-dragging');
+
+    const move = (ev) => {
+      let dx = ev.clientX - sx;
+      let dy = ev.clientY - sy;
+      const r = { x: lead.x + dx, y: lead.y + dy, w: win.rect.w, h: win.rect.h };
+      const s = snap(r, others.map((o) => o.rect));
+      dx += s.dx;
+      dy += s.dy;
+      starts.forEach(({ w, x, y }) => setPos(w, x + dx, y + dy));
+    };
+
+    const end = () => {
+      win.titlebar.removeEventListener('pointermove', move);
+      win.titlebar.removeEventListener('pointerup', end);
+      win.titlebar.removeEventListener('pointercancel', end);
+      desktop.classList.remove('is-dragging');
+      group.forEach(clampIntoView);
+      save();
+    };
+
+    win.titlebar.addEventListener('pointermove', move);
+    win.titlebar.addEventListener('pointerup', end);
+    win.titlebar.addEventListener('pointercancel', end);
+  }
+
+  /** Maus "festhalten", damit das Ziehen auch außerhalb des Elements weiterläuft. */
+  function capture(el, pointerId) {
+    try {
+      el.setPointerCapture(pointerId);
+    } catch {
+      /* z. B. bei simulierten Eingaben – Ziehen funktioniert trotzdem. */
+    }
+  }
+
+  /** Alle Fenster, die (direkt oder über andere) am Leit-Fenster kleben. */
+  function dockedGroup(leader) {
+    const visible = [...wins.values()].filter((w) => w.visible);
+    const group = [leader];
+    for (let i = 0; i < group.length; i++) {
+      for (const w of visible) {
+        if (!group.includes(w) && touching(group[i].rect, w.rect)) group.push(w);
+      }
+    }
+    return group;
+  }
+
+  function touching(a, b) {
+    const t = 1;
+    const vOverlap = a.y < b.y + b.h && b.y < a.y + a.h;
+    const hOverlap = a.x < b.x + b.w && b.x < a.x + a.w;
+    const sideBySide = Math.abs(a.x + a.w - b.x) <= t || Math.abs(b.x + b.w - a.x) <= t;
+    const stacked = Math.abs(a.y + a.h - b.y) <= t || Math.abs(b.y + b.h - a.y) <= t;
+    return (vOverlap && sideBySide) || (hOverlap && stacked);
+  }
+
+  /** Berechnet, wie weit ein Fenster "einrasten" soll (Magnet). */
+  function snap(r, targets) {
+    const vw = desktop.clientWidth;
+    const vh = desktop.clientHeight;
+    let bestX = null;
+    let bestY = null;
+    const tryX = (d) => {
+      if (Math.abs(d) <= SNAP && (bestX === null || Math.abs(d) < Math.abs(bestX))) bestX = d;
+    };
+    const tryY = (d) => {
+      if (Math.abs(d) <= SNAP && (bestY === null || Math.abs(d) < Math.abs(bestY))) bestY = d;
+    };
+
+    // Bildschirmrand
+    tryX(-r.x);
+    tryX(vw - (r.x + r.w));
+    tryY(-r.y);
+    tryY(vh - (r.y + r.h));
+
+    // Andere Fenster: Kanten aneinander und bündig ausrichten
+    for (const t of targets) {
+      const nearV = r.y < t.y + t.h + SNAP && t.y < r.y + r.h + SNAP;
+      const nearH = r.x < t.x + t.w + SNAP && t.x < r.x + r.w + SNAP;
+      if (nearV) {
+        tryX(t.x + t.w - r.x);
+        tryX(t.x - (r.x + r.w));
+        tryX(t.x - r.x);
+        tryX(t.x + t.w - (r.x + r.w));
+      }
+      if (nearH) {
+        tryY(t.y + t.h - r.y);
+        tryY(t.y - (r.y + r.h));
+        tryY(t.y - r.y);
+        tryY(t.y + t.h - (r.y + r.h));
+      }
+    }
+    return { dx: bestX || 0, dy: bestY || 0 };
+  }
+
+  // ---------------------------------------------------------------------
+  // Größe ändern
+  // ---------------------------------------------------------------------
+
+  function startResize(win, e) {
+    if (!freeMode || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    bringToFront(win);
+
+    const handle = e.currentTarget;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const sw = win.size.w;
+    const sh = win.size.h;
+    capture(handle, e.pointerId);
+    desktop.classList.add('is-resizing');
+
+    const move = (ev) => {
+      win.size.w = Math.max(win.opts.minWidth, Math.round(sw + ev.clientX - sx));
+      win.size.h = Math.max(win.opts.minHeight, Math.round(sh + ev.clientY - sy));
+      applySize(win);
+    };
+    const end = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      desktop.classList.remove('is-resizing');
+      save();
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  }
+
+  // ---------------------------------------------------------------------
+  // Speichern
+  // ---------------------------------------------------------------------
+
+  function save() {
+    for (const win of wins.values()) {
+      const entry = Object.assign({}, saved[win.id], {
+        visible: win.visible,
+        minimized: win.minimized,
+      });
+      if (freeMode) {
+        entry.x = win.rect.x;
+        entry.y = win.rect.y;
+      }
+      if (win.size) {
+        entry.w = win.size.w;
+        entry.h = win.size.h;
+      }
+      saved[win.id] = entry;
+    }
+    Pegel.settings.set(STORE_KEY, saved);
+  }
+
+  Pegel.windows = Object.freeze({
+    init,
+    create,
+    applyLayout,
+    resetLayout,
+    show,
+    hide,
+    toggle,
+    toggleMinimize,
+    isVisible,
+  });
+})(window.Pegel);
