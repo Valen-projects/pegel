@@ -223,7 +223,15 @@
       setTime(0, NaN);
       setTrackInfo();
       setVolume(settings.get('volume', config.defaultVolume));
-      setMarquee(`${config.appName} ${config.version}  ·  Wähle einen Musikordner, um loszulegen.`);
+      setMarquee(`${config.appName} ${config.version}  ·  Starte …`);
+
+      // Lebenszeichen vom Rust-Kern
+      events.on('core:ready', (info) => {
+        setMarquee(`${config.appName} ${config.version}  ·  Rust-Kern ${info.version} verbunden  ·  Wähle einen Musikordner, um loszulegen.`);
+      });
+      events.on('core:missing', () => {
+        setMarquee(`${config.appName} ${config.version}  ·  Vorschau ohne Rust-Kern – bitte Pegel über das Startsymbol öffnen.`);
+      });
 
       return {
         visSlot: refs.visSlot,

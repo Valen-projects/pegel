@@ -1,0 +1,10 @@
+[package]
+name = "pegel-core"
+description = "Herz des Musikplayers Pegel: Audio, Playlist, Musikquellen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

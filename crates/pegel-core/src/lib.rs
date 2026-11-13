@@ -1,0 +1,50 @@
+//! # pegel-core – das Herz von Pegel
+//!
+//! Dieser Teil enthält alles, was mit Musik zu tun hat, aber nichts mit der
+//! Oberfläche. So kann derselbe Code später in der Desktop-App **und** in der
+//! Android-App laufen.
+//!
+//! Geplante Bausteine (kommen in den nächsten Schritten dazu):
+//! - `source`   – Schnittstelle "Musikquelle" (lokaler Ordner, später Jellyfin, Navidrome)
+//! - `local`    – Quelle: lokaler Ordner
+//! - `tags`     – Titel, Interpret, kbps, kHz, Mono/Stereo auslesen
+//! - `playlist` – Liste, Zufall, Wiederholen
+//! - `player`   – Abspielen (Decoder + Audio-Ausgabe)
+//! - `spectrum` – Frequenz-Analyse für die Visualisierung
+//!
+//! SPDX-License-Identifier: GPL-3.0-or-later
+
+use serde::Serialize;
+
+/// Name der App. Muss zum Namen in `ui/js/config.js` passen.
+pub const APP_NAME: &str = "Pegel";
+
+/// Version des Kerns (kommt automatisch aus Cargo.toml).
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Grundinformationen über den Kern – die Oberfläche zeigt damit an,
+/// dass die Verbindung zu Rust steht.
+#[derive(Debug, Clone, Serialize)]
+pub struct CoreInfo {
+    pub name: &'static str,
+    pub version: &'static str,
+}
+
+pub fn core_info() -> CoreInfo {
+    CoreInfo {
+        name: APP_NAME,
+        version: VERSION,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn core_info_has_name_and_version() {
+        let info = core_info();
+        assert_eq!(info.name, "Pegel");
+        assert!(!info.version.is_empty());
+    }
+}

@@ -1,50 +1,65 @@
 # Pegel
 
-Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er: Hauptfenster mit Leuchtanzeige und Lauftext, Playlist und Spektrum-Visualisierung, in einem eigenen, modernen und gut lesbaren Retro-Design.
+Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er. Er hat ein Hauptfenster mit Leuchtanzeige und Lauftext, Equalizer, Playlist, Bibliothek und Spektrum-Visualisierung, in einem eigenen, modernen und gut lesbaren Retro-Design.
 
-> **Status:** frühe Entwicklung (v0.1). Die Oberfläche und das Fenster-System stehen, die Wiedergabe wird gerade gebaut.
+> **Status:** frühe Entwicklung (v0.1). Oberfläche, Fenster-System und Rust-Kern stehen, die Wiedergabe wird gerade gebaut.
+
+## Technik
+
+- **Kern in Rust** (`crates/pegel-core`): Audio, Playlist und Musikquellen. Der Kern hat keine Oberfläche und kann deshalb später unverändert auch auf Android laufen.
+- **Oberfläche in HTML, CSS und JavaScript** (`ui/`): Fenster-System, Design und Module.
+- **[Tauri 2](https://tauri.app)** (`src-tauri/`) verbindet beides zu einer Desktop-App und unterstützt später auch Android.
+
+## Starten (Linux)
+
+Einmalig nötig: Rust (`rust`) und die Tauri-Abhängigkeiten. Unter Arch/CachyOS sind das `webkit2gtk-4.1`, `base-devel`, `librsvg`, `libappindicator-gtk3`, `gst-plugins-base` und `gst-plugins-good`.
+
+```sh
+./werkzeuge/startsymbol-einrichten.sh   # einmalig: legt "Pegel" im Anwendungsmenü an
+./pegel-starten.sh                      # oder einfach das Startsymbol anklicken
+```
+
+Beim ersten Start wird Pegel übersetzt. Das dauert ein paar Minuten, danach startet es in Sekunden. Nach Code-Änderungen baut das Startskript automatisch neu.
+
+Wird `ui/index.html` direkt im Browser geöffnet, sieht man nur eine Vorschau der Oberfläche. Ohne Rust-Kern spielt sie keine Musik.
 
 ## Fenster
 
 Player, Equalizer, Playlist und Bibliothek sind eigenständige Fenster:
 
-- **Verschieben:** an der Titelleiste ziehen. Fenster rasten magnetisch aneinander und am Bildschirmrand ein.
+- **Verschieben:** an der Titelleiste ziehen. Fenster rasten magnetisch aneinander und am Rand ein.
 - **Mitnehmen:** Verschiebst du den Player, wandern alle angedockten Fenster mit.
 - **Ein-/Ausblenden:** mit den Schaltern **EQ**, **PL** und **BIB** im Player oder mit **×** in der Titelleiste.
 - **Minimieren:** mit **–** oder einem Doppelklick auf die Titelleiste. Der Player lässt sich nur minimieren, nicht ausblenden.
 - **Größe ändern:** Playlist und Bibliothek am Griff unten rechts.
 - **Zurücksetzen:** der Knopf ↺ im Player stellt die Standard-Anordnung wieder her.
 
-Positionen und Sichtbarkeit werden im Browser gespeichert.
-
-## Starten
-
-Es gibt keinen Server und keinen Build-Schritt.
-
-1. Repository herunterladen oder klonen.
-2. `index.html` im Browser öffnen (Doppelklick oder in ein Browserfenster ziehen).
-
-Getestet unter Linux mit **Firefox** und **Chromium**.
+Positionen und Sichtbarkeit werden gespeichert.
 
 ## Aufbau
 
-Pegel ist modular aufgebaut. Ein kleiner Kern (`js/kernel/`) verwaltet Module, die sich selbst anmelden. Das sind Fenster, Audio-Engine, Musikquellen, Visualisierungen und Tastenkürzel (`js/modules/`). Die Module sprechen über Nachrichten miteinander und lassen sich deshalb einzeln austauschen oder ergänzen.
-
 | Pfad | Inhalt |
 |---|---|
-| `js/config.js` | zentrale Einstellungen (Name, Version, Formate) |
-| `js/kernel/` | Kern: Nachrichtenbus, Modul-Verwaltung, Fenster-Manager, Einstellungen, UI-Helfer |
-| `js/modules/` | alle Module |
-| `css/base.css` | Aufbau der Oberfläche (ohne Farben) |
-| `css/themes/` | Designs. Alle Farben und Schriften sind Variablen. |
+| `crates/pegel-core/` | Rust-Kern: Audio, Playlist, Musikquellen |
+| `src-tauri/` | Desktop-App: Fenster, Befehle zwischen Oberfläche und Kern, Symbol |
+| `ui/js/config.js` | zentrale Einstellungen der Oberfläche (Name, Version, Formate) |
+| `ui/js/kernel/` | Kern der Oberfläche: Nachrichtenbus, Modul-Verwaltung, Fenster-Manager, Einstellungen |
+| `ui/js/platform/` | Brücke zum Rust-Kern |
+| `ui/js/modules/` | alle Module (Fenster usw.) |
+| `ui/css/base.css` | Aufbau der Oberfläche (ohne Farben) |
+| `ui/css/themes/` | Designs. Alle Farben und Schriften sind Variablen. |
+| `werkzeuge/` | Hilfsskripte |
+
+Die Oberfläche ist modular aufgebaut. Ein kleiner Kern verwaltet Module, die sich selbst anmelden. Die Module sprechen über Nachrichten miteinander und lassen sich einzeln austauschen oder ergänzen.
 
 ## Geplant
 
 - Equalizer (das Fenster gibt es schon, die Funktion folgt)
 - Bibliothek mit Sortierung nach Interpret, Album und Genre (das Fenster gibt es schon)
-- Skin-System (eigene Designs laden)
-- Weitere Musikquellen: Jellyfin, Navidrome
-- Desktop-App (modular, Plugins als eigene Dateien)
+- Skin-System für eigene Pegel-Designs
+- optionales Modul zum Laden klassischer Skins im `.wsz`-Format (Pegel liefert selbst keine fremden Skins mit)
+- weitere Musikquellen: Jellyfin, Navidrome
+- Android-App mit angepasster Oberfläche
 
 ## Lizenz
 

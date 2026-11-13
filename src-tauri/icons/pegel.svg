@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pegel – Programmsymbol. Eigenes Design: Pegel-Balken auf Graphit.
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3e414a"/>
+      <stop offset="1" stop-color="#1f2125"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#2fc4a6"/>
+      <stop offset="0.6" stop-color="#ffbf5e"/>
+      <stop offset="1" stop-color="#ffd58f"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="72" fill="url(#body)"/>
+  <rect x="26" y="26" width="460" height="460" rx="70" fill="none" stroke="#5a5e67" stroke-width="4"/>
+  <rect x="72" y="72" width="368" height="368" rx="20" fill="#0b100f"/>
+  <!-- Pegel-Balken -->
+  <g fill="url(#bar)">
+    <rect x="104" y="272" width="48" height="136" rx="6"/>
+    <rect x="168" y="176" width="48" height="232" rx="6"/>
+    <rect x="232" y="112" width="48" height="296" rx="6"/>
+    <rect x="296" y="208" width="48" height="200" rx="6"/>
+    <rect x="360" y="248" width="48" height="160" rx="6"/>
+  </g>
+  <!-- Spitzen-Markierungen -->
+  <g fill="#f4efe4">
+    <rect x="104" y="248" width="48" height="10" rx="3"/>
+    <rect x="168" y="152" width="48" height="10" rx="3"/>
+    <rect x="232" y="90" width="48" height="10" rx="3"/>
+    <rect x="296" y="184" width="48" height="10" rx="3"/>
+    <rect x="360" y="224" width="48" height="10" rx="3"/>
+  </g>
+</svg>

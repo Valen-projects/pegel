@@ -41,4 +41,17 @@
   modules.startAll(ctx);
   windows.applyLayout(); // Fenster an gespeicherte bzw. Standard-Positionen setzen
   events.emit('app:ready', ctx);
+
+  // Verbindung zum Rust-Kern prüfen und melden.
+  if (ctx.platform && ctx.platform.available) {
+    ctx.platform
+      .invoke('core_info')
+      .then((info) => events.emit('core:ready', info))
+      .catch((err) => {
+        console.error(`[${config.appName}] Rust-Kern antwortet nicht:`, err);
+        events.emit('core:missing', err);
+      });
+  } else {
+    events.emit('core:missing', null);
+  }
 })(window.Pegel);

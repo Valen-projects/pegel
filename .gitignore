@@ -11,3 +11,7 @@ Thumbs.db
 *.ogg
 *.oga
 *.m4a
+
+# Rust-Build-Ausgabe
+/target/
+/src-tauri/gen/

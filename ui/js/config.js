@@ -10,7 +10,10 @@
 (function () {
   'use strict';
 
-  const appName = 'Pegel'; // Name der App – nur hier ändern.
+  // Name der App für die Oberfläche.
+  // Bei einer Umbenennung zusätzlich anpassen: src-tauri/tauri.conf.json
+  // (productName, title) und APP_NAME in crates/pegel-core/src/lib.rs.
+  const appName = 'Pegel';
 
   window.Pegel = window.Pegel || {};
 
