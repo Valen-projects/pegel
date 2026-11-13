@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use rodio::{Decoder, Source};
 use serde::Serialize;
 
+use crate::eq::{self, EqSettings, Equalizer, SharedEq};
 use crate::order::{PlayOrder, RepeatMode};
 use crate::spectrum::{self, Analyzer, SharedTap, Tap};
 use crate::track::Track;
@@ -76,6 +77,7 @@ enum Command {
     SetSpectrum(bool),
     SetShuffle(bool),
     SetRepeat(RepeatMode),
+    SetEqualizer(EqSettings),
     Shutdown,
 }
 
@@ -154,6 +156,10 @@ impl Player {
     pub fn set_repeat(&self, mode: RepeatMode) {
         self.send(Command::SetRepeat(mode));
     }
+    /// Equalizer einstellen – wirkt sofort, auch auf den laufenden Titel.
+    pub fn set_equalizer(&self, settings: EqSettings) {
+        self.send(Command::SetEqualizer(settings));
+    }
 }
 
 impl Drop for Player {
@@ -187,6 +193,8 @@ struct AudioThread {
     last_position: Instant,
     /// Mithör-Puffer für die Spektrum-Anzeige.
     tap: SharedTap,
+    /// Equalizer-Einstellungen (gelten für jeden Titel).
+    eq: SharedEq,
     analyzer: Option<Analyzer>,
     last_spectrum: Instant,
 }
@@ -205,6 +213,7 @@ impl AudioThread {
             volume: 0.8,
             last_position: Instant::now(),
             tap: spectrum::shared_tap(),
+            eq: eq::shared_eq(),
             analyzer: None,
             last_spectrum: Instant::now(),
         }
@@ -312,6 +321,7 @@ impl AudioThread {
                 self.repeat = mode;
                 self.emit_modes();
             }
+            Command::SetEqualizer(settings) => self.eq.set(settings),
             Command::Shutdown => {}
         }
     }
@@ -430,7 +440,9 @@ impl AudioThread {
         if let Ok(mut buf) = self.tap.lock() {
             buf.clear();
         }
-        sink.append(Tap::new(source, self.tap.clone()));
+        // Decoder → Equalizer → Mithören fürs Spektrum → Ausgabe
+        let equalized = Equalizer::new(source, self.eq.clone());
+        sink.append(Tap::new(equalized, self.tap.clone()));
         sink.play();
 
         self.sink = Some(sink);

@@ -12,9 +12,11 @@
 //! - [`player`] – Wiedergabe in einem eigenen Audio-Thread
 //! - [`spectrum`] – Frequenz-Analyse für die Visualisierung
 //! - [`order`]  – Abspiel-Reihenfolge: Zufall und Wiederholen
+//! - [`eq`]     – Equalizer (10 Bänder + Vorverstärkung)
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
+pub mod eq;
 pub mod local;
 pub mod order;
 pub mod player;
@@ -23,6 +25,7 @@ pub mod spectrum;
 pub mod tags;
 pub mod track;
 
+pub use eq::EqSettings;
 pub use local::LocalFolder;
 pub use order::RepeatMode;
 pub use player::{PlaybackState, Player, PlayerEvent};

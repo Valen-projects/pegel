@@ -5,7 +5,7 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er: ein Player mit Leuchtanzeige, Lauftext und Spektrum-Balken, dazu Playlist, Equalizer und Bibliothek als eigenständige Fenster, die sich frei anordnen und aneinander andocken lassen. Das Design ist eigenständig, modern und gut lesbar.
 
-> **Version 0.1.0** – die erste nutzbare Fassung. Musikordner einlesen, abspielen (MP3, FLAC, OGG, M4A), Zufall und Wiederholen, Spektrum-Anzeige, Tastenkürzel und das Fenster-System funktionieren. Equalizer und Bibliothek sind als Fenster schon da, ihre Funktion folgt (siehe „Geplant“).
+> **Version 0.1.0** – die erste nutzbare Fassung. Musikordner einlesen, abspielen (MP3, FLAC, OGG, M4A), Zufall und Wiederholen, Equalizer, Spektrum-Anzeige, Tastenkürzel und das Fenster-System funktionieren. Die Bibliothek ist als Fenster schon da, ihre Funktion folgt (siehe „Geplant“).
 
 ## Installieren (Linux)
 
@@ -63,6 +63,17 @@ In der Playlist wählen ↑ ↓ einen Titel aus. Beim Tippen in ein Eingabefeld 
 
 Unter der Zeit im Player tanzen während der Wiedergabe 20 Leuchtbalken: links die Bässe, rechts die Höhen. Die hellen Striche oben zeigen kurz die letzten Spitzen. Ein **Klick auf die Anzeige** schaltet sie aus und wieder ein. Ist sie aus oder der Player eingeklappt, rechnet Pegel das Spektrum gar nicht erst aus.
 
+## Equalizer
+
+Zehn Regler von 31 Hz (tiefer Bass) bis 16 kHz (feine Höhen), dazu links die **Vorverstärkung**. Jeder Regler hebt oder senkt um bis zu 12 dB. Die Änderung ist sofort zu hören, auch mitten im Titel.
+
+- **AN/AUS** schaltet den Equalizer ein und aus. Die Einstellungen bleiben dabei erhalten.
+- Regler **ziehen**, mit dem **Mausrad** in 1-dB-Schritten verstellen oder per **Doppelklick** auf 0 setzen. Rechts oben steht kurz der eingestellte Wert.
+- **Voreinstellungen** bietet fertige Klangbilder (Rock, Pop, Jazz, Klassik, Elektronisch, Hip-Hop, Mehr Bass, Mehr Höhen, Leise hören, Kopfhörer, Kleine Lautsprecher, Sprache & Podcast). Darunter kannst du die aktuelle Einstellung unter einem eigenen Namen **speichern** und eigene mit **×** wieder löschen.
+- Bei starker Anhebung den Klang mit der Vorverstärkung etwas leiser machen, sonst kann es verzerren. Die fertigen Klangbilder tun das schon von selbst.
+
+Die Spektrum-Anzeige zeigt den Klang nach dem Equalizer, also das, was du hörst.
+
 ## Fenster
 
 Player, Equalizer, Playlist und Bibliothek sind eigenständige Fenster:
@@ -81,7 +92,6 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 ## Geplant
 
-- Equalizer mit 10 Bändern und Voreinstellungen (das Fenster gibt es schon, die Funktion folgt)
 - Playlist bearbeiten: umsortieren, Einträge entfernen, suchen, mehrere Ordner und einzelne Dateien (auch per Drag & Drop), Playlists speichern und laden (M3U)
 - Bibliothek mit Sortierung nach Interpret, Album und Genre (das Fenster gibt es schon)
 - Skin-System für eigene Pegel-Designs
@@ -99,7 +109,7 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 | Pfad | Inhalt |
 |---|---|
-| `crates/pegel-core/` | Rust-Kern: Audio, Playlist, Musikquellen |
+| `crates/pegel-core/` | Rust-Kern: Audio, Equalizer, Spektrum, Abspiel-Reihenfolge, Musikquellen |
 | `src-tauri/` | Desktop-App: Fenster, Befehle zwischen Oberfläche und Kern, Symbol |
 | `ui/js/config.js` | zentrale Einstellungen der Oberfläche (Name, Version, Schrittweiten) |
 | `ui/js/kernel/` | Kern der Oberfläche: Nachrichtenbus, Modul-Verwaltung, Fenster-Manager, Einstellungen |

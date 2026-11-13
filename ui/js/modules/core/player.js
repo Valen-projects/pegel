@@ -20,6 +20,8 @@
  *
  *   engine:modes         { shuffle: true|false, repeat: 'off'|'all'|'one' }
  *
+ * cmd:equalizer { enabled, preamp, bands[10] } stellt den Equalizer ein (dB).
+ *
  * Außerdem: cmd:spectrum (true/false) schaltet die Spektrum-Daten ein/aus,
  * cmd:toggle-shuffle schaltet Zufall um, cmd:toggle-repeat wechselt
  * Wiederholen: aus → alle → einer → aus. Beides wird gespeichert.
@@ -114,6 +116,19 @@
       events.on('cmd:toggle-repeat', () => {
         setRepeat(REPEAT_MODES[(REPEAT_MODES.indexOf(repeat) + 1) % REPEAT_MODES.length]);
       });
+      // --- Equalizer -------------------------------------------------------
+      // Beim Ziehen eines Reglers kommen viele Werte – höchstens einen pro Bild senden.
+      let eqPending = null;
+      let eqLast = null;
+      events.on('cmd:equalizer', (settings) => {
+        eqLast = settings;
+        if (eqPending) return;
+        eqPending = requestAnimationFrame(() => {
+          eqPending = null;
+          send({ action: 'setEqualizer', settings: eqLast });
+        });
+      });
+
       // Fenster zeigen den gespeicherten Zustand, sobald alles gestartet ist.
       events.on('app:ready', emitModes);
       // Visualisierung meldet, ob sie Spektrum-Daten braucht (true/false).
@@ -169,6 +184,7 @@
         send({ action: 'setSpectrum', enabled: spectrumWanted });
         send({ action: 'setShuffle', enabled: shuffle });
         send({ action: 'setRepeat', mode: repeat });
+        if (eqLast) send({ action: 'setEqualizer', settings: eqLast });
       });
 
       return {

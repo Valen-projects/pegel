@@ -74,6 +74,7 @@ pub enum PlayerAction {
     SetSpectrum { enabled: bool },
     SetShuffle { enabled: bool },
     SetRepeat { mode: pegel_core::RepeatMode },
+    SetEqualizer { settings: pegel_core::EqSettings },
 }
 
 #[tauri::command]
@@ -93,6 +94,7 @@ pub fn player(state: State<'_, AppState>, action: PlayerAction) {
         PlayerAction::SetSpectrum { enabled } => p.set_spectrum(enabled),
         PlayerAction::SetShuffle { enabled } => p.set_shuffle(enabled),
         PlayerAction::SetRepeat { mode } => p.set_repeat(mode),
+        PlayerAction::SetEqualizer { settings } => p.set_equalizer(settings),
     }
 }
 
