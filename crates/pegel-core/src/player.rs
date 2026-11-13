@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use rodio::{Decoder, Source};
 use serde::Serialize;
 
+use crate::order::{PlayOrder, RepeatMode};
 use crate::spectrum::{self, Analyzer, SharedTap, Tap};
 use crate::track::Track;
 
@@ -56,6 +57,8 @@ pub enum PlayerEvent {
     Error { message: String },
     /// Spektrum für die Visualisierung: Balkenhöhen 0.0 … 1.0, tief → hoch.
     Spectrum { bands: Vec<f32> },
+    /// Zufall/Wiederholen wurden geändert.
+    Modes { shuffle: bool, repeat: RepeatMode },
 }
 
 enum Command {
@@ -71,6 +74,8 @@ enum Command {
     SeekBy(f64),
     SetVolume(f32),
     SetSpectrum(bool),
+    SetShuffle(bool),
+    SetRepeat(RepeatMode),
     Shutdown,
 }
 
@@ -141,6 +146,14 @@ impl Player {
     pub fn set_spectrum(&self, enabled: bool) {
         self.send(Command::SetSpectrum(enabled));
     }
+    /// Zufallswiedergabe ein/aus.
+    pub fn set_shuffle(&self, enabled: bool) {
+        self.send(Command::SetShuffle(enabled));
+    }
+    /// Wiederholen: aus, ganze Playlist oder ein Titel.
+    pub fn set_repeat(&self, mode: RepeatMode) {
+        self.send(Command::SetRepeat(mode));
+    }
 }
 
 impl Drop for Player {
@@ -166,6 +179,8 @@ struct AudioThread {
     /// Der aktuell spielende Titel.
     sink: Option<rodio::Player>,
     tracks: Vec<Track>,
+    order: PlayOrder,
+    repeat: RepeatMode,
     current: Option<usize>,
     state: PlaybackState,
     volume: f32,
@@ -183,6 +198,8 @@ impl AudioThread {
             device: None,
             sink: None,
             tracks: Vec::new(),
+            order: PlayOrder::new(),
+            repeat: RepeatMode::Off,
             current: None,
             state: PlaybackState::Stopped,
             volume: 0.8,
@@ -213,16 +230,20 @@ impl AudioThread {
         match command {
             Command::SetPlaylist(tracks) => {
                 self.stop();
+                self.order.reset(tracks.len());
                 self.tracks = tracks;
                 self.current = None;
                 self.emit_state();
             }
-            Command::PlayIndex(index) => self.play_from(index as usize, Direction::Forward),
+            Command::PlayIndex(index) => {
+                self.order.chosen(index as usize);
+                self.play_from(index as usize, Direction::Forward);
+            }
             Command::Play => match self.state {
                 PlaybackState::Paused => self.resume(),
                 // Wie bei den klassischen Playern: Play während der Wiedergabe startet neu.
                 PlaybackState::Playing => self.seek_to(0.0),
-                PlaybackState::Stopped => self.play_from(self.current.unwrap_or(0), Direction::Forward),
+                PlaybackState::Stopped => self.play_start(),
             },
             Command::Pause => match self.state {
                 PlaybackState::Playing => self.pause(),
@@ -232,20 +253,21 @@ impl AudioThread {
             Command::TogglePause => match self.state {
                 PlaybackState::Playing => self.pause(),
                 PlaybackState::Paused => self.resume(),
-                PlaybackState::Stopped => self.play_from(self.current.unwrap_or(0), Direction::Forward),
+                PlaybackState::Stopped => self.play_start(),
             },
             Command::Stop => self.stop(),
-            Command::Next => {
-                if let Some(next) = self.current.map(|i| i + 1).filter(|i| *i < self.tracks.len()) {
-                    self.play_from(next, Direction::Forward);
-                } else if self.current.is_none() && !self.tracks.is_empty() {
-                    self.play_from(0, Direction::Forward);
+            Command::Next => match self.current {
+                Some(cur) => {
+                    if let Some(next) = self.order.next(cur, self.wraps()) {
+                        self.play_from(next, Direction::Forward);
+                    }
                 }
-            }
+                None => self.play_start(),
+            },
             Command::Previous => {
                 if self.position() > RESTART_THRESHOLD && self.state != PlaybackState::Stopped {
                     self.seek_to(0.0);
-                } else if let Some(prev) = self.current.and_then(|i| i.checked_sub(1)) {
+                } else if let Some(prev) = self.current.and_then(|i| self.order.previous(i, self.wraps())) {
                     self.play_from(prev, Direction::Backward);
                 } else if self.current.is_some() {
                     self.seek_to(0.0);
@@ -280,6 +302,16 @@ impl AudioThread {
                     self.analyzer = None;
                 }
             }
+            Command::SetShuffle(on) => {
+                if on != self.order.shuffle() {
+                    self.order.set_shuffle(on, self.current);
+                }
+                self.emit_modes();
+            }
+            Command::SetRepeat(mode) => {
+                self.repeat = mode;
+                self.emit_modes();
+            }
             Command::Shutdown => {}
         }
     }
@@ -309,13 +341,34 @@ impl AudioThread {
     }
 
     fn on_track_finished(&mut self) {
-        let next = self.current.map(|i| i + 1).unwrap_or(0);
-        if next < self.tracks.len() {
-            self.play_from(next, Direction::Forward);
-        } else {
-            // Ende der Playlist (Wiederholen kommt in einem späteren Schritt).
+        let Some(cur) = self.current else {
             self.stop();
+            return;
+        };
+        if self.repeat == RepeatMode::One {
+            self.play_from(cur, Direction::Forward);
+            return;
         }
+        match self.order.next(cur, self.repeat == RepeatMode::All) {
+            Some(next) => self.play_from(next, Direction::Forward),
+            None => self.stop(), // Ende der Playlist
+        }
+    }
+
+    /// Am Ende/Anfang der Playlist weitermachen? (Vor/Zurück per Hand)
+    fn wraps(&self) -> bool {
+        self.repeat != RepeatMode::Off
+    }
+
+    /// Play im gestoppten Zustand: aktuellen Titel, sonst den ersten der Reihenfolge.
+    fn play_start(&mut self) {
+        if let Some(start) = self.current.or_else(|| self.order.first()) {
+            self.play_from(start, Direction::Forward);
+        }
+    }
+
+    fn emit_modes(&self) {
+        self.emit(PlayerEvent::Modes { shuffle: self.order.shuffle(), repeat: self.repeat });
     }
 
     /// Spielt ab `start`; unspielbare Titel werden in `direction` übersprungen.
@@ -331,11 +384,16 @@ impl AudioThread {
                 Err(TrackError::Output) => return,
                 Err(TrackError::Decode) => {}
             }
-            index = match direction {
-                Direction::Forward if index + 1 < count => index + 1,
-                Direction::Backward if index > 0 => index - 1,
-                _ => break,
+            // Unspielbar → in derselben Richtung den nächsten probieren.
+            let wrap = self.wraps();
+            let step = match direction {
+                Direction::Forward => self.order.next(index, wrap),
+                Direction::Backward => self.order.previous(index, wrap),
             };
+            match step {
+                Some(i) => index = i,
+                None => break,
+            }
         }
         self.stop();
     }

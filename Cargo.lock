@@ -2783,6 +2783,7 @@ dependencies = [
 name = "pegel-core"
 version = "0.1.0"
 dependencies = [
+ "fastrand",
  "lofty",
  "rayon",
  "rodio",

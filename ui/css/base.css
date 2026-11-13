@@ -201,6 +201,17 @@ html.pg-overlay body { background: transparent; }
   border-color: var(--pg-bevel-dark) var(--pg-bevel-light) var(--pg-bevel-light) var(--pg-bevel-dark);
 }
 .pg-btn[aria-pressed="true"] { color: var(--pg-accent); }
+/* Wiederholen "nur dieser Titel": kleine 1 am Knopf */
+.pg-btn[data-repeat="one"] { position: relative; }
+.pg-btn[data-repeat="one"]::after {
+  content: '1';
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+}
 .pg-btn:disabled { opacity: 0.5; cursor: default; background: var(--pg-button-bg); }
 
 /* kleine Schalter (EQ / PL / BIB …) */
@@ -398,7 +409,7 @@ html.pg-overlay body { background: transparent; }
 
 .pg-controls { display: flex; align-items: center; gap: 4px; }
 .pg-transport { display: flex; gap: 1px; }
-.pg-modes { display: flex; gap: 1px; margin-left: auto; }
+.pg-modes { display: flex; gap: 1px; margin-left: auto; margin-right: 10px; } /* Platz für den Größen-Griff */
 
 /* =====================================================================
    Playlist-Fenster

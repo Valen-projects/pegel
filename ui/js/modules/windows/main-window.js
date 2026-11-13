@@ -238,11 +238,24 @@
 
       function setShuffle(on) {
         refs.shuffle.setAttribute('aria-pressed', String(Boolean(on)));
+        refs.shuffle.title = `Zufall: ${on ? 'an' : 'aus'} (S)`;
       }
 
-      function setRepeat(on) {
-        refs.repeat.setAttribute('aria-pressed', String(Boolean(on)));
+      /** mode: 'off' | 'all' | 'one' (true/false gehen auch). */
+      function setRepeat(mode) {
+        if (mode === true) mode = 'all';
+        if (!mode) mode = 'off';
+        const titles = { off: 'Wiederholen: aus', all: 'Wiederholen: ganze Playlist', one: 'Wiederholen: dieser Titel' };
+        refs.repeat.setAttribute('aria-pressed', String(mode !== 'off'));
+        refs.repeat.dataset.repeat = mode;
+        refs.repeat.title = `${titles[mode] || titles.off} (R)`;
+        refs.repeat.setAttribute('aria-label', titles[mode] || titles.off);
       }
+
+      events.on('engine:modes', ({ shuffle, repeat }) => {
+        setShuffle(shuffle);
+        setRepeat(repeat);
+      });
 
       // --- Startzustand --------------------------------------------------
       setState('stopped');

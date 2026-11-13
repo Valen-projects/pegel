@@ -11,12 +11,12 @@
 //! - [`tags`]   – Titel, Interpret, kbps, kHz, Mono/Stereo auslesen
 //! - [`player`] – Wiedergabe in einem eigenen Audio-Thread
 //! - [`spectrum`] – Frequenz-Analyse für die Visualisierung
-//!
-//! Geplant: Zufall/Wiederholen.
+//! - [`order`]  – Abspiel-Reihenfolge: Zufall und Wiederholen
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 pub mod local;
+pub mod order;
 pub mod player;
 pub mod source;
 pub mod spectrum;
@@ -24,6 +24,7 @@ pub mod tags;
 pub mod track;
 
 pub use local::LocalFolder;
+pub use order::RepeatMode;
 pub use player::{PlaybackState, Player, PlayerEvent};
 pub use source::{MusicSource, SourceError, SourceReport};
 pub use track::Track;

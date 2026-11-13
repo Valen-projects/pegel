@@ -14,6 +14,8 @@ lofty = "0.22"
 walkdir = "2"
 # viele Dateien gleichzeitig auf allen Prozessorkernen lesen
 rayon = "1"
+# Zufallszahlen für die Zufallswiedergabe (klein, ohne weitere Abhängigkeiten)
+fastrand = "2"
 # Frequenz-Analyse (FFT) für die Spektrum-Anzeige
 rustfft = "6"
 rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-mp3", "symphonia-flac", "symphonia-vorbis", "symphonia-aac", "symphonia-isomp4", "symphonia-ogg"] }

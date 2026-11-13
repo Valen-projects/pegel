@@ -18,7 +18,11 @@
  *   engine:error         { message }
  *   engine:spectrum      [Balkenhöhen 0 … 1, tief → hoch], ca. 30× pro Sekunde
  *
- * Außerdem: cmd:spectrum (true/false) schaltet die Spektrum-Daten ein/aus.
+ *   engine:modes         { shuffle: true|false, repeat: 'off'|'all'|'one' }
+ *
+ * Außerdem: cmd:spectrum (true/false) schaltet die Spektrum-Daten ein/aus,
+ * cmd:toggle-shuffle schaltet Zufall um, cmd:toggle-repeat wechselt
+ * Wiederholen: aus → alle → einer → aus. Beides wird gespeichert.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -26,6 +30,9 @@
   'use strict';
 
   const VOLUME_KEY = 'volume';
+  const SHUFFLE_KEY = 'shuffle';
+  const REPEAT_KEY = 'repeat';
+  const REPEAT_MODES = ['off', 'all', 'one'];
 
   Pegel.modules.register({
     id: 'core.player',
@@ -37,6 +44,8 @@
       let state = 'stopped';
       let hasPlaylist = false;
       let volume = clamp01(settings.get(VOLUME_KEY, config.defaultVolume));
+      let shuffle = settings.get(SHUFFLE_KEY, false) === true;
+      let repeat = REPEAT_MODES.includes(settings.get(REPEAT_KEY)) ? settings.get(REPEAT_KEY) : 'off';
 
       function clamp01(v) {
         v = Number(v);
@@ -83,6 +92,30 @@
         if (Number.isFinite(seconds)) send({ action: 'seekBy', seconds });
       });
       events.on('cmd:volume', setVolume);
+
+      // --- Zufall & Wiederholen ------------------------------------------
+      function emitModes() {
+        events.emit('engine:modes', { shuffle, repeat });
+      }
+      function setShuffle(on) {
+        shuffle = Boolean(on);
+        settings.set(SHUFFLE_KEY, shuffle);
+        send({ action: 'setShuffle', enabled: shuffle });
+        emitModes();
+      }
+      function setRepeat(mode) {
+        if (!REPEAT_MODES.includes(mode)) return;
+        repeat = mode;
+        settings.set(REPEAT_KEY, repeat);
+        send({ action: 'setRepeat', mode: repeat });
+        emitModes();
+      }
+      events.on('cmd:toggle-shuffle', () => setShuffle(!shuffle));
+      events.on('cmd:toggle-repeat', () => {
+        setRepeat(REPEAT_MODES[(REPEAT_MODES.indexOf(repeat) + 1) % REPEAT_MODES.length]);
+      });
+      // Fenster zeigen den gespeicherten Zustand, sobald alles gestartet ist.
+      events.on('app:ready', emitModes);
       // Visualisierung meldet, ob sie Spektrum-Daten braucht (true/false).
       let spectrumWanted = false;
       events.on('cmd:spectrum', (enabled) => {
@@ -114,6 +147,14 @@
           case 'error':
             events.emit('engine:error', { message: ev.message });
             break;
+          case 'modes':
+            // Bestätigung vom Kern – nur übernehmen, wenn sie abweicht.
+            if (ev.shuffle !== shuffle || ev.repeat !== repeat) {
+              shuffle = ev.shuffle;
+              repeat = ev.repeat;
+              emitModes();
+            }
+            break;
           case 'spectrum':
             events.emit('engine:spectrum', ev.bands);
             break;
@@ -126,11 +167,16 @@
       events.on('core:ready', () => {
         send({ action: 'setVolume', volume });
         send({ action: 'setSpectrum', enabled: spectrumWanted });
+        send({ action: 'setShuffle', enabled: shuffle });
+        send({ action: 'setRepeat', mode: repeat });
       });
 
       return {
         getState: () => state,
         getVolume: () => volume,
+        getModes: () => ({ shuffle, repeat }),
+        setShuffle,
+        setRepeat,
         hasPlaylist: () => hasPlaylist,
         setVolume,
       };

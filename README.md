@@ -5,7 +5,7 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er. Er hat ein Hauptfenster mit Leuchtanzeige und Lauftext, Equalizer, Playlist, Bibliothek und Spektrum-Visualisierung, in einem eigenen, modernen und gut lesbaren Retro-Design.
 
-> **Status:** frühe Entwicklung (v0.1). Oberfläche, Fenster-System, Einlesen von Musikordnern, Wiedergabe und Spektrum-Anzeige funktionieren. Zufall/Wiederholen und Tastenkürzel folgen.
+> **Status:** frühe Entwicklung (v0.1). Oberfläche, Fenster-System, Einlesen von Musikordnern, Wiedergabe mit Zufall und Wiederholen, Spektrum-Anzeige und Tastenkürzel funktionieren.
 
 ## Musik laden
 
@@ -21,6 +21,26 @@ Pegel merkt sich den Ordner und lädt ihn beim nächsten Start automatisch.
 - **Vor** springt zum nächsten Titel. **Zurück** springt an den Anfang des Titels, in den ersten 3 Sekunden zum vorherigen.
 - Am **Fortschrittsbalken** springst du an eine Stelle im Titel, der **Lautstärkeregler** wird gespeichert.
 - Nach dem Ende eines Titels geht es automatisch weiter. Dateien, die sich nicht abspielen lassen, werden übersprungen und in der Playlist durchgestrichen.
+
+### Zufall und Wiederholen
+
+- **Zufall** (Knopf mit den gekreuzten Pfeilen oder Taste **S**) mischt die Playlist wie einen Kartenstapel: Jeder Titel kommt einmal dran, bevor sich etwas wiederholt. **Zurück** führt zum Titel, der wirklich vorher lief.
+- **Wiederholen** (Knopf mit dem Kreis-Pfeil oder Taste **R**) wechselt bei jedem Druck: **aus** → **ganze Playlist** → **nur dieser Titel** (am Knopf erscheint eine kleine **1**) → aus.
+- Beide Einstellungen werden gespeichert.
+
+### Tastenkürzel
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste | Play / Pause |
+| ← → | 5 Sekunden zurück / vor |
+| ↑ ↓ | lauter / leiser |
+| Z (oder Y) · X · C · V · B | Zurück · Play · Pause · Stop · Vor |
+| S | Zufall an/aus |
+| R | Wiederholen umschalten |
+| Enter | in der Playlist: ausgewählten Titel spielen |
+
+In der Playlist wählen ↑ ↓ einen Titel aus. Beim Tippen in ein Eingabefeld sind die Kürzel aus.
 
 ## Spektrum-Anzeige
 

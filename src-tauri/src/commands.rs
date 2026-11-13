@@ -72,6 +72,8 @@ pub enum PlayerAction {
     SeekBy { seconds: f64 },
     SetVolume { volume: f32 },
     SetSpectrum { enabled: bool },
+    SetShuffle { enabled: bool },
+    SetRepeat { mode: pegel_core::RepeatMode },
 }
 
 #[tauri::command]
@@ -89,6 +91,8 @@ pub fn player(state: State<'_, AppState>, action: PlayerAction) {
         PlayerAction::SeekBy { seconds } => p.seek_by(seconds),
         PlayerAction::SetVolume { volume } => p.set_volume(volume),
         PlayerAction::SetSpectrum { enabled } => p.set_spectrum(enabled),
+        PlayerAction::SetShuffle { enabled } => p.set_shuffle(enabled),
+        PlayerAction::SetRepeat { mode } => p.set_repeat(mode),
     }
 }
 
