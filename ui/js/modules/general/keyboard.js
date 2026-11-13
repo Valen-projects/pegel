@@ -75,6 +75,22 @@
         action();
       });
 
+      // Mausklick auf Knöpfe/Regler: danach keinen Tastatur-Fokus behalten.
+      // Sonst erscheint beim nächsten Tastendruck der Fokus-Rahmen um den
+      // zuletzt geklickten Knopf, und Pfeiltasten würden einen Regler
+      // verstellen statt zu spulen. Mit der Tab-Taste bleibt alles erreichbar.
+      document.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        const btn = e.target.closest('button');
+        if (btn) e.preventDefault(); // Knopf bekommt gar nicht erst den Fokus
+      });
+      document.addEventListener('pointerup', (e) => {
+        const el = document.activeElement;
+        if (e.pointerType !== 'touch' && el && el.tagName === 'INPUT' && el.type === 'range' && el.contains(e.target)) {
+          el.blur();
+        }
+      });
+
       // Leertaste löst bei Knöpfen erst beim Loslassen einen Klick aus –
       // das hier verhindert, dass nach einem Mausklick die Leertaste den
       // zuletzt geklickten Knopf ein zweites Mal drückt.
