@@ -12,8 +12,6 @@ mod commands;
 mod overlay;
 
 fn main() {
-    linux_workarounds();
-
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             commands::core_info,
@@ -22,14 +20,4 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("Pegel konnte nicht gestartet werden");
-}
-
-/// Bekanntes Problem unter Linux: Mit NVIDIA-Grafik unter Wayland bleibt das
-/// Fenster der Linux-Webansicht (WebKitGTK) manchmal leer. Diese Einstellung
-/// verhindert das. Wer es anders möchte, kann die Variable vorher selbst setzen.
-fn linux_workarounds() {
-    #[cfg(target_os = "linux")]
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-    }
 }
