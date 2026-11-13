@@ -54,7 +54,7 @@ Player, Equalizer, Playlist und Bibliothek sind eigenständige Fenster:
 - **Ein-/Ausblenden:** mit den Schaltern **EQ**, **PL** und **BIB** im Player oder mit **×** in der Titelleiste.
 - **Einklappen:** mit dem Strich oben in der Titelleiste oder einem Doppelklick auf die Titelleiste. Das Fenster schrumpft auf seine Titelleiste. Der Player lässt sich nur einklappen, nicht ausblenden.
 - **In die Taskleiste:** der Knopf mit dem Strich unten im Player schickt Pegel mit allen Fenstern in die Taskleiste. Ein Klick auf Pegel in der Taskleiste holt alles zurück.
-- **Größe ändern:** Playlist und Bibliothek am Griff unten rechts.
+- **Größe ändern:** Playlist und Bibliothek am Griff unten rechts. Die Kanten rasten magnetisch an anderen Fenstern und am Bildschirmrand ein, so wird die Playlist z. B. leicht genau so breit wie der Player. Mit gedrückter **Shift**-Taste geht es ohne Magnet.
 - **Zurücksetzen:** der Knopf ↺ im Player stellt die Standard-Anordnung wieder her.
 - **Info:** der Schalter **INFO** im Player zeigt diese Anleitung. Beim allerersten Start öffnet sie sich automatisch.
 

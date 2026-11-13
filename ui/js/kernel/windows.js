@@ -561,6 +561,40 @@
     return { dx: bestX || 0, dy: bestY || 0 };
   }
 
+  /**
+   * Magnet beim Größe-Ändern: Wie weit sollen rechte und untere Kante
+   * verschoben werden, um an einer Fensterkante oder am Rand einzurasten?
+   */
+  function snapEdges(r, targets) {
+    let bestR = null;
+    let bestB = null;
+    const tryR = (d) => {
+      if (Math.abs(d) <= SNAP && (bestR === null || Math.abs(d) < Math.abs(bestR))) bestR = d;
+    };
+    const tryB = (d) => {
+      if (Math.abs(d) <= SNAP && (bestB === null || Math.abs(d) < Math.abs(bestB))) bestB = d;
+    };
+    const right = r.x + r.w;
+    const bottom = r.y + r.h;
+
+    tryR(desktop.clientWidth - right);
+    tryB(desktop.clientHeight - bottom);
+
+    for (const t of targets) {
+      const nearV = r.y < t.y + t.h + SNAP && t.y < bottom + SNAP;
+      const nearH = r.x < t.x + t.w + SNAP && t.x < right + SNAP;
+      if (nearV) {
+        tryR(t.x - right); // an das Nachbarfenster heran
+        tryR(t.x + t.w - right); // bündig mit dessen rechter Kante
+      }
+      if (nearH) {
+        tryB(t.y - bottom);
+        tryB(t.y + t.h - bottom);
+      }
+    }
+    return { dw: bestR || 0, dh: bestB || 0 };
+  }
+
   // ---------------------------------------------------------------------
   // Größe ändern
   // ---------------------------------------------------------------------
@@ -576,12 +610,25 @@
     const sy = e.clientY;
     const sw = win.size.w;
     const sh = win.size.h;
+    measure(win);
+    // Rahmen: Unterschied zwischen eingestellter und tatsächlicher Größe.
+    const extraW = win.rect.w - sw;
+    const extraH = win.rect.h - sh;
+    const others = [...wins.values()].filter((w) => w !== win && w.visible).map((w) => w.rect);
     capture(handle, e.pointerId);
     desktop.classList.add('is-resizing');
 
     const move = (ev) => {
-      win.size.w = Math.max(win.opts.minWidth, Math.round(sw + ev.clientX - sx));
-      win.size.h = Math.max(win.opts.minHeight, Math.round(sh + ev.clientY - sy));
+      let w = Math.max(win.opts.minWidth, Math.round(sw + ev.clientX - sx));
+      let h = Math.max(win.opts.minHeight, Math.round(sh + ev.clientY - sy));
+      // Shift gedrückt = frei, ohne Magnet.
+      if (!ev.shiftKey) {
+        const snapped = snapEdges({ x: win.rect.x, y: win.rect.y, w: w + extraW, h: h + extraH }, others);
+        w = Math.max(win.opts.minWidth, w + snapped.dw);
+        h = Math.max(win.opts.minHeight, h + snapped.dh);
+      }
+      win.size.w = w;
+      win.size.h = h;
       applySize(win);
     };
     const end = () => {
