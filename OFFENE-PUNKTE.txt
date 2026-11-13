@@ -47,3 +47,12 @@ Rechtliches
 Zum Schluss
 -----------
 [ ] Diese Datei löschen.
+
+
+Veröffentlichung
+----------------
+[ ] Fertige Pakete für andere Nutzer (ohne selbst bauen zu müssen):
+    AppImage und/oder Flatpak (Flathub), evtl. AUR-Paket für Arch.
+    Dafür das Tauri-Werkzeug (tauri-cli) einrichten und "bundle.active"
+    in src-tauri/tauri.conf.json einschalten. Aktuell: Installation nur
+    über werkzeuge/installieren.sh (baut aus dem Quellcode).

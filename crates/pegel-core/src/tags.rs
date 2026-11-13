@@ -47,7 +47,7 @@ pub fn read_info(path: &Path) -> lofty::error::Result<TrackInfo> {
         artist: tag.and_then(|t| clean(t.artist())),
         album: tag.and_then(|t| clean(t.album())),
         track_number: tag.and_then(|t| t.track()),
-        duration: (!duration.is_zero()).then(|| duration.as_secs_f64()),
+        duration: (!duration.is_zero()).then_some(duration.as_secs_f64()),
         bitrate_kbps: props
             .audio_bitrate()
             .or(props.overall_bitrate())

@@ -6,6 +6,11 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 
+[features]
+# Fertige Programm-Version: Oberfläche über das eigene tauri://-Protokoll
+# ausliefern (wird von werkzeuge/installieren.sh eingeschaltet).
+custom-protocol = ["tauri/custom-protocol"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

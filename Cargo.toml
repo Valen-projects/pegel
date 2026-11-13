@@ -18,3 +18,9 @@ authors = ["Die Pegel-Autoren"]
 # sonst ruckelt später das Decodieren von Musik.
 [profile.dev.package."*"]
 opt-level = 3
+
+# Fertige Programm-Version: klein und schnell.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
