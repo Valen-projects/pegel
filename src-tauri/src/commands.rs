@@ -71,6 +71,7 @@ pub enum PlayerAction {
     Seek { fraction: f64 },
     SeekBy { seconds: f64 },
     SetVolume { volume: f32 },
+    SetSpectrum { enabled: bool },
 }
 
 #[tauri::command]
@@ -87,6 +88,7 @@ pub fn player(state: State<'_, AppState>, action: PlayerAction) {
         PlayerAction::Seek { fraction } => p.seek(fraction),
         PlayerAction::SeekBy { seconds } => p.seek_by(seconds),
         PlayerAction::SetVolume { volume } => p.set_volume(volume),
+        PlayerAction::SetSpectrum { enabled } => p.set_spectrum(enabled),
     }
 }
 

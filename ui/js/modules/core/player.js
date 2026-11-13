@@ -16,6 +16,9 @@
  *   engine:time          { position, duration }
  *   engine:track-failed  { index, message }
  *   engine:error         { message }
+ *   engine:spectrum      [Balkenhöhen 0 … 1, tief → hoch], ca. 30× pro Sekunde
+ *
+ * Außerdem: cmd:spectrum (true/false) schaltet die Spektrum-Daten ein/aus.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -80,6 +83,12 @@
         if (Number.isFinite(seconds)) send({ action: 'seekBy', seconds });
       });
       events.on('cmd:volume', setVolume);
+      // Visualisierung meldet, ob sie Spektrum-Daten braucht (true/false).
+      let spectrumWanted = false;
+      events.on('cmd:spectrum', (enabled) => {
+        spectrumWanted = Boolean(enabled);
+        send({ action: 'setSpectrum', enabled: spectrumWanted });
+      });
 
       // Eine neue Playlist stoppt im Kern die Wiedergabe.
       events.on('playlist:loaded', ({ tracks }) => {
@@ -105,13 +114,19 @@
           case 'error':
             events.emit('engine:error', { message: ev.message });
             break;
+          case 'spectrum':
+            events.emit('engine:spectrum', ev.bands);
+            break;
           default:
             break;
         }
       });
 
       // Lautstärke vom letzten Mal an den Kern geben.
-      events.on('core:ready', () => send({ action: 'setVolume', volume }));
+      events.on('core:ready', () => {
+        send({ action: 'setVolume', volume });
+        send({ action: 'setSpectrum', enabled: spectrumWanted });
+      });
 
       return {
         getState: () => state,

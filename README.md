@@ -5,7 +5,7 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er. Er hat ein Hauptfenster mit Leuchtanzeige und Lauftext, Equalizer, Playlist, Bibliothek und Spektrum-Visualisierung, in einem eigenen, modernen und gut lesbaren Retro-Design.
 
-> **Status:** frühe Entwicklung (v0.1). Oberfläche, Fenster-System, Einlesen von Musikordnern und die Wiedergabe funktionieren. Visualisierung, Zufall/Wiederholen und Tastenkürzel folgen.
+> **Status:** frühe Entwicklung (v0.1). Oberfläche, Fenster-System, Einlesen von Musikordnern, Wiedergabe und Spektrum-Anzeige funktionieren. Zufall/Wiederholen und Tastenkürzel folgen.
 
 ## Musik laden
 
@@ -21,6 +21,10 @@ Pegel merkt sich den Ordner und lädt ihn beim nächsten Start automatisch.
 - **Vor** springt zum nächsten Titel. **Zurück** springt an den Anfang des Titels, in den ersten 3 Sekunden zum vorherigen.
 - Am **Fortschrittsbalken** springst du an eine Stelle im Titel, der **Lautstärkeregler** wird gespeichert.
 - Nach dem Ende eines Titels geht es automatisch weiter. Dateien, die sich nicht abspielen lassen, werden übersprungen und in der Playlist durchgestrichen.
+
+## Spektrum-Anzeige
+
+Unter der Zeit im Player tanzen während der Wiedergabe 20 Leuchtbalken: links die Bässe, rechts die Höhen. Die hellen Striche oben zeigen kurz die letzten Spitzen. Ein **Klick auf die Anzeige** schaltet sie aus und wieder ein. Ist sie aus oder der Player minimiert, rechnet Pegel das Spektrum gar nicht erst aus.
 
 ## Technik
 

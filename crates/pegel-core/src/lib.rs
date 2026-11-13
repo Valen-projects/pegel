@@ -10,14 +10,16 @@
 //! - [`local`]  – Quelle: lokaler Ordner
 //! - [`tags`]   – Titel, Interpret, kbps, kHz, Mono/Stereo auslesen
 //! - [`player`] – Wiedergabe in einem eigenen Audio-Thread
+//! - [`spectrum`] – Frequenz-Analyse für die Visualisierung
 //!
-//! Geplant: Zufall/Wiederholen, `spectrum` (Frequenz-Analyse für die Visualisierung).
+//! Geplant: Zufall/Wiederholen.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 pub mod local;
 pub mod player;
 pub mod source;
+pub mod spectrum;
 pub mod tags;
 pub mod track;
 

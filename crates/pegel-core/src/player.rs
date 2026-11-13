@@ -19,14 +19,17 @@ use std::time::{Duration, Instant};
 use rodio::{Decoder, Source};
 use serde::Serialize;
 
+use crate::spectrum::{self, Analyzer, SharedTap, Tap};
 use crate::track::Track;
 
 /// "Zurück" springt an den Titelanfang, wenn schon so viele Sekunden gespielt wurden.
 const RESTART_THRESHOLD: f64 = 3.0;
 /// Wie oft die aktuelle Position gemeldet wird.
 const POSITION_INTERVAL: Duration = Duration::from_millis(200);
-/// Wie oft der Audio-Thread nachschaut, ob ein Titel zu Ende ist.
-const TICK: Duration = Duration::from_millis(50);
+/// Wie oft der Audio-Thread nachschaut (Titelende, Position, Spektrum).
+const TICK: Duration = Duration::from_millis(15);
+/// Wie oft das Spektrum gemeldet wird (≈ 30 Bilder pro Sekunde).
+const SPECTRUM_INTERVAL: Duration = Duration::from_millis(30);
 
 /// Zustand der Wiedergabe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -51,6 +54,8 @@ pub enum PlayerEvent {
     TrackFailed { index: u32, message: String },
     /// Allgemeiner Fehler, z. B. kein Audiogerät.
     Error { message: String },
+    /// Spektrum für die Visualisierung: Balkenhöhen 0.0 … 1.0, tief → hoch.
+    Spectrum { bands: Vec<f32> },
 }
 
 enum Command {
@@ -65,6 +70,7 @@ enum Command {
     Seek(f64),
     SeekBy(f64),
     SetVolume(f32),
+    SetSpectrum(bool),
     Shutdown,
 }
 
@@ -130,6 +136,11 @@ impl Player {
     pub fn set_volume(&self, volume: f32) {
         self.send(Command::SetVolume(volume));
     }
+    /// Spektrum-Meldungen ein- oder ausschalten (aus = spart Rechenzeit,
+    /// z. B. wenn die Anzeige nicht sichtbar ist). Standard: aus.
+    pub fn set_spectrum(&self, enabled: bool) {
+        self.send(Command::SetSpectrum(enabled));
+    }
 }
 
 impl Drop for Player {
@@ -159,6 +170,10 @@ struct AudioThread {
     state: PlaybackState,
     volume: f32,
     last_position: Instant,
+    /// Mithör-Puffer für die Spektrum-Anzeige.
+    tap: SharedTap,
+    analyzer: Option<Analyzer>,
+    last_spectrum: Instant,
 }
 
 impl AudioThread {
@@ -172,6 +187,9 @@ impl AudioThread {
             state: PlaybackState::Stopped,
             volume: 0.8,
             last_position: Instant::now(),
+            tap: spectrum::shared_tap(),
+            analyzer: None,
+            last_spectrum: Instant::now(),
         }
     }
 
@@ -254,6 +272,14 @@ impl AudioThread {
                     sink.set_volume(loudness(self.volume));
                 }
             }
+            Command::SetSpectrum(enabled) => {
+                // Der Analyzer wird erst gebraucht, wenn jemand zuschaut.
+                if enabled && self.analyzer.is_none() {
+                    self.analyzer = Some(Analyzer::new());
+                } else if !enabled {
+                    self.analyzer = None;
+                }
+            }
             Command::Shutdown => {}
         }
     }
@@ -268,6 +294,17 @@ impl AudioThread {
             self.on_track_finished();
         } else if self.last_position.elapsed() >= POSITION_INTERVAL {
             self.emit_position();
+        }
+        if self.state == PlaybackState::Playing && self.last_spectrum.elapsed() >= SPECTRUM_INTERVAL {
+            self.emit_spectrum();
+        }
+    }
+
+    fn emit_spectrum(&mut self) {
+        self.last_spectrum = Instant::now();
+        let Some(analyzer) = self.analyzer.as_mut() else { return };
+        if let Some(bands) = analyzer.analyze_tap(&self.tap) {
+            self.emit(PlayerEvent::Spectrum { bands });
         }
     }
 
@@ -332,7 +369,10 @@ impl AudioThread {
         let device = self.device.as_ref().expect("Ausgabegerät ist geöffnet");
         let sink = rodio::Player::connect_new(device.mixer());
         sink.set_volume(loudness(self.volume));
-        sink.append(source);
+        if let Ok(mut buf) = self.tap.lock() {
+            buf.clear();
+        }
+        sink.append(Tap::new(source, self.tap.clone()));
         sink.play();
 
         self.sink = Some(sink);
