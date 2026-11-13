@@ -8,7 +8,7 @@
  * Bedienung:
  *   Klick auf Spaltenkopf   sortieren (noch einmal = andersherum)
  *   Klick / Strg / Shift    auswählen
- *   Doppelklick / Enter     Titel: angezeigte Titel in die Playlist, ab hier spielen
+ *   Doppelklick / Enter     Titel: ans Ende der Playlist hängen und gleich spielen
  *                           Interpret, Album, Genre: dessen Titel zeigen
  *   Rücktaste / Esc         zurück
  *   "▶ Abspielen"           Auswahl (oder alles Angezeigte) ersetzt die Playlist
@@ -648,8 +648,8 @@
           openGroup(item);
           return;
         }
-        // Angezeigte Titel werden die Playlist, gespielt wird ab diesem.
-        events.emit('cmd:library-play', { ids: rows.map((t) => t.id), replace: true, start: pos, name: listName() });
+        // Nur diesen Titel ans Ende der Playlist hängen und gleich spielen.
+        events.emit('cmd:library-play', { ids: [item.id], replace: false, start: 0 });
       }
 
       refs.play.addEventListener('click', play);

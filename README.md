@@ -82,7 +82,7 @@ Die Bibliothek ist deine ganze Sammlung, unabhängig von der Playlist. Öffnen m
 - **Ansichten:** **Alle Titel**, **Interpreten**, **Alben**, **Genres** und **Zuletzt gespielt**. Ein Doppelklick auf einen Interpreten, ein Album oder ein Genre zeigt dessen Titel. **← Zurück** oder die Rücktaste führt zurück.
 - **Sortieren:** Klick auf einen Spaltenkopf, noch ein Klick sortiert andersherum.
 - **Suchen:** Das Suchfeld findet Titel, Interpret, Album, Genre und Jahr. Mehrere Wörter grenzen ein, z. B. „björk 1997“. **Strg+F** springt ins Suchfeld, wenn die Bibliothek gerade bedient wird.
-- **Abspielen:** Doppelklick auf einen Titel. Die angezeigten Titel werden zur Playlist, gespielt wird ab dem angeklickten.
+- **Abspielen:** Doppelklick auf einen Titel hängt ihn ans Ende der Playlist und spielt ihn sofort. Die übrige Playlist bleibt erhalten.
 - **▶ Abspielen** ersetzt die Playlist durch die Auswahl, **+ Anhängen** setzt die Auswahl ans Ende der Playlist. Ist nichts ausgewählt, gilt es für alles Angezeigte. Auswählen geht wie in der Playlist (Strg, Shift, Strg+A).
 
 ## Spektrum-Anzeige

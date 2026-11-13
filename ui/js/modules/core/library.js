@@ -100,7 +100,7 @@
           });
           events.emit('playlist:external', { view, replace, name });
           if (start != null && view.firstAdded != null) events.emit('cmd:play-index', view.firstAdded + start);
-          if (!replace) notice(`${view.added} Titel an die Playlist angehängt.`);
+          if (!replace && start == null) notice(`${view.added} Titel an die Playlist angehängt.`);
         } catch (err) {
           fail(err);
           refresh(); // z. B. wurde die Bibliothek gerade neu eingelesen
