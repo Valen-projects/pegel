@@ -115,7 +115,7 @@ pub fn load_paths(paths: &[PathBuf]) -> PathsReport {
 }
 
 /// Baut einen Titel aus einer Datei. Der zweite Wert sagt, ob die Tags lesbar waren.
-fn build_track(id: u32, path: &Path) -> (Track, bool) {
+pub(crate) fn build_track(id: u32, path: &Path) -> (Track, bool) {
     let file_name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -143,6 +143,9 @@ fn build_track(id: u32, path: &Path) -> (Track, bool) {
         artist,
         album: info.album,
         track_number: info.track_number,
+        disc_number: info.disc_number,
+        genre: info.genre,
+        year: info.year,
         duration: info.duration,
         format: format_name(path),
         bitrate_kbps: info.bitrate_kbps,

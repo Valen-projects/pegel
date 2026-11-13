@@ -4,14 +4,14 @@
 
 use std::path::PathBuf;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Ein Musiktitel mit allen Infos, die die Oberfläche anzeigt.
 ///
 /// Der Dateipfad bleibt im Kern (`#[serde(skip)]`) – die Oberfläche spricht
 /// Titel nur über ihre `id` an.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Track {
     /// Position in der Liste (0, 1, 2 …)
     pub id: u32,
@@ -25,6 +25,11 @@ pub struct Track {
     pub artist: Option<String>,
     pub album: Option<String>,
     pub track_number: Option<u32>,
+    /// CD-Nummer bei Alben mit mehreren CDs
+    pub disc_number: Option<u32>,
+    pub genre: Option<String>,
+    /// Erscheinungsjahr
+    pub year: Option<u32>,
     /// Länge in Sekunden
     pub duration: Option<f64>,
     /// Format, z. B. "MP3", "FLAC"

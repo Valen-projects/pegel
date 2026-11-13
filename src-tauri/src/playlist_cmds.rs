@@ -41,7 +41,7 @@ pub struct PlaylistView {
 
 impl AppState {
     /// Nach jeder Änderung: Wiedergabe informieren, sichern, Antwort bauen.
-    fn commit(&self, list: &pegel_core::Playlist, replaced: bool, view: PlaylistView) -> PlaylistView {
+    pub(crate) fn commit(&self, list: &pegel_core::Playlist, replaced: bool, view: PlaylistView) -> PlaylistView {
         let tracks = list.tracks().to_vec();
         if replaced {
             self.player.set_playlist(tracks.clone());

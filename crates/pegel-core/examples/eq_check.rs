@@ -29,7 +29,7 @@ fn main() {
         std::thread::sleep(Duration::from_millis(150));
         while rx.try_recv().is_ok() {}
         let start = Instant::now();
-        let mut sum = vec![0.0f32; 20];
+        let mut sum = [0.0f32; 20];
         let mut n = 0;
         while start.elapsed() < Duration::from_millis(600) {
             if let Ok(PlayerEvent::Spectrum { bands }) = rx.recv_timeout(Duration::from_millis(100)) {

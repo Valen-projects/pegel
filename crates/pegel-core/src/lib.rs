@@ -14,10 +14,12 @@
 //! - [`order`]  – Abspiel-Reihenfolge: Zufall und Wiederholen
 //! - [`eq`]     – Equalizer (10 Bänder + Vorverstärkung)
 //! - [`playlist`] – Playlist bearbeiten, M3U speichern/laden
+//! - [`library`] – Bibliothek: Musikordner, Zwischenspeicher, Verlauf
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 pub mod eq;
+pub mod library;
 pub mod local;
 pub mod order;
 pub mod playlist;
@@ -28,6 +30,7 @@ pub mod tags;
 pub mod track;
 
 pub use eq::EqSettings;
+pub use library::{Library, ScanResult};
 pub use local::{load_paths, LocalFolder, PathsReport};
 pub use playlist::{Playlist, SortKey};
 pub use order::RepeatMode;

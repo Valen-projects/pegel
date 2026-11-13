@@ -49,7 +49,7 @@ pub enum PlayerEvent {
     /// Zustand hat sich geändert.
     State { state: PlaybackState, index: Option<u32> },
     /// Ein neuer Titel läuft.
-    TrackChanged { index: u32, track: Track },
+    TrackChanged { index: u32, track: Box<Track> },
     /// Aktuelle Position (Sekunden) und Länge des Titels.
     Position { position: f64, duration: Option<f64> },
     /// Ein Titel ließ sich nicht abspielen (wird übersprungen).
@@ -494,7 +494,7 @@ impl AudioThread {
         self.sink = Some(sink);
         self.playing_duration = track.duration;
         self.current = Some(index);
-        self.emit(PlayerEvent::TrackChanged { index: index as u32, track });
+        self.emit(PlayerEvent::TrackChanged { index: index as u32, track: Box::new(track) });
         self.set_state(PlaybackState::Playing);
         self.emit_position();
         Ok(())

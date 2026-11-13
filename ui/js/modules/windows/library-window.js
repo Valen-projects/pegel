@@ -1,14 +1,150 @@
 /*
- * Modul: Bibliothek-Fenster (Platzhalter).
+ * Modul: Bibliothek-Fenster.
  *
- * Zeigt schon den Aufbau der späteren Bibliothek: links Bereiche und Quellen,
- * rechts Suche und Titeltabelle. Die Funktion folgt später – dann auch mit
- * weiteren Quellen wie Jellyfin und Navidrome (eigene "source"-Module).
+ * Links die Bereiche (Alle Titel, Interpreten, Alben, Genres, Zuletzt
+ * gespielt) und die Quellen (Musikordner; Jellyfin und Navidrome folgen).
+ * Rechts Suche und Tabelle.
+ *
+ * Bedienung:
+ *   Klick auf Spaltenkopf   sortieren (noch einmal = andersherum)
+ *   Klick / Strg / Shift    auswählen
+ *   Doppelklick / Enter     Titel: angezeigte Titel in die Playlist, ab hier spielen
+ *                           Interpret, Album, Genre: dessen Titel zeigen
+ *   Rücktaste / Esc         zurück
+ *   "▶ Abspielen"           Auswahl (oder alles Angezeigte) ersetzt die Playlist
+ *   "+ Anhängen"            Auswahl (oder alles Angezeigte) ans Ende der Playlist
+ *
+ * Die Tabelle zeichnet nur die sichtbaren Zeilen – so bleibt sie auch bei
+ * zehntausenden Titeln flüssig. Die Daten kommen vom Modul core.library.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 (function (Pegel) {
   'use strict';
+
+  const ROW = 18; // Zeilenhöhe in Pixeln (muss zu .pg-lib-row passen)
+  const OVERSCAN = 6; // zusätzliche Zeilen ober-/unterhalb
+  const NOTICE_MS = 6000;
+
+  const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
+
+  /** Vergleich, bei dem leere Werte immer hinten landen. */
+  function cmpText(a, b) {
+    if (!a) return b ? 1 : 0;
+    if (!b) return -1;
+    return collator.compare(a, b);
+  }
+  function cmpNum(a, b) {
+    const ha = Number.isFinite(a);
+    const hb = Number.isFinite(b);
+    if (!ha) return hb ? 1 : 0;
+    if (!hb) return -1;
+    return a - b;
+  }
+  function chain(...cmps) {
+    return (a, b) => {
+      for (const c of cmps) {
+        const r = c(a, b);
+        if (r) return r;
+      }
+      return 0;
+    };
+  }
+
+  // Bausteine für die Sortierung von Titeln
+  const by = {
+    artist: (a, b) => cmpText(a.artist, b.artist),
+    album: (a, b) => cmpText(a.album, b.album),
+    title: (a, b) => cmpText(a.title, b.title),
+    disc: (a, b) => (a.discNumber || 1) - (b.discNumber || 1), // ohne Angabe = CD 1
+    track: (a, b) => cmpNum(a.trackNumber, b.trackNumber),
+    year: (a, b) => cmpNum(a.year, b.year),
+    duration: (a, b) => cmpNum(a.duration, b.duration),
+    file: (a, b) => cmpText(a.fileName, b.fileName),
+  };
+  const albumOrder = chain(by.disc, by.track, by.file, by.title);
+  const TRACK_SORTS = {
+    artist: chain(by.artist, by.album, albumOrder),
+    title: chain(by.title, by.artist),
+    album: chain(by.album, albumOrder),
+    track: chain(by.track, by.artist, by.album),
+    year: chain(by.year, by.artist, by.album, albumOrder),
+    duration: by.duration,
+  };
+
+  const TRACK_COLUMNS = [
+    { key: 'artist', label: 'Interpret', width: 'minmax(0, 1.1fr)' },
+    { key: 'title', label: 'Titel', width: 'minmax(0, 1.6fr)' },
+    { key: 'album', label: 'Album', width: 'minmax(0, 1.2fr)' },
+    { key: 'track', label: 'Nr.', width: '3em', num: true },
+    { key: 'year', label: 'Jahr', width: '4em', num: true },
+    { key: 'duration', label: 'Länge', width: '4.6em', num: true },
+  ];
+
+  /** Gruppen-Ansichten: Interpreten, Alben, Genres. */
+  const GROUPS = {
+    artists: {
+      title: 'Interpreten',
+      unknown: '(Unbekannter Interpret)',
+      keyOf: (t) => t.artist,
+      // Titel eines Interpreten: nach Jahr und Album
+      order: chain(by.year, by.album, albumOrder),
+      columns: [
+        { key: 'name', label: 'Interpret', width: 'minmax(0, 1fr)' },
+        { key: 'albums', label: 'Alben', width: '3.6em', num: true },
+        { key: 'count', label: 'Titel', width: '3.6em', num: true },
+        { key: 'duration', label: 'Länge', width: '4.6em', num: true },
+      ],
+    },
+    albums: {
+      title: 'Alben',
+      unknown: '(Ohne Album)',
+      keyOf: (t) => t.album,
+      order: albumOrder,
+      columns: [
+        { key: 'name', label: 'Album', width: 'minmax(0, 1.4fr)' },
+        { key: 'artist', label: 'Interpret', width: 'minmax(0, 1fr)' },
+        { key: 'year', label: 'Jahr', width: '4em', num: true },
+        { key: 'count', label: 'Titel', width: '3.8em', num: true },
+      ],
+    },
+    genres: {
+      title: 'Genres',
+      unknown: '(Ohne Genre)',
+      keyOf: (t) => t.genre,
+      order: TRACK_SORTS.artist,
+      columns: [
+        { key: 'name', label: 'Genre', width: 'minmax(0, 1fr)' },
+        { key: 'artists', label: 'Interpreten', width: '5.8em', num: true },
+        { key: 'count', label: 'Titel', width: '3.6em', num: true },
+      ],
+    },
+  };
+  const GROUP_SORTS = {
+    name: (a, b) => (a.unknown - b.unknown) || cmpText(a.name, b.name),
+    artist: (a, b) => cmpText(a.artist, b.artist) || cmpText(a.name, b.name),
+    albums: (a, b) => a.albums - b.albums,
+    artists: (a, b) => a.artists - b.artists,
+    count: (a, b) => a.count - b.count,
+    duration: (a, b) => a.duration - b.duration,
+    year: (a, b) => cmpNum(a.year, b.year) || cmpText(a.name, b.name),
+  };
+
+  const VIEWS = [
+    { id: 'all', label: 'Alle Titel' },
+    { id: 'artists', label: 'Interpreten' },
+    { id: 'albums', label: 'Alben' },
+    { id: 'genres', label: 'Genres' },
+    { id: 'recent', label: 'Zuletzt gespielt' },
+  ];
+  const DEFAULT_SORTS = {
+    all: { key: 'artist', dir: 1 },
+    recent: { key: null, dir: 1 },
+    drill: { key: null, dir: 1 },
+    artists: { key: 'name', dir: 1 },
+    albums: { key: 'name', dir: 1 },
+    genres: { key: 'name', dir: 1 },
+  };
 
   Pegel.modules.register({
     id: 'window.library',
@@ -16,7 +152,7 @@
     name: 'Bibliothek-Fenster',
 
     start(ctx) {
-      const { windows } = ctx;
+      const { ui, events, windows, settings, platform } = ctx;
 
       const win = windows.create({
         id: 'library',
@@ -35,40 +171,635 @@
           <nav class="pg-lib-nav" aria-label="Bereiche der Bibliothek">
             <div class="pg-lib-group">Meine Musik</div>
             <ul>
-              <li class="is-active">Alle Titel</li>
-              <li>Interpreten</li>
-              <li>Alben</li>
-              <li>Genres</li>
-              <li>Zuletzt gespielt</li>
+              ${VIEWS.map((v) => `<li><button type="button" data-view="${v.id}">${v.label}</button></li>`).join('')}
             </ul>
             <div class="pg-lib-group">Quellen</div>
             <ul>
-              <li>Lokaler Ordner</li>
-              <li class="is-soon">Jellyfin <small>(bald)</small></li>
-              <li class="is-soon">Navidrome <small>(bald)</small></li>
+              <li><button type="button" data-view="folders">Musikordner</button></li>
+              <li class="is-soon" title="Folgt in einer späteren Version">Jellyfin <small>(bald)</small></li>
+              <li class="is-soon" title="Folgt in einer späteren Version">Navidrome <small>(bald)</small></li>
             </ul>
           </nav>
           <div class="pg-lib-main">
-            <label class="pg-lib-search">
-              <span>Suche</span>
-              <input class="pg-input" type="search" disabled placeholder="Interpret, Album oder Titel …">
-            </label>
-            <div class="pg-lib-table" role="table" aria-label="Titel der Bibliothek">
-              <div class="pg-lib-head" role="row">
-                <span role="columnheader">Interpret</span>
-                <span role="columnheader">Album</span>
-                <span role="columnheader">Nr.</span>
-                <span role="columnheader">Titel</span>
-                <span role="columnheader">Länge</span>
+            <div class="pg-lib-bar">
+              <button class="pg-btn pg-btn-text" type="button" data-ref="back" hidden title="Zurück (Rücktaste)">← Zurück</button>
+              <span class="pg-lib-crumb" data-ref="crumb"></span>
+              <input class="pg-lib-search" type="search" data-ref="search" placeholder="Suchen … (Strg+F)" aria-label="Bibliothek durchsuchen" spellcheck="false">
+            </div>
+            <div class="pg-lib-table" data-ref="table">
+              <div class="pg-lib-head" data-ref="head" role="row"></div>
+              <div class="pg-lib-rows" data-ref="rows" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Titel der Bibliothek">
+                <div class="pg-lib-spacer" data-ref="spacer"></div>
               </div>
-              <p class="pg-lib-empty">Die Bibliothek folgt in einer späteren Version.<br>
-                Bis dahin lädst du Musik über „Ordner“ in der Playlist.</p>
+              <div class="pg-lib-empty" data-ref="empty" hidden></div>
+            </div>
+            <div class="pg-lib-folders" data-ref="folders" hidden></div>
+            <div class="pg-playlist-footer pg-lib-footer">
+              <button class="pg-btn pg-btn-text" type="button" data-ref="play">▶ Abspielen</button>
+              <button class="pg-btn pg-btn-text" type="button" data-ref="append">+ Anhängen</button>
+              <span class="pg-playlist-summary" data-ref="status"></span>
             </div>
           </div>
         </div>
       `;
 
-      return {};
+      const refs = ui.refs(win.root);
+
+      // --- Zustand -----------------------------------------------------------
+      const saved = settings.get('library', {}) || {};
+      let lib = { version: 0, folders: [], tracks: [], recent: [], scanning: false };
+      let loadedOnce = false;
+      let view = VIEWS.some((v) => v.id === saved.view) || saved.view === 'folders' ? saved.view : 'all';
+      let drill = null; // { group, label, ids } – Titel eines Interpreten/Albums/Genres
+      const sorts = { ...DEFAULT_SORTS, ...(saved.sorts || {}), drill: { ...DEFAULT_SORTS.drill } };
+      let groupCache = { version: -1 }; // gebaute Gruppen je Bibliotheks-Version
+      let rows = []; // angezeigte Zeilen (Titel oder Gruppen)
+      let mode = 'tracks'; // 'tracks' | 'groups'
+      let selected = new Set(); // Positionen in rows
+      let anchor = -1;
+      let cursor = -1;
+      let progress = null; // { done, total } während des Einlesens
+      let offline = new Set();
+      let notice = null;
+      let noticeTimer = 0;
+      const searchByView = {}; // Suchtext je Ansicht
+
+      function persist() {
+        const { drill: _d, ...keep } = sorts;
+        settings.set('library', { view, sorts: keep });
+      }
+
+      // --- Gruppen -----------------------------------------------------------
+      function groupsFor(type) {
+        if (groupCache.version !== lib.version) groupCache = { version: lib.version };
+        if (groupCache[type]) return groupCache[type];
+        const def = GROUPS[type];
+        const map = new Map();
+        for (const t of lib.tracks) {
+          const raw = def.keyOf(t) || '';
+          const key = raw.toLowerCase();
+          let g = map.get(key);
+          if (!g) {
+            g = { type, key, name: raw || def.unknown, unknown: raw ? 0 : 1, ids: [], artistSet: new Set(), albumSet: new Set(), duration: 0, year: null };
+            map.set(key, g);
+          }
+          g.ids.push(t.id);
+          if (t.artist) g.artistSet.add(t.artist.toLowerCase());
+          if (t.album) g.albumSet.add(t.album.toLowerCase());
+          if (Number.isFinite(t.duration)) g.duration += t.duration;
+          if (Number.isFinite(t.year)) g.year = Math.max(g.year || 0, t.year);
+        }
+        const list = [...map.values()].map((g) => {
+          let artist = '';
+          if (g.artistSet.size === 1) artist = lib.tracks[g.ids[0]].artist || '';
+          else if (g.artistSet.size > 1) artist = 'Verschiedene Interpreten';
+          return { ...g, count: g.ids.length, artists: g.artistSet.size, albums: g.albumSet.size, artist };
+        });
+        groupCache[type] = list;
+        return list;
+      }
+
+      // --- Zeilen zusammenstellen -------------------------------------------
+      function sortKey() {
+        return drill ? 'drill' : view;
+      }
+
+      function words() {
+        return refs.search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      }
+
+      function matchesTrack(t, w) {
+        if (!w.length) return true;
+        const hay = `${t.title} ${t.artist || ''} ${t.album || ''} ${t.genre || ''} ${t.year || ''} ${t.fileName}`.toLowerCase();
+        return w.every((x) => hay.includes(x));
+      }
+
+      function buildRows() {
+        const w = words();
+        const sort = sorts[sortKey()] || {};
+        if (drill || view === 'all' || view === 'recent') {
+          mode = 'tracks';
+          let list;
+          if (drill) {
+            list = drill.ids.map((id) => lib.tracks[id]).filter(Boolean);
+            if (!sort.key) list.sort(GROUPS[drill.group.type].order);
+          } else if (view === 'recent') {
+            list = lib.recent.map((id) => lib.tracks[id]).filter(Boolean);
+          } else {
+            list = lib.tracks.slice();
+          }
+          list = list.filter((t) => matchesTrack(t, w));
+          if (sort.key && TRACK_SORTS[sort.key]) {
+            const c = TRACK_SORTS[sort.key];
+            list.sort((a, b) => sort.dir * c(a, b));
+          }
+          rows = list;
+        } else if (GROUPS[view]) {
+          mode = 'groups';
+          let list = groupsFor(view).filter((g) => !w.length || w.every((x) => `${g.name} ${g.artist}`.toLowerCase().includes(x)));
+          const c = GROUP_SORTS[sort.key] || GROUP_SORTS.name;
+          list = list.slice().sort((a, b) => sort.dir * c(a, b) || GROUP_SORTS.name(a, b));
+          rows = list;
+        } else {
+          rows = [];
+        }
+      }
+
+      function columns() {
+        return mode === 'groups' ? GROUPS[view].columns : TRACK_COLUMNS;
+      }
+
+      // --- Zeichnen ----------------------------------------------------------
+      function renderNav() {
+        win.body.querySelectorAll('[data-view]').forEach((b) => {
+          const on = b.dataset.view === view;
+          b.closest('li').classList.toggle('is-active', on);
+          b.setAttribute('aria-current', on ? 'page' : 'false');
+        });
+      }
+
+      function renderHead() {
+        const cols = columns();
+        const sort = sorts[sortKey()] || {};
+        refs.table.style.setProperty('--pg-lib-cols', cols.map((c) => c.width).join(' '));
+        refs.head.replaceChildren(
+          ...cols.map((c) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'pg-lib-col' + (c.num ? ' is-num' : '');
+            b.dataset.sort = c.key;
+            b.setAttribute('role', 'columnheader');
+            const arrow = sort.key === c.key ? (sort.dir > 0 ? ' ▲' : ' ▼') : '';
+            b.textContent = c.label + arrow;
+            b.title = `Nach „${c.label}“ sortieren`;
+            if (arrow) b.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending');
+            return b;
+          }),
+        );
+      }
+
+      function cellsFor(item) {
+        if (mode === 'groups') {
+          return columns().map((c) => {
+            switch (c.key) {
+              case 'name': return item.name;
+              case 'artist': return item.artist;
+              case 'year': return item.year || '';
+              case 'duration': return item.duration ? ui.formatTime(item.duration) : '';
+              default: return String(item[c.key] ?? '');
+            }
+          });
+        }
+        const t = item;
+        return [
+          t.artist || '',
+          t.title,
+          t.album || '',
+          t.trackNumber ? (t.discNumber > 1 ? `${t.discNumber}.${t.trackNumber}` : String(t.trackNumber)) : '',
+          t.year || '',
+          Number.isFinite(t.duration) ? ui.formatTime(t.duration) : '',
+        ];
+      }
+
+      function tooltipFor(item) {
+        if (mode === 'groups') {
+          return `${item.name}\n${item.count} Titel${item.duration ? ` · ${ui.formatTime(item.duration)}` : ''}\nDoppelklick: Titel zeigen`;
+        }
+        const t = item;
+        return [
+          t.artist ? `${t.artist} – ${t.title}` : t.title,
+          t.album ? `Album: ${t.album}${t.year ? ` (${t.year})` : ''}` : '',
+          t.genre ? `Genre: ${t.genre}` : '',
+          [t.format, t.bitrateKbps ? `${t.bitrateKbps} kbit/s` : '', t.sampleRate ? `${(t.sampleRate / 1000).toLocaleString('de')} kHz` : ''].filter(Boolean).join(' · '),
+          t.fileName,
+        ].filter(Boolean).join('\n');
+      }
+
+      let drawQueued = false;
+      function queueDraw() {
+        if (drawQueued) return;
+        drawQueued = true;
+        requestAnimationFrame(() => {
+          drawQueued = false;
+          drawRows();
+        });
+      }
+
+      function drawRows() {
+        const box = refs.rows;
+        refs.spacer.style.height = `${rows.length * ROW}px`;
+        const first = Math.max(0, Math.floor(box.scrollTop / ROW) - OVERSCAN);
+        const last = Math.min(rows.length, Math.ceil((box.scrollTop + box.clientHeight) / ROW) + OVERSCAN);
+        const cols = columns();
+        const frag = document.createDocumentFragment();
+        for (let i = first; i < last; i++) {
+          const item = rows[i];
+          const row = document.createElement('div');
+          row.className = 'pg-lib-row' + (selected.has(i) ? ' is-selected' : '') + (i === cursor ? ' is-cursor' : '');
+          row.dataset.pos = i;
+          row.style.top = `${i * ROW}px`;
+          row.setAttribute('role', 'option');
+          row.setAttribute('aria-selected', String(selected.has(i)));
+          row.title = tooltipFor(item);
+          cellsFor(item).forEach((text, k) => {
+            const span = document.createElement('span');
+            span.className = 'pg-lib-cell' + (cols[k] && cols[k].num ? ' is-num' : '');
+            span.textContent = text;
+            row.append(span);
+          });
+          frag.append(row);
+        }
+        box.querySelectorAll('.pg-lib-row').forEach((r) => r.remove());
+        box.append(frag);
+        // Spaltenköpfe um die Breite der Scrollleiste einrücken, damit sie über den Spalten stehen.
+        refs.head.style.paddingRight = `${Math.max(0, box.offsetWidth - box.clientWidth - 2)}px`;
+      }
+
+      function emptyMessage() {
+        if (!platform || !platform.available) return { text: 'Die Bibliothek gibt es nur in der Pegel-App.' };
+        if (!loadedOnce) return { text: 'Lade Bibliothek …' };
+        if (!lib.folders.length) {
+          return {
+            text: 'Noch keine Musikordner. Lege fest, wo deine Musik liegt – Pegel liest sie ein und merkt sich alles.',
+            button: true,
+          };
+        }
+        if (!lib.tracks.length) {
+          return lib.scanning || progress
+            ? { text: 'Lese Musikordner …' }
+            : { text: 'In den Musikordnern wurde keine Musik gefunden (MP3, FLAC, OGG, M4A).', button: true };
+        }
+        if (words().length) return { text: 'Nichts gefunden.' };
+        if (view === 'recent' && !drill) return { text: 'Noch nichts gespielt. Titel, die du hörst, erscheinen hier.' };
+        return { text: 'Keine Titel.' };
+      }
+
+      function renderEmpty() {
+        const showFolders = view === 'folders';
+        refs.table.hidden = showFolders;
+        refs.folders.hidden = !showFolders;
+        const empty = !showFolders && rows.length === 0;
+        refs.empty.hidden = !empty;
+        if (!empty) return;
+        const msg = emptyMessage();
+        refs.empty.replaceChildren();
+        const p = document.createElement('p');
+        p.textContent = msg.text;
+        refs.empty.append(p);
+        if (msg.button) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'pg-btn pg-btn-text';
+          b.dataset.cmd = 'library-add-folder';
+          b.textContent = '+ Musikordner hinzufügen …';
+          refs.empty.append(b);
+        }
+      }
+
+      function renderCrumb() {
+        refs.back.hidden = !drill;
+        if (drill) refs.crumb.textContent = `${GROUPS[drill.group.type].title}: ${drill.label}`;
+        else refs.crumb.textContent = view === 'folders' ? 'Musikordner' : VIEWS.find((v) => v.id === view).label;
+        refs.search.hidden = view === 'folders';
+      }
+
+      function renderFolders() {
+        if (view !== 'folders') return;
+        const box = refs.folders;
+        box.replaceChildren();
+        const intro = document.createElement('p');
+        intro.className = 'pg-lib-note';
+        intro.textContent = 'Pegel liest diese Ordner samt Unterordnern ein und merkt sich die Titel. Beim Start werden nur neue und geänderte Dateien nachgelesen. Entfernen löscht keine Dateien.';
+        const list = document.createElement('ul');
+        list.className = 'pg-lib-folder-list';
+        if (!lib.folders.length) {
+          const li = document.createElement('li');
+          li.className = 'pg-lib-note';
+          li.textContent = 'Noch keine Musikordner.';
+          list.append(li);
+        }
+        for (const path of lib.folders) {
+          const li = document.createElement('li');
+          const name = document.createElement('span');
+          name.className = 'pg-lib-folder-path';
+          name.textContent = path + (offline.has(path) ? '  (nicht erreichbar)' : '');
+          name.title = path;
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'pg-btn pg-btn-text';
+          rm.textContent = 'Entfernen';
+          rm.title = 'Ordner aus der Bibliothek nehmen (die Dateien bleiben, wo sie sind)';
+          rm.addEventListener('click', () => events.emit('cmd:library-remove-folder', path));
+          li.append(name, rm);
+          list.append(li);
+        }
+        const actions = document.createElement('div');
+        actions.className = 'pg-lib-folder-actions';
+        actions.innerHTML = `
+          <button class="pg-btn pg-btn-text" type="button" data-cmd="library-add-folder">+ Musikordner hinzufügen …</button>
+          <button class="pg-btn pg-btn-text" type="button" data-cmd="library-rescan" ${lib.folders.length ? '' : 'disabled'} title="Alle Ordner noch einmal durchsehen">Neu einlesen</button>`;
+        box.append(intro, list, actions);
+      }
+
+      function renderStatus() {
+        let text;
+        if (progress && progress.total) text = `Lese Musikordner … ${progress.done} / ${progress.total}`;
+        else if (progress || lib.scanning) text = 'Lese Musikordner …';
+        else if (notice) text = notice;
+        else if (view === 'folders') text = `${lib.tracks.length} Titel in ${lib.folders.length} Ordner${lib.folders.length === 1 ? '' : 'n'}`;
+        else if (mode === 'groups') {
+          text = `${rows.length} ${GROUPS[view].title}`;
+          if (selected.size) text = `${selected.size}/${rows.length} gewählt`;
+        } else {
+          const total = rows.reduce((s, t) => s + (Number.isFinite(t.duration) ? t.duration : 0), 0);
+          text = selected.size ? `${selected.size}/${rows.length} gewählt` : `${rows.length} Titel${total ? ` · ${ui.formatTime(total)}` : ''}`;
+        }
+        refs.status.textContent = text;
+        refs.status.title = text;
+        const has = view !== 'folders' && rows.length > 0;
+        refs.play.disabled = !has;
+        refs.append.disabled = !has;
+        const what = selected.size ? 'Auswahl' : 'Alle angezeigten Titel';
+        refs.play.title = `${what}: Playlist ersetzen und abspielen`;
+        refs.append.title = `${what}: ans Ende der Playlist`;
+      }
+
+      /** Alles neu aufbauen. keepScroll: Position behalten (z. B. nach dem Einlesen). */
+      function render({ keepScroll = false } = {}) {
+        const scroll = refs.rows.scrollTop;
+        buildRows();
+        selected = new Set();
+        anchor = cursor = -1;
+        renderNav();
+        renderCrumb();
+        renderHead();
+        renderEmpty();
+        renderFolders();
+        renderStatus();
+        refs.rows.scrollTop = keepScroll ? scroll : 0;
+        drawRows();
+      }
+
+      function setNotice(text) {
+        notice = text;
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => {
+          notice = null;
+          renderStatus();
+        }, NOTICE_MS);
+        renderStatus();
+      }
+
+      // --- Ansicht wechseln ----------------------------------------------------
+      function setView(id) {
+        searchByView[sortKey()] = refs.search.value;
+        view = id;
+        drill = null;
+        refs.search.value = searchByView[view] || '';
+        persist();
+        render();
+      }
+
+      function openGroup(group) {
+        searchByView[view] = refs.search.value;
+        drill = { group, label: group.name, ids: group.ids, from: { scroll: refs.rows.scrollTop } };
+        sorts.drill = { ...DEFAULT_SORTS.drill };
+        refs.search.value = '';
+        render();
+        refs.rows.focus();
+      }
+
+      function back() {
+        if (!drill) return;
+        const from = drill.from;
+        drill = null;
+        refs.search.value = searchByView[view] || '';
+        render();
+        refs.rows.scrollTop = from.scroll;
+        drawRows();
+        refs.rows.focus();
+      }
+
+      // --- Abspielen / Anhängen ------------------------------------------------
+      function trackIdsOf(positions) {
+        if (mode === 'tracks') return positions.map((i) => rows[i].id);
+        // Gruppen: deren Titel in natürlicher Reihenfolge
+        const order = GROUPS[view].order;
+        return positions.flatMap((i) =>
+          rows[i].ids.map((id) => lib.tracks[id]).filter(Boolean).sort(order).map((t) => t.id),
+        );
+      }
+
+      function chosenPositions() {
+        const sel = [...selected].sort((a, b) => a - b);
+        return sel.length ? sel : rows.map((_, i) => i);
+      }
+
+      function listName() {
+        if (drill) return drill.label;
+        if (selected.size === 1 && mode === 'groups') return rows[[...selected][0]].name;
+        return 'Bibliothek';
+      }
+
+      function play() {
+        const ids = trackIdsOf(chosenPositions());
+        if (ids.length) events.emit('cmd:library-play', { ids, replace: true, start: 0, name: listName() });
+      }
+
+      function append() {
+        const ids = trackIdsOf(chosenPositions());
+        if (ids.length) events.emit('cmd:library-play', { ids, replace: false });
+      }
+
+      /** Doppelklick/Enter auf eine Zeile. */
+      function activate(pos) {
+        const item = rows[pos];
+        if (!item) return;
+        if (mode === 'groups') {
+          openGroup(item);
+          return;
+        }
+        // Angezeigte Titel werden die Playlist, gespielt wird ab diesem.
+        events.emit('cmd:library-play', { ids: rows.map((t) => t.id), replace: true, start: pos, name: listName() });
+      }
+
+      refs.play.addEventListener('click', play);
+      refs.append.addEventListener('click', append);
+      refs.back.addEventListener('click', back);
+
+      // --- Auswahl ---------------------------------------------------------------
+      function scrollToRow(pos) {
+        const box = refs.rows;
+        const top = pos * ROW;
+        if (top < box.scrollTop) box.scrollTop = top;
+        else if (top + ROW > box.scrollTop + box.clientHeight) box.scrollTop = top + ROW - box.clientHeight;
+      }
+
+      function select(pos, { add = false, range = false } = {}) {
+        if (pos < 0 || pos >= rows.length) return;
+        if (range && anchor >= 0) {
+          if (!add) selected.clear();
+          for (let i = Math.min(anchor, pos); i <= Math.max(anchor, pos); i++) selected.add(i);
+        } else if (add) {
+          if (selected.has(pos)) selected.delete(pos);
+          else selected.add(pos);
+          anchor = pos;
+        } else {
+          selected = new Set([pos]);
+          anchor = pos;
+        }
+        cursor = pos;
+        scrollToRow(pos);
+        drawRows();
+        renderStatus();
+      }
+
+      function selectAll() {
+        selected = new Set(rows.map((_, i) => i));
+        drawRows();
+        renderStatus();
+      }
+
+      refs.rows.addEventListener('scroll', queueDraw, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(queueDraw).observe(refs.rows);
+
+      function rowPos(e) {
+        const row = e.target.closest('.pg-lib-row');
+        return row ? Number(row.dataset.pos) : -1;
+      }
+
+      refs.rows.addEventListener('click', (e) => {
+        const pos = rowPos(e);
+        if (pos >= 0) select(pos, { add: e.ctrlKey || e.metaKey, range: e.shiftKey });
+      });
+      refs.rows.addEventListener('dblclick', (e) => {
+        const pos = rowPos(e);
+        if (pos >= 0) activate(pos);
+      });
+
+      refs.head.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-sort]');
+        if (!b) return;
+        const k = sortKey();
+        const cur = sorts[k] || {};
+        sorts[k] = cur.key === b.dataset.sort ? { key: cur.key, dir: -cur.dir } : { key: b.dataset.sort, dir: 1 };
+        persist();
+        render();
+      });
+
+      win.body.addEventListener('click', (e) => {
+        const v = e.target.closest('[data-view]');
+        if (v) {
+          setView(v.dataset.view);
+          return;
+        }
+        const c = e.target.closest('[data-cmd]');
+        if (c && !c.disabled) events.emit('cmd:' + c.dataset.cmd);
+      });
+
+      // --- Suche ---------------------------------------------------------------
+      let searchTimer = 0;
+      refs.search.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        // Bei großen Bibliotheken nicht bei jedem Buchstaben neu filtern.
+        if (lib.tracks.length > 5000) searchTimer = setTimeout(() => render(), 150);
+        else render();
+      });
+      refs.search.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          if (refs.search.value) {
+            refs.search.value = '';
+            render();
+          }
+          refs.rows.focus();
+        } else if (e.key === 'ArrowDown' || e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(searchTimer);
+          render();
+          if (rows.length) {
+            select(0);
+            refs.rows.focus();
+          }
+        }
+      });
+
+      // --- Tastatur --------------------------------------------------------------
+      refs.rows.addEventListener('keydown', (e) => {
+        let handled = true;
+        const page = Math.max(1, Math.floor(refs.rows.clientHeight / ROW) - 1);
+        const move = (to) => select(Math.max(0, Math.min(rows.length - 1, to)), { range: e.shiftKey });
+        if (e.key === 'Enter') {
+          if (cursor >= 0) activate(cursor);
+        } else if (e.key === 'ArrowDown') move(cursor < 0 ? 0 : cursor + 1);
+        else if (e.key === 'ArrowUp') move(cursor < 0 ? 0 : cursor - 1);
+        else if (e.key === 'PageDown') move(cursor + page);
+        else if (e.key === 'PageUp') move(cursor - page);
+        else if (e.key === 'Home') move(0);
+        else if (e.key === 'End') move(rows.length - 1);
+        else if ((e.key === 'Backspace' || e.key === 'Escape') && drill) back();
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') selectAll();
+        else handled = false;
+        if (handled) {
+          e.preventDefault();
+          e.stopPropagation(); // nicht als Lautstärke-/Spul-Taste weitergeben
+        }
+      });
+
+      // Strg+F sucht in der Bibliothek, wenn sie gerade bedient wird.
+      document.addEventListener('keydown', (e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'f') return;
+        if (!windows.isVisible('library') || !win.root.contains(e.target) || view === 'folders') return;
+        e.preventDefault();
+        refs.search.focus();
+        refs.search.select();
+      });
+
+      // --- Meldungen -----------------------------------------------------------------
+      events.on('library:changed', (data) => {
+        const first = !loadedOnce;
+        lib = data;
+        loadedOnce = true;
+        if (!lib.scanning) progress = null;
+        // Gezeigte Gruppe nach dem Einlesen neu zuordnen (die ids ändern sich).
+        if (drill) {
+          const g = groupsFor(drill.group.type).find((x) => x.key === drill.group.key);
+          if (g) drill = { ...drill, group: g, ids: g.ids };
+          else drill = null;
+        }
+        render({ keepScroll: !first });
+      });
+      events.on('library:progress', (p) => {
+        progress = p;
+        renderStatus();
+        if (!lib.tracks.length) renderEmpty();
+      });
+      events.on('library:scanned', (r) => {
+        progress = null;
+        offline = new Set(r.offline || []);
+        const parts = [];
+        if (r.added) parts.push(`${r.added} neu`);
+        if (r.updated) parts.push(`${r.updated} geändert`);
+        if (r.removed) parts.push(`${r.removed} entfernt`);
+        if (r.offline && r.offline.length) parts.push(`${r.offline.length} Ordner nicht erreichbar`);
+        if (parts.length) setNotice(`Bibliothek: ${parts.join(', ')}`);
+      });
+      events.on('library:recent', (ids) => {
+        lib.recent = ids;
+        if (view === 'recent' && !drill) render({ keepScroll: true });
+      });
+      events.on('library:notice', ({ message }) => setNotice(message));
+
+      // --- Startzustand ----------------------------------------------------------------
+      render();
+
+      return {
+        setView,
+        getRows: () => rows,
+        select,
+        activate,
+        back,
+      };
     },
   });
 })(window.Pegel);

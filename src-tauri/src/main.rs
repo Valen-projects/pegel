@@ -9,6 +9,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod library_cmds;
 mod overlay;
 mod playlist_cmds;
 mod state;
@@ -24,13 +25,26 @@ fn main() {
             // an die Oberfläche.
             let handle = app.handle().clone();
             let player = pegel_core::Player::spawn(move |event| {
-                let _ = handle.emit("player", event);
+                let _ = handle.emit("player", &event);
+                // Neuer Titel → Verlauf "Zuletzt gespielt"
+                if let pegel_core::PlayerEvent::TrackChanged { track, .. } = &event {
+                    library_cmds::record_played(&handle, &track.path);
+                }
             });
             let data_dir = app
                 .path()
                 .app_data_dir()
                 .unwrap_or_else(|_| std::env::temp_dir().join("pegel"));
             app.manage(state::AppState::new(player, data_dir));
+            // Bibliothek beim Start auffrischen (nur geänderte Dateien werden gelesen).
+            let has_folders = app
+                .state::<state::AppState>()
+                .library
+                .lock()
+                .is_ok_and(|lib| !lib.folders().is_empty());
+            if has_folders {
+                library_cmds::start_scan(app.handle());
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -46,6 +60,11 @@ fn main() {
             playlist_cmds::playlist_sort,
             playlist_cmds::playlist_reverse,
             playlist_cmds::choose_files,
+            library_cmds::library_get,
+            library_cmds::library_add_folder,
+            library_cmds::library_remove_folder,
+            library_cmds::library_rescan,
+            library_cmds::playlist_add_library,
             playlist_cmds::choose_playlist_file,
             playlist_cmds::choose_playlist_save,
             commands::player,

@@ -1,6 +1,6 @@
 //! Titel-Infos aus Musikdateien lesen (mit der Bibliothek "lofty").
 //!
-//! Liest Titel, Interpret, Album, Titelnummer sowie Länge, Bitrate,
+//! Liest Titel, Interpret, Album, Titel- und CD-Nummer, Genre, Jahr sowie Länge, Bitrate,
 //! Abtastrate und Kanäle. Fehlen die Tags, wird aus dem Dateinamen geraten.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
@@ -19,6 +19,9 @@ pub struct TrackInfo {
     pub artist: Option<String>,
     pub album: Option<String>,
     pub track_number: Option<u32>,
+    pub disc_number: Option<u32>,
+    pub genre: Option<String>,
+    pub year: Option<u32>,
     pub duration: Option<f64>,
     pub bitrate_kbps: Option<u32>,
     pub sample_rate: Option<u32>,
@@ -47,6 +50,9 @@ pub fn read_info(path: &Path) -> lofty::error::Result<TrackInfo> {
         artist: tag.and_then(|t| clean(t.artist())),
         album: tag.and_then(|t| clean(t.album())),
         track_number: tag.and_then(|t| t.track()),
+        disc_number: tag.and_then(|t| t.disk()),
+        genre: tag.and_then(|t| clean(t.genre())),
+        year: tag.and_then(|t| t.year()).filter(|y| *y > 0),
         duration: (!duration.is_zero()).then_some(duration.as_secs_f64()),
         bitrate_kbps: props
             .audio_bitrate()

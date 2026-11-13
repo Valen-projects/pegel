@@ -8,6 +8,8 @@ authors.workspace = true
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
+# Bibliothek, Zwischenspeicher und Verlauf als JSON-Dateien sichern
+serde_json = "1"
 # Titel-Infos (ID3, Vorbis-Kommentare, MP4-Tags) und technische Daten lesen
 lofty = "0.22"
 # Ordner samt Unterordnern durchsuchen

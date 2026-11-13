@@ -380,6 +380,9 @@
       // Auch ohne Fokus in der Liste: Entf entfernt die Auswahl, Strg+F sucht.
       document.addEventListener('keydown', (e) => {
         if (!windows.isVisible('playlist')) return;
+        // Wird gerade ein anderes Fenster bedient (z. B. die Bibliothek)? Dann nicht.
+        const other = e.target && e.target.closest && e.target.closest('.pg-window');
+        if (other && other !== win.root) return;
         const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
           e.preventDefault();

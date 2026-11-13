@@ -5,7 +5,7 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er: ein Player mit Leuchtanzeige, Lauftext und Spektrum-Balken, dazu Playlist, Equalizer und Bibliothek als eigenständige Fenster, die sich frei anordnen und aneinander andocken lassen. Das Design ist eigenständig, modern und gut lesbar.
 
-> **Version 0.1.0** – die erste nutzbare Fassung. Musik einlesen und abspielen (MP3, FLAC, OGG, M4A), Playlist bearbeiten, speichern und laden, Zufall und Wiederholen, Equalizer, Spektrum-Anzeige, Tastenkürzel und das Fenster-System funktionieren. Die Bibliothek ist als Fenster schon da, ihre Funktion folgt (siehe „Geplant“).
+> **Version 0.1.0** – die erste nutzbare Fassung. Musik einlesen und abspielen (MP3, FLAC, OGG, M4A), Playlist bearbeiten, speichern und laden, Zufall und Wiederholen, Equalizer, Spektrum-Anzeige, Bibliothek, Tastenkürzel und das Fenster-System funktionieren.
 
 ## Installieren (Linux)
 
@@ -73,6 +73,18 @@ Die Musik läuft beim Bearbeiten weiter. Entfernst du den laufenden Titel, spiel
 
 In der Playlist wählen ↑ ↓ einen Titel aus. Beim Tippen in ein Eingabefeld sind die Kürzel aus.
 
+## Bibliothek
+
+Die Bibliothek ist deine ganze Sammlung, unabhängig von der Playlist. Öffnen mit **BIB** im Player.
+
+- **Musikordner festlegen:** links unter „Quellen“ auf **Musikordner**, dann **+ Musikordner hinzufügen**. Pegel liest den Ordner samt Unterordnern im Hintergrund ein. Unten rechts steht, wie weit es ist.
+- **Schnell beim nächsten Start:** Pegel merkt sich die gelesenen Titel-Infos. Beim Start schaut es nur nach neuen, geänderten und gelöschten Dateien. Ist ein Ordner gerade nicht erreichbar (z. B. eine externe Festplatte), bleiben seine Titel trotzdem in der Bibliothek. **Neu einlesen** sieht alle Ordner noch einmal durch. **Entfernen** nimmt einen Ordner aus der Bibliothek, die Dateien selbst bleiben unberührt.
+- **Ansichten:** **Alle Titel**, **Interpreten**, **Alben**, **Genres** und **Zuletzt gespielt**. Ein Doppelklick auf einen Interpreten, ein Album oder ein Genre zeigt dessen Titel. **← Zurück** oder die Rücktaste führt zurück.
+- **Sortieren:** Klick auf einen Spaltenkopf, noch ein Klick sortiert andersherum.
+- **Suchen:** Das Suchfeld findet Titel, Interpret, Album, Genre und Jahr. Mehrere Wörter grenzen ein, z. B. „björk 1997“. **Strg+F** springt ins Suchfeld, wenn die Bibliothek gerade bedient wird.
+- **Abspielen:** Doppelklick auf einen Titel. Die angezeigten Titel werden zur Playlist, gespielt wird ab dem angeklickten.
+- **▶ Abspielen** ersetzt die Playlist durch die Auswahl, **+ Anhängen** setzt die Auswahl ans Ende der Playlist. Ist nichts ausgewählt, gilt es für alles Angezeigte. Auswählen geht wie in der Playlist (Strg, Shift, Strg+A).
+
 ## Spektrum-Anzeige
 
 Unter der Zeit im Player tanzen während der Wiedergabe 20 Leuchtbalken: links die Bässe, rechts die Höhen. Die hellen Striche oben zeigen kurz die letzten Spitzen. Ein **Klick auf die Anzeige** schaltet sie aus und wieder ein. Ist sie aus oder der Player eingeklappt, rechnet Pegel das Spektrum gar nicht erst aus.
@@ -106,7 +118,6 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 ## Geplant
 
-- Bibliothek mit Sortierung nach Interpret, Album und Genre (das Fenster gibt es schon)
 - Skin-System für eigene Pegel-Designs
 - optionales Modul zum Laden klassischer Skins im `.wsz`-Format (Pegel liefert selbst keine fremden Skins mit)
 - weitere Musikquellen: Jellyfin, Navidrome
@@ -122,7 +133,7 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 | Pfad | Inhalt |
 |---|---|
-| `crates/pegel-core/` | Rust-Kern: Audio, Equalizer, Spektrum, Playlist, Abspiel-Reihenfolge, Musikquellen |
+| `crates/pegel-core/` | Rust-Kern: Audio, Equalizer, Spektrum, Playlist, Bibliothek, Abspiel-Reihenfolge, Musikquellen |
 | `src-tauri/` | Desktop-App: Fenster, Befehle zwischen Oberfläche und Kern, Symbol |
 | `ui/js/config.js` | zentrale Einstellungen der Oberfläche (Name, Version, Schrittweiten) |
 | `ui/js/kernel/` | Kern der Oberfläche: Nachrichtenbus, Modul-Verwaltung, Fenster-Manager, Einstellungen |
@@ -143,7 +154,7 @@ cargo test              # Tests des Rust-Kerns
 
 `./werkzeuge/startsymbol-einrichten.sh` legt ein Startsymbol für die Entwickler-Version an (ersetzt das der installierten Version).
 
-Im Ordner `crates/pegel-core/examples/` liegen kleine Prüfprogramme, die ohne Oberfläche laufen, z. B. `cargo run -p pegel-core --example scan -- <Musikordner>`.
+Im Ordner `crates/pegel-core/examples/` liegen kleine Prüfprogramme, die ohne Oberfläche laufen, z. B. `cargo run -p pegel-core --example scan -- <Musikordner>` oder `--example library_check -- <Musikordner>` (Einlesen mit und ohne Zwischenspeicher).
 
 Wird `ui/index.html` direkt im Browser geöffnet, sieht man nur eine Vorschau der Oberfläche. Ohne Rust-Kern spielt sie keine Musik.
 

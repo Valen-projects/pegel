@@ -103,6 +103,15 @@
       events.on('cmd:playlist-move', ({ ids, before }) => {
         if (Array.isArray(ids) && ids.length) edit('playlist_move', { ids, before: before ?? null });
       });
+      // Andere Module (z. B. die Bibliothek) haben die Liste im Kern geändert.
+      events.on('playlist:external', ({ view, replace, name }) => {
+        if (replace) {
+          ++replaceToken;
+          loaded(view, name);
+        } else {
+          changed(view);
+        }
+      });
       events.on('cmd:playlist-sort', (key) => edit('playlist_sort', { key }));
       events.on('cmd:playlist-reverse', () => edit('playlist_reverse'));
 
