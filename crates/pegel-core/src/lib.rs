@@ -4,15 +4,25 @@
 //! Oberfläche. So kann derselbe Code später in der Desktop-App **und** in der
 //! Android-App laufen.
 //!
-//! Geplante Bausteine (kommen in den nächsten Schritten dazu):
-//! - `source`   – Schnittstelle "Musikquelle" (lokaler Ordner, später Jellyfin, Navidrome)
-//! - `local`    – Quelle: lokaler Ordner
-//! - `tags`     – Titel, Interpret, kbps, kHz, Mono/Stereo auslesen
-//! - `playlist` – Liste, Zufall, Wiederholen
-//! - `player`   – Abspielen (Decoder + Audio-Ausgabe)
-//! - `spectrum` – Frequenz-Analyse für die Visualisierung
+//! Bausteine:
+//! - [`track`]  – das Datenmodell "Titel"
+//! - [`source`] – Schnittstelle "Musikquelle" (lokaler Ordner, später Jellyfin, Navidrome)
+//! - [`local`]  – Quelle: lokaler Ordner
+//! - [`tags`]   – Titel, Interpret, kbps, kHz, Mono/Stereo auslesen
+//!
+//! Geplant: `playlist` (Zufall, Wiederholen), `player` (Abspielen),
+//! `spectrum` (Frequenz-Analyse für die Visualisierung).
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
+
+pub mod local;
+pub mod source;
+pub mod tags;
+pub mod track;
+
+pub use local::LocalFolder;
+pub use source::{MusicSource, SourceError, SourceReport};
+pub use track::Track;
 
 use serde::Serialize;
 

@@ -10,12 +10,17 @@
 
 mod commands;
 mod overlay;
+mod state;
 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .manage(state::AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::core_info,
+            commands::choose_folder,
+            commands::scan_folder,
             commands::readme_text,
             commands::open_link,
             commands::set_hit_regions,

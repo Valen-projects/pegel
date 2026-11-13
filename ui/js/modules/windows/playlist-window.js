@@ -164,6 +164,26 @@
         refs.repeat.setAttribute('aria-pressed', String(Boolean(on)));
       }
 
+      function renderMessage(text) {
+        tracks = [];
+        selectedIndex = -1;
+        const li = document.createElement('li');
+        li.className = 'pg-empty';
+        li.textContent = text;
+        refs.list.replaceChildren(li);
+        updateSummary();
+      }
+
+      // --- Meldungen der Musikquellen ------------------------------------
+      events.on('source:loading', ({ name }) => renderMessage(`Lese Ordner „${name}“ …`));
+      events.on('playlist:loaded', ({ tracks: list, name }) => {
+        if (list.length) renderTracks(list);
+        else renderMessage(`Im Ordner „${name}“ wurde keine Musik gefunden (MP3, FLAC, OGG, M4A).`);
+      });
+      events.on('source:error', ({ message }) => {
+        if (!tracks.length) renderMessage(message);
+      });
+
       // --- Startzustand --------------------------------------------------
       renderTracks([]);
 

@@ -243,6 +243,12 @@
       events.on('core:ready', (info) => {
         setMarquee(`${config.appName} ${config.version}  ·  Rust-Kern ${info.version} verbunden  ·  Wähle einen Musikordner, um loszulegen.`);
       });
+      events.on('source:loading', ({ name }) => setMarquee(`Lese Ordner „${name}“ …`));
+      events.on('playlist:loaded', ({ tracks, name, unreadable }) => {
+        const extra = unreadable ? `  ·  ${unreadable} Datei(en) ohne lesbare Titel-Infos` : '';
+        setMarquee(`${tracks.length} Titel aus „${name}“ geladen${extra}`);
+      });
+      events.on('source:error', ({ message }) => setMarquee(message));
       events.on('core:missing', () => {
         setMarquee(`${config.appName} ${config.version}  ·  Vorschau ohne Rust-Kern – bitte Pegel über das Startsymbol öffnen.`);
       });

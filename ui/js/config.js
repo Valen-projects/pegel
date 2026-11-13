@@ -33,8 +33,8 @@
     // Theme-Datei aus css/themes/ (ohne .css). Grundlage für das spätere Skin-System.
     theme: 'default',
 
-    // Dateiendungen, die als Musik erkannt werden.
-    audioExtensions: ['mp3', 'flac', 'ogg', 'oga', 'm4a'],
+    // Welche Dateiformate erkannt werden, legt der Rust-Kern fest
+    // (crates/pegel-core/src/local.rs, SUPPORTED_EXTENSIONS).
 
     // Standardwerte für die Bedienung.
     defaultVolume: 0.8, // 0 … 1

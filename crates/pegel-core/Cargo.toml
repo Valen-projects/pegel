@@ -8,3 +8,9 @@ authors.workspace = true
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
+# Titel-Infos (ID3, Vorbis-Kommentare, MP4-Tags) und technische Daten lesen
+lofty = "0.22"
+# Ordner samt Unterordnern durchsuchen
+walkdir = "2"
+# viele Dateien gleichzeitig auf allen Prozessorkernen lesen
+rayon = "1"

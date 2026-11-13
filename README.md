@@ -5,7 +5,13 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er. Er hat ein Hauptfenster mit Leuchtanzeige und Lauftext, Equalizer, Playlist, Bibliothek und Spektrum-Visualisierung, in einem eigenen, modernen und gut lesbaren Retro-Design.
 
-> **Status:** frühe Entwicklung (v0.1). Oberfläche, Fenster-System und Rust-Kern stehen, die Wiedergabe wird gerade gebaut.
+> **Status:** frühe Entwicklung (v0.1). Oberfläche, Fenster-System und das Einlesen von Musikordnern funktionieren, die Wiedergabe wird gerade gebaut.
+
+## Musik laden
+
+Klicke im Player auf das **Ordner-Symbol** oder in der Playlist auf **Ordner** und wähle deinen Musikordner. Pegel durchsucht ihn samt Unterordnern nach **MP3, FLAC, OGG und M4A** und liest Titel, Interpret, Album und Länge aus. Fehlen diese Angaben, nimmt Pegel den Dateinamen (zum Beispiel „Interpret - Titel.mp3“). Versteckte Ordner werden übersprungen.
+
+Pegel merkt sich den Ordner und lädt ihn beim nächsten Start automatisch.
 
 ## Technik
 

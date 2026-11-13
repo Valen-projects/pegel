@@ -5,9 +5,11 @@
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
-use pegel_core::CoreInfo;
+use pegel_core::{CoreInfo, LocalFolder, MusicSource, SourceReport};
+use tauri::State;
 
 use crate::overlay::{self, HitRect};
+use crate::state::AppState;
 
 /// Liefert Name und Version des Kerns – Lebenszeichen für die Oberfläche.
 #[tauri::command]
@@ -15,6 +17,42 @@ pub fn core_info() -> CoreInfo {
     #[cfg(debug_assertions)]
     eprintln!("[pegel] Oberfläche hat sich mit dem Rust-Kern verbunden.");
     pegel_core::core_info()
+}
+
+/// Öffnet den Ordner-Dialog des Systems. Liefert den gewählten Pfad
+/// oder nichts, wenn abgebrochen wurde.
+#[tauri::command]
+pub async fn choose_folder(app: tauri::AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    // Der Dialog wartet auf den Nutzer – deshalb in einem eigenen Thread.
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_title("Musikordner wählen")
+            .blocking_pick_folder()
+    })
+    .await
+    .ok()
+    .flatten()?;
+
+    picked
+        .into_path()
+        .ok()
+        .map(|p| p.to_string_lossy().into_owned())
+}
+
+/// Liest einen Musikordner ein (samt Unterordnern) und merkt sich die Titel
+/// für die Wiedergabe. Läuft im Hintergrund, damit die Oberfläche flüssig bleibt.
+#[tauri::command]
+pub async fn scan_folder(state: State<'_, AppState>, path: String) -> Result<SourceReport, String> {
+    let report = tauri::async_runtime::spawn_blocking(move || LocalFolder::new(path).load())
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+
+    state.set_tracks(report.tracks.clone());
+    Ok(report)
 }
 
 /// Die README – beim Übersetzen fest ins Programm eingebaut.
