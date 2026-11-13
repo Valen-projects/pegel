@@ -34,6 +34,7 @@
     },
     minimize: { fill: 'M5 15h14v3H5z' },
     close:    { stroke: 'M6.5 6.5l11 11M17.5 6.5l-11 11' },
+    power:    { stroke: 'M12 3.5v8M7 6.5a7.5 7.5 0 1 0 10 0' },
   };
 
   function icon(name) {

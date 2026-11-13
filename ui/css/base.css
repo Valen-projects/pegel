@@ -23,6 +23,10 @@ body {
 
 button, input { font: inherit; color: inherit; }
 
+/* Desktop-App: Programmfenster ist durchsichtig, nur die Pegel-Fenster sind zu sehen. */
+html.pg-overlay,
+html.pg-overlay body { background: transparent; }
+
 [hidden] { display: none !important; }
 
 /* =====================================================================

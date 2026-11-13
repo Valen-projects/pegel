@@ -12,11 +12,14 @@
       {
         "label": "main",
         "title": "Pegel",
-        "width": 1040,
-        "height": 720,
+        "width": 1280,
+        "height": 800,
         "minWidth": 460,
         "minHeight": 320,
-        "backgroundColor": "#111316"
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "maximized": true
       }
     ],
     "security": {

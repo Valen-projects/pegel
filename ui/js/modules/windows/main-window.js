@@ -115,6 +115,18 @@
         </div>
       `;
 
+      // Beenden-Knopf – nur in der Desktop-App (ein Browser-Tab schließt man selbst).
+      if (ctx.platform && ctx.platform.available) {
+        const quitBtn = document.createElement('button');
+        quitBtn.type = 'button';
+        quitBtn.className = 'pg-tb-btn';
+        quitBtn.dataset.cmd = 'quit';
+        quitBtn.title = `${config.appName} beenden`;
+        quitBtn.setAttribute('aria-label', `${config.appName} beenden`);
+        quitBtn.innerHTML = ui.icon('power');
+        win.titlebar.querySelector('.pg-titlebar-buttons').append(quitBtn);
+      }
+
       const refs = Object.assign(ui.refs(win.root), ui.refs(mini));
       let duration = NaN;
       let seeking = false;

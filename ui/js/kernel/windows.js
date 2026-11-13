@@ -43,7 +43,11 @@
     mq = window.matchMedia(FREE_MEDIA);
     mq.addEventListener('change', applyLayout);
     window.addEventListener('resize', () => {
-      if (freeMode) wins.forEach(clampIntoView);
+      // Noch nichts selbst angeordnet? Dann Standard-Anordnung neu berechnen
+      // (z. B. wenn das Programmfenster erst nach dem Start bildschirmfüllend wird).
+      if (!userArranged()) applyLayout();
+      else if (freeMode) wins.forEach(clampIntoView);
+      layoutChanged();
     });
 
     Pegel.events.on('cmd:toggle-window', (id) => toggle(id));
@@ -291,6 +295,11 @@
     return width;
   }
 
+  /** Hat der Nutzer schon Fenster verschoben (gespeicherte Positionen)? */
+  function userArranged() {
+    return Object.values(saved).some((entry) => entry && Number.isFinite(entry.x));
+  }
+
   function resetLayout() {
     saved = {};
     Pegel.settings.set(STORE_KEY, saved);
@@ -311,6 +320,7 @@
       win.minBtn.setAttribute('aria-pressed', String(win.minimized));
     }
     Pegel.events.emit('window:changed', { id: win.id, visible: win.visible, minimized: win.minimized });
+    layoutChanged();
   }
 
   function show(id) {
@@ -360,6 +370,39 @@
   // Position & Größe
   // ---------------------------------------------------------------------
 
+  /**
+   * Meldet (höchstens einmal pro Bild), dass sich Position, Größe oder
+   * Sichtbarkeit eines Fensters geändert hat. Nutzt z. B. das Overlay-Modul.
+   */
+  let layoutPending = false;
+  function layoutChanged() {
+    if (layoutPending) return;
+    layoutPending = true;
+    requestAnimationFrame(() => {
+      layoutPending = false;
+      Pegel.events.emit('windows:layout');
+    });
+  }
+
+  /** Umrisse aller sichtbaren Fenster (Pixel im Programmfenster). */
+  function visibleRects() {
+    const out = [];
+    for (const win of wins.values()) {
+      if (!win.visible) continue;
+      const r = win.root.getBoundingClientRect();
+      // Nach außen runden, damit kein Rand-Pixel "durchklickbar" wird.
+      const x = Math.floor(r.left);
+      const y = Math.floor(r.top);
+      out.push({
+        x,
+        y,
+        width: Math.ceil(r.right) - x,
+        height: Math.ceil(r.bottom) - y,
+      });
+    }
+    return out;
+  }
+
   function measure(win) {
     win.rect.w = win.root.offsetWidth;
     win.rect.h = win.root.offsetHeight;
@@ -370,12 +413,14 @@
     win.rect.y = Math.round(y);
     win.root.style.left = `${win.rect.x}px`;
     win.root.style.top = `${win.rect.y}px`;
+    layoutChanged();
   }
 
   function applySize(win) {
     win.root.style.width = `${win.size.w}px`;
     win.root.style.height = `${win.size.h}px`;
     measure(win);
+    layoutChanged();
   }
 
   /** Sorgt dafür, dass jedes Fenster greifbar bleibt (Titelleiste sichtbar). */
@@ -570,5 +615,6 @@
     toggle,
     toggleMinimize,
     isVisible,
+    visibleRects,
   });
 })(window.Pegel);
