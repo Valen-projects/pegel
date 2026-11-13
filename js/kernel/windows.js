@@ -202,7 +202,7 @@
       if (win.opts.resizable) {
         win.size = {
           // Ohne eigene Standardbreite gilt die Spaltenbreite aus dem Design.
-          w: Math.max(win.opts.minWidth, s.w || win.opts.defaultWidth || win.root.offsetWidth),
+          w: Math.max(win.opts.minWidth, s.w || win.opts.defaultWidth || designWidth(win)),
           h: Math.max(win.opts.minHeight, s.h || win.opts.defaultHeight || win.opts.minHeight),
         };
         applySize(win);
@@ -272,6 +272,23 @@
       sideY += w.rect.h;
     }
     return out;
+  }
+
+  /**
+   * Breite, die das Design für ein Fenster vorsieht – ohne eigene Größe
+   * und auch dann, wenn das Fenster gerade ausgeblendet ist
+   * (ausgeblendete Fenster haben sonst die Breite 0).
+   */
+  function designWidth(win) {
+    const { root } = win;
+    const wasHidden = root.hidden;
+    const oldWidth = root.style.width;
+    root.hidden = false;
+    root.style.width = '';
+    const width = root.offsetWidth;
+    root.style.width = oldWidth;
+    root.hidden = wasHidden;
+    return width;
   }
 
   function resetLayout() {
