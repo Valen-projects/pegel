@@ -8,9 +8,9 @@
  *   - eigene Skins: CSS-Dateien im Skin-Ordner (liefert der Rust-Kern)
  *   - klassische Skins (.wsz): zeichnet das Modul general.classic-skin
  *
- * Der Knopf mit der Farbpalette im Player öffnet die Auswahl (cmd:skin-menu).
- * Die Auswahl liegt innerhalb des Player-Fensters, weil außerhalb der
- * Fenster in der Desktop-App keine Klicks ankommen.
+ * Der Knopf mit der Farbpalette im Player (im klassischen Player der Knopf
+ * oben links in der Titelleiste) öffnet das Menü (cmd:skin-menu): ein
+ * Aufklapp-Menü mit Untermenüs für Fenster, Skins und Größe.
  *
  * Befehle:  cmd:skin-menu, cmd:skin <id>, cmd:skin-import [Pfade] (ohne = Dateiauswahl)
  * Meldung:  skin:changed { id }   (z. B. für die Spektrum-Farben)
@@ -71,7 +71,6 @@
           link.removeAttribute('href');
           style.textContent = '';
           events.emit('classic:apply', id);
-          renderMenu();
           return;
         }
         events.emit('classic:off');
@@ -91,7 +90,6 @@
             requestAnimationFrame(changed);
           }
         }
-        renderMenu();
       }
 
       async function loadUserSkins() {
@@ -102,98 +100,74 @@
           console.error('[Pegel] Eigene Skins:', err);
           userSkins = [];
         }
-        renderMenu();
       }
 
-      // --- Auswahl im Player-Fenster ------------------------------------------------
-      let menu = null;
+      // --- Menü (Aufklapp-Menü mit Untermenüs, kernel/menu.js) -------------------
+      const WINDOW_ITEMS = [
+        ['playlist', 'Playlist'],
+        ['equalizer', 'Equalizer'],
+        ['library', 'Bibliothek'],
+        ['info', 'Info & Anleitung'],
+      ];
 
-      function host() {
-        return document.querySelector('#pg-win-main .pg-window-body');
-      }
-      function menuButton() {
-        return document.querySelector('#pg-win-main [data-cmd="skin-menu"]');
-      }
-
-      function item(label, onClick, { active = false, disabled = false } = {}) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'pg-menu-item' + (active ? ' is-active' : '');
-        b.setAttribute('role', 'menuitemradio');
-        b.setAttribute('aria-checked', String(active));
-        b.textContent = (active ? '✓ ' : '') + label;
-        b.disabled = disabled;
-        b.addEventListener('click', onClick);
-        return b;
+      /** Knopf, unter dem das Menü aufgeht (klassisch: Knopf oben links in der Titelleiste). */
+      function anchor() {
+        return (
+          (current.startsWith('klassisch:') && document.querySelector('#pg-win-main .pg-cl-options')) ||
+          document.querySelector('#pg-win-main [data-cmd="skin-menu"]')
+        );
       }
 
-      function heading(text) {
-        const d = document.createElement('div');
-        d.className = 'pg-menu-heading';
-        d.textContent = text;
-        return d;
-      }
+      const skinItem = (s) => ({ label: s.name, checked: s.id === current, onSelect: () => apply(s.id) });
 
-      function renderMenu() {
-        if (!menu) return;
-        menu.replaceChildren();
-        if (current.startsWith('klassisch:')) {
-          // Der klassische Player hat keine BIB/INFO-Knöpfe – darum hier.
-          menu.append(heading('Fenster'));
-          for (const [id, label] of [['playlist', 'Playlist'], ['equalizer', 'Equalizer'], ['library', 'Bibliothek'], ['info', 'Info & Anleitung']]) {
-            const b = item(label, () => {
-              events.emit('cmd:toggle-window', id);
-              renderMenu();
-            }, { active: windows.isVisible(id) });
-            b.setAttribute('role', 'menuitemcheckbox');
-            menu.append(b);
-          }
-        }
-        menu.append(heading('Pegel-Skins'));
-        for (const s of BUILTIN) {
-          menu.append(item(s.name, () => apply(s.id), { active: s.id === current }));
-        }
+      function menuItems() {
         const own = userSkins.filter((s) => s.kind !== 'classic');
         const classic = userSkins.filter((s) => s.kind === 'classic');
-        menu.append(heading('Eigene Skins'));
-        for (const s of own) {
-          menu.append(item(s.name, () => apply(s.id), { active: s.id === current }));
-        }
-        if (!own.length) {
-          const note = document.createElement('div');
-          note.className = 'pg-menu-note';
-          note.textContent = available()
-            ? 'Noch keine. Im Skin-Ordner liegt eine Vorlage zum Kopieren und Anpassen.'
-            : 'Eigene Skins gibt es nur in der Pegel-App.';
-          menu.append(note);
-        }
-        const folder = item('Skin-Ordner öffnen …', openFolder, { disabled: !available() });
-        folder.setAttribute('role', 'menuitem');
-        const reload = item('Neu laden', reloadUser, { disabled: !available() });
-        reload.setAttribute('role', 'menuitem');
-        menu.append(folder, reload);
-
-        menu.append(heading('Klassische Skins (.wsz)'));
-        for (const s of classic) {
-          menu.append(item(s.name, () => apply(s.id), { active: s.id === current }));
-        }
-        const add = item('Klassischen Skin einfügen …', () => importClassic(), { disabled: !available() });
-        add.setAttribute('role', 'menuitem');
-        menu.append(add);
-        if (current.startsWith('klassisch:')) {
+        const isClassic = current.startsWith('klassisch:');
+        const items = [
+          {
+            label: 'Fenster',
+            submenu: WINDOW_ITEMS.map(([id, label]) => ({
+              label,
+              checked: windows.isVisible(id),
+              onSelect: () => events.emit('cmd:toggle-window', id),
+            })),
+          },
+          { separator: true },
+          { label: 'Pegel-Skins', submenu: BUILTIN.map(skinItem) },
+          {
+            label: 'Eigene Skins',
+            submenu: [
+              ...own.map(skinItem),
+              own.length ? null : { note: available() ? 'Noch keine. Im Skin-Ordner liegt eine Vorlage zum Kopieren und Anpassen.' : 'Eigene Skins gibt es nur in der Pegel-App.' },
+              { separator: true },
+              { label: 'Skin-Ordner öffnen …', disabled: !available(), onSelect: openFolder },
+              { label: 'Neu laden', disabled: !available(), onSelect: reloadUser },
+            ],
+          },
+          {
+            label: 'Klassische Skins (.wsz)',
+            submenu: [
+              ...classic.map(skinItem),
+              classic.length ? null : { note: 'Noch keine eingefügt.' },
+              { separator: true },
+              { label: 'Klassischen Skin einfügen …', disabled: !available(), onSelect: () => importClassic() },
+              { note: 'Pegel liefert keine klassischen Skins mit. Eigene .wsz-Dateien hier einfügen oder ins Pegel-Fenster ziehen.' },
+            ],
+          },
+        ];
+        if (isClassic) {
           const scale = classicModule() ? classicModule().scale() : 2;
-          for (const n of [1, 2, 3]) {
-            const b = item(`Größe ${n}×`, () => {
-              events.emit('cmd:classic-scale', n);
-              renderMenu();
-            }, { active: n === scale });
-            menu.append(b);
-          }
+          items.push({
+            label: 'Größe',
+            submenu: [1, 2, 3].map((n) => ({
+              label: `${n}×`,
+              checked: n === scale,
+              onSelect: () => events.emit('cmd:classic-scale', n),
+            })),
+          });
         }
-        const note = document.createElement('div');
-        note.className = 'pg-menu-note';
-        note.textContent = 'Pegel liefert keine klassischen Skins mit. Eigene .wsz-Dateien hier einfügen oder ins Pegel-Fenster ziehen.';
-        menu.append(note);
+        return items;
       }
 
       function classicModule() {
@@ -236,42 +210,23 @@
         if (current.startsWith('eigen:')) apply(current, { save: false });
       }
 
-      function openMenu() {
-        const h = host();
-        if (!h) return;
-        if (!menu) {
-          menu = document.createElement('div');
-          menu.className = 'pg-menu pg-skin-menu';
-          menu.setAttribute('role', 'menu');
-          menu.setAttribute('aria-label', 'Skin wählen');
+      let opening = false;
+      async function toggleMenu() {
+        if (Pegel.menu.isOpen() && Pegel.menu.owner() === 'skins') return Pegel.menu.close();
+        if (opening) return;
+        opening = true;
+        try {
+          await loadUserSkins(); // neue Dateien im Skin-Ordner gleich mit anzeigen
+        } finally {
+          opening = false;
         }
-        h.append(menu);
-        menu.hidden = false;
-        renderMenu();
-        const b = menuButton();
-        if (b) b.setAttribute('aria-expanded', 'true');
-        loadUserSkins(); // neue Dateien im Skin-Ordner gleich mit anzeigen
+        Pegel.menu.open(anchor(), menuItems(), 'skins');
       }
 
-      function closeMenu() {
-        if (!menu || menu.hidden) return;
-        menu.hidden = true;
-        const b = menuButton();
-        if (b) b.setAttribute('aria-expanded', 'false');
-      }
-
-      const isOpen = () => menu && !menu.hidden;
-
-      events.on('cmd:skin-menu', () => (isOpen() ? closeMenu() : openMenu()));
+      events.on('cmd:skin-menu', toggleMenu);
       events.on('cmd:skin', (id) => apply(id));
-      document.addEventListener('pointerdown', (e) => {
-        if (isOpen() && !e.target.closest('.pg-skin-menu, [data-cmd="skin-menu"]')) closeMenu();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeMenu();
-      });
       events.on('window:changed', ({ id, minimized }) => {
-        if (id === 'main' && minimized) closeMenu();
+        if (id === 'main' && minimized && Pegel.menu.owner() === 'skins') Pegel.menu.close();
       });
 
       // --- Start ---------------------------------------------------------------

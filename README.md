@@ -102,15 +102,15 @@ Die Spektrum-Anzeige zeigt den Klang nach dem Equalizer, also das, was du hörst
 
 ## Skins (Aussehen)
 
-Der Knopf mit der **Farbpalette** im Player (neben ↺) öffnet die Skin-Auswahl. Ein Klick wechselt sofort, Pegel merkt sich die Wahl.
+Der Knopf mit der **Farbpalette** im Player (neben ↺) öffnet das Menü. Es klappt nach unten auf, die Einträge mit ▸ haben Untermenüs: **Fenster**, **Pegel-Skins**, **Eigene Skins** und **Klassische Skins (.wsz)**. Ein Klick auf einen Skin wechselt sofort, Pegel merkt sich die Wahl.
 
 Mitgeliefert sind sieben eigene Pegel-Designs: **Graphit** (Standard), **Phosphor** (grüner Terminal-Bildschirm), **Kassette** (warmes Hi-Fi-Deck in Creme und Nussbaum), **Polar** (hell, mit LCD-Anzeige), **Neon**, **Tiefsee** und **Hoher Kontrast** (besonders gut lesbar).
 
 **Eigene Skins bauen:**
 
-1. In der Skin-Auswahl auf **Skin-Ordner öffnen …** klicken. Pegel legt dort die Vorlage `beispiel.css` an. Darin stehen alle Farben mit kurzen Erklärungen.
+1. Im Menü unter **Eigene Skins** auf **Skin-Ordner öffnen …** klicken. Pegel legt dort die Vorlage `beispiel.css` an. Darin stehen alle Farben mit kurzen Erklärungen.
 2. Die Vorlage kopieren, z. B. als `mein-skin.css`, oben bei „Name:“ einen eigenen Namen eintragen und Farben ändern. Zeilen, die du nicht brauchst, darfst du löschen, dann gilt dafür das Standard-Design.
-3. In der Skin-Auswahl **Neu laden** klicken und den eigenen Skin wählen. Nach jeder Änderung an der Datei genügt wieder **Neu laden**.
+3. Im Menü unter **Eigene Skins** auf **Neu laden** klicken und den eigenen Skin wählen. Nach jeder Änderung an der Datei genügt wieder **Neu laden**.
 
 Ein Skin ändert nur Farben (und auf Wunsch Schriften). Bitte nur eigene Ideen verwenden, keine Grafiken oder Designs anderer Programme.
 
@@ -118,15 +118,14 @@ Ein Skin ändert nur Farben (und auf Wunsch Schriften). Bitte nur eigene Ideen v
 
 Pegel kann auch klassische Skins im verbreiteten `.wsz`-Format anzeigen. **Pegel liefert selbst keine solchen Skins mit.** Wer einen besitzt, fügt ihn so ein:
 
-- in der Skin-Auswahl auf **Klassischen Skin einfügen …** klicken und die `.wsz`-Datei wählen, **oder**
+- im Menü unter **Klassische Skins (.wsz)** auf **Klassischen Skin einfügen …** klicken und die `.wsz`-Datei wählen, **oder**
 - die `.wsz`-Datei einfach aus dem Dateimanager auf ein Pegel-Fenster ziehen.
 
 Pegel prüft die Datei, legt eine Kopie im Skin-Ordner (Unterordner `klassisch`) ab und schaltet den Skin gleich ein. Der Player wird dann aus den Bildern des Skins gezeichnet: Knöpfe, Zeitanzeige, Lauftext, Lautstärke, Balance, Fortschrittsbalken, Mono/Stereo, Zufall/Wiederholen und das Spektrum mit den Farben des Skins. Playlist und Bibliothek übernehmen die Listenfarben des Skins.
 
-- **Menü** im klassischen Player: der kleine Knopf oben links in der Titelleiste. Darin stehen die Skins und unter **Fenster** auch Playlist, Equalizer, Bibliothek und Info.
-- **Buchstaben-Leiste** links neben der Zeitanzeige: **O** öffnet das Menü, **A** die Bibliothek, **I** Info & Anleitung.
+- **Menü** im klassischen Player: der kleine Knopf oben links in der Titelleiste. Unter **Fenster** stehen dort auch Playlist, Equalizer, Bibliothek und Info.
 - **Balance:** der kleine Regler neben der Lautstärke verschiebt den Ton nach links oder rechts. In der Mitte rastet er ein, ein Doppelklick stellt ihn auf Mitte.
-- **Größe:** In der Skin-Auswahl gibt es **Größe 1×, 2×, 3×**. Klassische Skins sind sehr klein (275 × 116 Bildpunkte), deshalb ist 2× voreingestellt.
+- **Größe:** Im Menü gibt es unter **Größe** die Stufen **1×, 2×, 3×**. Klassische Skins sind sehr klein (275 × 116 Bildpunkte), deshalb ist 2× voreingestellt.
 - Equalizer und Playlist zeigen vorerst noch das Pegel-Design mit den Farben des Skins. Der klassische Look für beide folgt.
 
 ## Fenster

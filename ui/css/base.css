@@ -513,11 +513,57 @@ html.pg-overlay body { background: transparent; }
   font-variant-numeric: tabular-nums;
 }
 
-/* Skin-Auswahl im Player */
-.pg-main .pg-window-body { position: relative; }
-.pg-skin-menu { inset: 4px; }
-.pg-skin-menu[hidden] { display: none; }
-.pg-menu-item.is-active { color: var(--pg-list-current); }
+/* Aufklapp-Menü mit Untermenüs (kernel/menu.js) – darf über die Fenster hinausragen */
+.pg-popmenu {
+  position: fixed;
+  z-index: 100000;
+  min-width: 170px;
+  max-width: 320px;
+  overflow-y: auto;
+  padding: 3px;
+  background: var(--pg-list-bg);
+  border: 1px solid;
+  border-color: var(--pg-bevel-light) var(--pg-bevel-dark) var(--pg-bevel-dark) var(--pg-bevel-light);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  scrollbar-color: var(--pg-scrollbar-thumb) var(--pg-list-bg);
+  font-family: var(--pg-font-ui, inherit);
+}
+.pg-popmenu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 3px 4px;
+  background: none;
+  border: 0;
+  color: var(--pg-list-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pg-popmenu-item:focus { outline: none; }
+.pg-popmenu-item:hover,
+.pg-popmenu-item:focus,
+.pg-popmenu-item.is-open { background: var(--pg-list-selected-bg); color: var(--pg-list-selected-text); }
+.pg-popmenu-item:disabled { color: var(--pg-list-dim); opacity: 0.6; cursor: default; background: none; }
+.pg-popmenu-item.is-checked .pg-popmenu-label { color: var(--pg-list-current); }
+.pg-popmenu-item.is-checked:hover .pg-popmenu-label,
+.pg-popmenu-item.is-checked:focus .pg-popmenu-label { color: inherit; }
+.pg-popmenu-check { flex: none; width: 16px; text-align: center; }
+.pg-popmenu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-right: 12px; }
+.pg-popmenu-arrow { flex: none; width: 10px; color: var(--pg-list-dim); }
+.pg-popmenu-item:hover .pg-popmenu-arrow,
+.pg-popmenu-item.is-open .pg-popmenu-arrow { color: inherit; }
+.pg-popmenu-sep { height: 1px; margin: 3px 4px; background: var(--pg-bevel-dark); }
+.pg-popmenu-note {
+  max-width: 260px;
+  padding: 3px 6px 3px 20px;
+  color: var(--pg-list-dim);
+  font-size: 11px;
+  font-style: italic;
+  white-space: normal;
+}
 
 /* =====================================================================
    Equalizer-Fenster

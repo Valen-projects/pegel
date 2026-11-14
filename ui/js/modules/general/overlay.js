@@ -6,7 +6,7 @@
  *  - macht den Hintergrund der Arbeitsfläche durchsichtig,
  *  - meldet dem Rust-Kern nach jeder Änderung die Umrisse der sichtbaren
  *    Pegel-Fenster ("Klick-Maske"), damit Klicks auf leere Stellen zum
- *    Desktop bzw. zu anderen Programmen durchgehen,
+ *    Desktop bzw. zu anderen Programmen durchgehen (offene Menüs zählen mit),
  *  - beendet Pegel auf den Befehl "cmd:quit".
  *  - schickt Pegel samt aller Fenster in die Taskleiste ("cmd:minimize-app").
  *
@@ -30,12 +30,13 @@
 
       function sendRegions() {
         platform
-          .invoke('set_hit_regions', { regions: windows.visibleRects() })
+          .invoke('set_hit_regions', { regions: [...windows.visibleRects(), ...(Pegel.menu ? Pegel.menu.rects() : [])] })
           .catch((err) => console.error(`[${config.appName}] Klick-Maske konnte nicht gesetzt werden:`, err));
       }
 
       events.on('windows:layout', sendRegions);
       events.on('app:ready', sendRegions);
+      events.on('menu:layout', sendRegions); // offenes Menü ragt über die Fenster hinaus
 
       // Alle Pegel-Fenster liegen in einem Programmfenster – das wird als Ganzes minimiert.
       events.on('cmd:minimize-app', () => {

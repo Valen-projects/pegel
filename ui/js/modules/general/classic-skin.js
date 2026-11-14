@@ -143,7 +143,7 @@
         c.push(`${M} .pg-titlebar-buttons .pg-tb-btn:nth-child(n+4) { display:none; }`);
         // Fensterinhalt
         c.push(`${M} .pg-window-body { padding:0 !important; margin:0; gap:0; }`);
-        c.push(`${M} .pg-window-body > :not(.pg-cl-main):not(.pg-skin-menu) { display:none !important; }`);
+        c.push(`${M} .pg-window-body > :not(.pg-cl-main) { display:none !important; }`);
         c.push(`.pg-cl-main { position:relative; display:block; width:${px(W)}; height:${px(BODY_H)}; overflow:hidden; ${bg('main', 0, TITLE_H)} image-rendering:pixelated; }`);
         c.push(`.pg-cl-main > *, .pg-cl-main .pg-cl-abs { position:absolute; display:block; margin:0; padding:0; border:0; min-width:0; image-rendering:pixelated; }`);
         c.push(`.pg-cl-main button { cursor:default; background-color:transparent; }`);
@@ -193,16 +193,6 @@
         // Regler
         c.push(`.pg-cl-volume { ${box(107, 43, 68, 13)} touch-action:none; }`);
         c.push(`.pg-cl-balance { ${box(177, 43, 38, 13)} ${bg(balImg(), 9, 0)} touch-action:none; }`);
-        // Kleine Buchstaben-Leiste links im Player (aus main.bmp): O = Menü, A = Bibliothek, I = Info
-        c.push(`.pg-cl-clutter-o { ${box(10, 11, 8, 8)} }`);
-        c.push(`.pg-cl-clutter-a { ${box(10, 19, 8, 7)} }`);
-        c.push(`.pg-cl-clutter-i { ${box(10, 26, 8, 7)} }`);
-        c.push(`[class^="pg-cl-clutter-"] { position:absolute; padding:0; margin:0; border:0; min-width:0; background:transparent; cursor:pointer; }`);
-        if (img('titlebar')) {
-          c.push(`.pg-cl-clutter-o:active { ${bg('titlebar', 304, 47)} }`);
-          c.push(`.pg-cl-clutter-a:active { ${bg('titlebar', 312, 55)} }`);
-          c.push(`.pg-cl-clutter-i:active { ${bg('titlebar', 320, 62)} }`);
-        }
         c.push(`.pg-cl-thumb { top:${px(1)}; width:${px(14)}; height:${px(11)}; }`);
         c.push(`.pg-cl-volume .pg-cl-thumb { ${bg('volume', 15, 422)} }`);
         c.push(`.pg-cl-volume.is-dragging .pg-cl-thumb { ${bg('volume', 0, 422)} }`);
@@ -267,9 +257,6 @@
           <span class="pg-cl-stereo"></span>
           <span class="pg-cl-volume" title="Lautstärke"><span class="pg-cl-abs pg-cl-thumb"></span></span>
           <span class="pg-cl-balance" title="Balance links/rechts (Doppelklick: Mitte)"><span class="pg-cl-abs pg-cl-thumb"></span></span>
-          <button type="button" class="pg-cl-clutter-o" data-cmd="skin-menu" aria-label="Menü" title="Menü (Skins, Fenster)"></button>
-          <button type="button" class="pg-cl-clutter-a" data-window="library" aria-label="Bibliothek" title="Bibliothek"></button>
-          <button type="button" class="pg-cl-clutter-i" data-window="info" aria-label="Info und Anleitung" title="Info &amp; Anleitung"></button>
           <button type="button" class="pg-cl-eq" data-window="equalizer" aria-pressed="false" title="Equalizer"></button>
           <button type="button" class="pg-cl-pl" data-window="playlist" aria-pressed="false" title="Playlist"></button>
           <span class="pg-cl-pos" title="Position"><span class="pg-cl-abs pg-cl-thumb"></span></span>
