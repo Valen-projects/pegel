@@ -311,10 +311,13 @@ html.pg-overlay body { background: transparent; }
    (bei schmalem Player kleiner, bei ganz schmalem ausgeblendet). */
 .pg-main > .pg-window-body { container-type: inline-size; }
 .pg-display.has-cover { grid-template-columns: auto minmax(112px, 30%) minmax(0, 1fr); }
-@container (max-width: 469px) {
+@container (max-width: 499px) {
   .pg-display .pg-cover { width: 44px; height: 44px; }
 }
-@container (max-width: 329px) {
+@container (max-width: 439px) {
+  .pg-display .pg-info { gap: 4px; }
+  .pg-display .pg-lamps { gap: 3px; }
+  .pg-display .pg-readout { gap: 2px; }
   .pg-display.has-cover { grid-template-columns: minmax(112px, 30%) minmax(0, 1fr); }
   .pg-display .pg-cover { display: none; }
 }
@@ -383,6 +386,7 @@ html.pg-overlay body { background: transparent; }
   display: flex;
   align-items: center;
   gap: 8px;
+  overflow: hidden; /* nie über den Rand der Anzeige hinaus */
   font-size: 10px;
   color: var(--pg-display-dim);
   font-variant-numeric: tabular-nums;
