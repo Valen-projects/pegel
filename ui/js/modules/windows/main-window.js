@@ -297,9 +297,20 @@
       events.on('engine:time', ({ position, duration: total }) => setTime(position, total));
       // Cover (kommt kurz nach dem Titelwechsel)
       let coverIndex = -1;
+      // Cover so groß wie die Anzeige hoch ist (höchstens knapp ein Drittel der Breite).
+      // Bei schmalem Player blendet das CSS es ganz aus.
+      function fitCover() {
+        const h = refs.display.clientHeight - 10; // ohne Innenabstand oben/unten
+        const w = refs.display.clientWidth * 0.3;
+        const size = Math.max(40, Math.floor(Math.min(h, w)));
+        refs.display.style.setProperty('--pg-cover-size', `${size}px`);
+      }
+      if (typeof ResizeObserver === 'function') new ResizeObserver(fitCover).observe(refs.display);
+
       function setCover(url, title) {
         refs.cover.hidden = !url;
         refs.display.classList.toggle('has-cover', Boolean(url));
+        if (url) fitCover();
         refs.cover.style.backgroundImage = url ? `url("${url}")` : '';
         refs.cover.setAttribute('aria-label', url ? `Cover: ${title || ''}` : '');
       }

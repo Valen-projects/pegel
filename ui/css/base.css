@@ -308,12 +308,9 @@ html.pg-overlay body { background: transparent; }
 }
 
 /* Cover links in der Anzeige – nur wenn eins da ist und der Player breit genug ist
-   (bei schmalem Player kleiner, bei ganz schmalem ausgeblendet). */
+   (Größe setzt main-window.js passend zur Höhe der Anzeige; bei schmalem Player ausgeblendet). */
 .pg-main > .pg-window-body { container-type: inline-size; }
 .pg-display.has-cover { grid-template-columns: auto minmax(112px, 30%) minmax(0, 1fr); }
-@container (max-width: 499px) {
-  .pg-display .pg-cover { width: 44px; height: 44px; }
-}
 @container (max-width: 439px) {
   .pg-display .pg-info { gap: 4px; }
   .pg-display .pg-lamps { gap: 3px; }
@@ -323,8 +320,8 @@ html.pg-overlay body { background: transparent; }
 }
 .pg-cover {
   align-self: center;
-  width: 58px;
-  height: 58px;
+  width: var(--pg-cover-size, 58px);
+  height: var(--pg-cover-size, 58px);
   background: var(--pg-display-inset) center / cover no-repeat;
   border: 1px solid var(--pg-bevel-dark);
   image-rendering: auto;
