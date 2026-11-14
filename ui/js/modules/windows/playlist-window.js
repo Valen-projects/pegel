@@ -545,7 +545,7 @@
         currentIndex = -1;
         unplayable.clear();
         if (list.length) renderTracks(list);
-        else renderMessage(`In „${name}“ wurde keine Musik gefunden (MP3, FLAC, OGG, M4A).`);
+        else renderMessage(`In „${name}“ wurde keine Musik gefunden (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA).`);
       });
       events.on('playlist:changed', ({ tracks: list, firstAdded, added }) => {
         renderTracks(list, { keepSelection: !added });

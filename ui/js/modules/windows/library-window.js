@@ -457,7 +457,7 @@
         if (!lib.tracks.length) {
           return lib.scanning || progress
             ? { text: 'Lese Musikordner …' }
-            : { text: 'In den Musikordnern wurde keine Musik gefunden (MP3, FLAC, OGG, M4A).', button: true };
+            : { text: 'In den Musikordnern wurde keine Musik gefunden (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA).', button: true };
         }
         if (words().length) return { text: 'Nichts gefunden.' };
         if (view === 'recent' && !drill) return { text: 'Noch nichts gespielt. Titel, die du hörst, erscheinen hier.' };

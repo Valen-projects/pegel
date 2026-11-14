@@ -20,7 +20,7 @@ rayon = "1"
 fastrand = "2"
 # Frequenz-Analyse (FFT) für die Spektrum-Anzeige
 rustfft = "6"
-rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-mp3", "symphonia-flac", "symphonia-vorbis", "symphonia-aac", "symphonia-isomp4", "symphonia-ogg"] }
+rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-mp3", "symphonia-flac", "symphonia-vorbis", "symphonia-aac", "symphonia-isomp4", "symphonia-ogg", "symphonia-alac", "symphonia-wav", "symphonia-aiff", "symphonia-pcm"] }
 # Klassische Skins (.wsz) sind ZIP-Archive mit Bitmaps
 zip = { version = "9.5.1", default-features = false, features = ["deflate"] }
 # Bilder: Skins (bmp, png) und Cover (jpeg, png)

@@ -5,7 +5,7 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er: ein Player mit Leuchtanzeige, Lauftext und Spektrum-Balken, dazu Playlist, Equalizer und Bibliothek als eigenständige Fenster, die sich frei anordnen und aneinander andocken lassen. Das Design ist eigenständig, modern und gut lesbar.
 
-> **Version 0.1.0** – die erste nutzbare Fassung. Musik einlesen und abspielen (MP3, FLAC, OGG, M4A), Playlist bearbeiten, speichern und laden, Zufall und Wiederholen, Equalizer, Spektrum-Anzeige, Bibliothek, Skins, Tastenkürzel und das Fenster-System funktionieren.
+> **Version 0.1.0** – die erste nutzbare Fassung. Musik einlesen und abspielen (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA), Playlist bearbeiten, speichern und laden, Zufall und Wiederholen, Equalizer, Spektrum-Anzeige, Bibliothek, Skins, Tastenkürzel und das Fenster-System funktionieren.
 
 ## Installieren (Linux)
 
@@ -35,7 +35,7 @@ Zum Weitergeben baut `./werkzeuge/pakete-bauen.sh` (einmalig vorher: `cargo inst
 
 ## Musik laden und Playlist
 
-Klicke im Player auf das **Ordner-Symbol** und wähle deinen Musikordner. Pegel durchsucht ihn samt Unterordnern nach **MP3, FLAC, OGG und M4A** und liest Titel, Interpret, Album und Länge aus. Fehlen diese Angaben, nimmt Pegel den Dateinamen (zum Beispiel „Interpret - Titel.mp3“). Versteckte Ordner werden übersprungen.
+Klicke im Player auf das **Ordner-Symbol** und wähle deinen Musikordner. Pegel durchsucht ihn samt Unterordnern nach **MP3, FLAC, OGG, M4A (AAC und ALAC), WAV, AIFF, Opus und WMA** und liest Titel, Interpret, Album und Länge aus. Fehlen diese Angaben, nimmt Pegel den Dateinamen (zum Beispiel „Interpret - Titel.mp3“). Versteckte Ordner werden übersprungen.
 
 **Pegel merkt sich die Playlist** samt allen Änderungen und lädt sie beim nächsten Start wieder. Dateien, die es inzwischen nicht mehr gibt, werden dabei aussortiert.
 
@@ -60,6 +60,7 @@ Die Musik läuft beim Bearbeiten weiter. Entfernst du den laufenden Titel, spiel
 - Am **Fortschrittsbalken** springst du an eine Stelle im Titel, der **Lautstärkeregler** wird gespeichert.
 - Nach dem Ende eines Titels geht es automatisch weiter. Dateien, die sich nicht abspielen lassen, werden übersprungen und in der Playlist durchgestrichen.
 - **Weiterspielen, wo du aufgehört hast:** Pegel merkt sich den Titel und die Stelle. Nach dem nächsten Start steht der Titel pausiert an dieser Stelle bereit – **Play** spielt dort weiter. (Es startet nichts von selbst.) Abschalten: Menü → **Einstellungen** → **Beim Start an der letzten Stelle fortsetzen**.
+- **Opus und WMA** spielt Pegel über das Programm **FFmpeg** ab, das unter Linux fast immer installiert ist (sonst Paket `ffmpeg` installieren). Fehlt es, sagt Pegel das beim Abspielen.
 - **Klangqualität:** Verlustfreie Formate wie FLAC werden verlustfrei gelesen, auch mit 24 Bit und hohen Abtastraten. Hat eine Datei eine andere Abtastrate als das Ausgabegerät (typisch: Musik mit 44,1 kHz, System mit 48 kHz), rechnet Pegel mit einem hochwertigen Verfahren um (FFT-Resampler, wie in Studio-Programmen) – sauber bis in die höchsten Töne. Passen die Raten zusammen, gehen die Daten unverändert durch.
 - **Gleiche Lautstärke (ReplayGain):** Viele Musikdateien tragen eine Angabe, wie laut sie im Vergleich zu anderen sind (geschrieben z. B. von Ripping- oder Tagging-Programmen). Pegel gleicht damit die Lautstärke an, sodass du nicht bei jedem Titel nachregeln musst. Einstellung: Menü → **Einstellungen** → **Gleiche Lautstärke**:
   - **Automatisch** (Standard): Alben bleiben in sich stimmig – ein leises Zwischenstück bleibt leise. Bei Zufallswiedergabe gilt jeder Titel für sich.

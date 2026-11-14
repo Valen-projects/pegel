@@ -18,7 +18,7 @@ use tauri_plugin_dialog::DialogExt;
 use crate::state::AppState;
 
 /// Musik-Dateiendungen für die Datei-Dialoge.
-const MUSIC_EXTENSIONS: &[&str] = &["mp3", "flac", "ogg", "oga", "m4a"];
+const MUSIC_EXTENSIONS: &[&str] = pegel_core::local::SUPPORTED_EXTENSIONS;
 const PLAYLIST_EXTENSIONS: &[&str] = &["m3u8", "m3u"];
 
 /// Antwort an die Oberfläche: die Liste plus ein kleiner Bericht.
@@ -211,7 +211,7 @@ pub async fn choose_files(app: tauri::AppHandle) -> Vec<String> {
         app.dialog()
             .file()
             .set_title("Musikdateien hinzufügen")
-            .add_filter("Musik (MP3, FLAC, OGG, M4A)", MUSIC_EXTENSIONS)
+            .add_filter("Musik (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA)", MUSIC_EXTENSIONS)
             .blocking_pick_files()
     })
     .await

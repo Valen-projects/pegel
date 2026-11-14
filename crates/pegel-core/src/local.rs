@@ -15,7 +15,8 @@ use crate::tags;
 use crate::track::Track;
 
 /// Dateiendungen, die als Musik erkannt werden (klein geschrieben).
-pub const SUPPORTED_EXTENSIONS: &[&str] = &["mp3", "flac", "ogg", "oga", "m4a"];
+/// Abspielbare Endungen: eingebaut (Symphonia) und über FFmpeg (siehe [`crate::ffmpeg`]).
+pub const SUPPORTED_EXTENSIONS: &[&str] = &["mp3", "flac", "ogg", "oga", "m4a", "wav", "aif", "aiff", "opus", "wma"];
 
 /// Ein lokaler Musikordner.
 pub struct LocalFolder {
@@ -127,6 +128,11 @@ pub(crate) fn build_track(id: u32, path: &Path) -> (Track, bool) {
 
     let (info, ok) = match tags::read_info(path) {
         Ok(info) => (info, true),
+        // Formate, die lofty nicht kennt (WMA): Angaben über FFmpeg
+        Err(_) if crate::ffmpeg::handles(path) => match crate::ffmpeg::read_info(path) {
+            Ok(info) => (info, true),
+            Err(_) => (tags::TrackInfo::default(), false),
+        },
         Err(_) => (tags::TrackInfo::default(), false),
     };
 
@@ -171,6 +177,8 @@ fn is_hidden(entry: &DirEntry) -> bool {
 fn format_name(path: &Path) -> String {
     match extension(path).as_deref() {
         Some("oga") => "OGG".into(),
+        Some("aif") => "AIFF".into(),
+        Some("opus") => "Opus".into(),
         Some(e) => e.to_uppercase(),
         None => String::new(),
     }
@@ -190,6 +198,9 @@ mod tests {
     fn supported_extensions_ignore_case() {
         assert!(is_supported(Path::new("a/b/Lied.FLAC")));
         assert!(is_supported(Path::new("Lied.m4a")));
+        assert!(is_supported(Path::new("Lied.Opus")));
+        assert!(is_supported(Path::new("Lied.wma")));
+        assert!(is_supported(Path::new("Lied.aiff")));
         assert!(!is_supported(Path::new("cover.jpg")));
         assert!(!is_supported(Path::new("ohne_endung")));
     }
@@ -198,5 +209,7 @@ mod tests {
     fn format_names() {
         assert_eq!(format_name(Path::new("x.mp3")), "MP3");
         assert_eq!(format_name(Path::new("x.oga")), "OGG");
+        assert_eq!(format_name(Path::new("x.aif")), "AIFF");
+        assert_eq!(format_name(Path::new("x.wma")), "WMA");
     }
 }

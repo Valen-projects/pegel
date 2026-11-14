@@ -77,7 +77,7 @@
           if (replace) loaded(view, name);
           else changed(view);
           if (!view.added) {
-            events.emit('playlist:notice', { message: 'Keine Musik gefunden (MP3, FLAC, OGG, M4A).' });
+            events.emit('playlist:notice', { message: 'Keine Musik gefunden (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA).' });
           }
           if (play && view.firstAdded != null) events.emit('cmd:play-index', view.firstAdded);
           return view;

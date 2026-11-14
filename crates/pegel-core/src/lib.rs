@@ -21,6 +21,7 @@
 
 pub mod cover;
 pub mod eq;
+pub mod ffmpeg;
 pub mod library;
 pub mod local;
 pub mod order;

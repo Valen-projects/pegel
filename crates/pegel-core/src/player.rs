@@ -4,7 +4,8 @@
 //! bekommt er Befehle (Play, Pause, Vor, Spulen …) und meldet Ereignisse
 //! zurück (Zustand, Position, Titelwechsel, Fehler).
 //!
-//! Decodieren: Symphonia (MP3, FLAC, OGG/Vorbis, M4A/AAC) – über Rodio.
+//! Decodieren: Symphonia (MP3, FLAC, OGG/Vorbis, M4A/AAC/ALAC, WAV, AIFF) – über Rodio;
+//!             Opus und WMA über FFmpeg (siehe ffmpeg.rs).
 //! Umrechnen: rubato (FFT), falls Datei und Ausgabegerät verschiedene Abtastraten haben.
 //! Ausgabe:    Rodio/cpal (unter Linux über ALSA bzw. PipeWire).
 //!
@@ -497,7 +498,7 @@ impl AudioThread {
         self.stop_sink();
 
         let mut track = self.tracks[index].clone();
-        let mut source = match open_decoder(&track.path) {
+        let mut source = match open_source(&track.path) {
             Ok(source) => source,
             Err(message) => {
                 self.current = Some(index);
@@ -662,7 +663,17 @@ enum TrackError {
     Decode,
 }
 
+/// Tonquelle eines Titels (eingebauter Decoder oder FFmpeg).
+type TrackSource = Box<dyn Source + Send>;
+
 /// Öffnet eine Musikdatei zum Abspielen (mit Spul-Unterstützung).
+fn open_source(path: &Path) -> Result<TrackSource, String> {
+    if crate::ffmpeg::handles(path) {
+        return Ok(Box::new(crate::ffmpeg::FfmpegSource::open(path)?));
+    }
+    Ok(Box::new(open_decoder(path)?))
+}
+
 fn open_decoder(path: &Path) -> Result<Decoder<BufReader<File>>, String> {
     let file = File::open(path).map_err(|e| format!("Datei nicht lesbar ({e})"))?;
     let len = file.metadata().map_err(|e| e.to_string())?.len();
@@ -685,6 +696,6 @@ fn loudness(volume: f32) -> f32 {
 /// Prüft, ob sich eine Datei decodieren lässt, und liefert ihre Länge.
 /// (Hilfe für Tests und Beispielprogramme – spielt nichts ab.)
 pub fn probe_decodable(path: &Path) -> Result<Option<f64>, String> {
-    let decoder = open_decoder(path)?;
+    let decoder = open_source(path)?;
     Ok(decoder.total_duration().map(|d| d.as_secs_f64()))
 }
