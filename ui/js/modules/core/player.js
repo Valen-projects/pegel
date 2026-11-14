@@ -9,6 +9,7 @@
  *   cmd:play, cmd:pause, cmd:toggle-pause, cmd:stop, cmd:next, cmd:prev,
  *   cmd:play-index (Nummer), cmd:seek (Anteil 0 … 1), cmd:seek-by (Sekunden),
  *   cmd:volume (0 … 1)
+ *   cmd:balance (-1 = links … 1 = rechts)
  *
  * Meldungen, die es verschickt:
  *   engine:state         { state: 'playing'|'paused'|'stopped', index }
@@ -32,6 +33,7 @@
   'use strict';
 
   const VOLUME_KEY = 'volume';
+  const BALANCE_KEY = 'balance';
   const SHUFFLE_KEY = 'shuffle';
   const REPEAT_KEY = 'repeat';
   const REPEAT_MODES = ['off', 'all', 'one'];
@@ -65,6 +67,8 @@
         volume = clamp01(v);
         settings.set(VOLUME_KEY, volume);
         send({ action: 'setVolume', volume });
+        send({ action: 'setBalance', balance });
+        events.emit('engine:balance', balance);
         events.emit('engine:volume', volume);
       }
 
@@ -94,6 +98,19 @@
         if (Number.isFinite(seconds)) send({ action: 'seekBy', seconds });
       });
       events.on('cmd:volume', setVolume);
+
+      // --- Balance (links/rechts, -1 … 1) ------------------------------------
+      let balance = Number(settings.get(BALANCE_KEY, 0));
+      if (!Number.isFinite(balance)) balance = 0;
+      function setBalance(b) {
+        b = Number(b);
+        if (!Number.isFinite(b)) return;
+        balance = Math.min(1, Math.max(-1, b));
+        settings.set(BALANCE_KEY, balance);
+        send({ action: 'setBalance', balance });
+        events.emit('engine:balance', balance);
+      }
+      events.on('cmd:balance', setBalance);
 
       // --- Zufall & Wiederholen ------------------------------------------
       function emitModes() {
@@ -193,6 +210,7 @@
       return {
         getState: () => state,
         getVolume: () => volume,
+        getBalance: () => balance,
         getModes: () => ({ shuffle, repeat }),
         setShuffle,
         setRepeat,

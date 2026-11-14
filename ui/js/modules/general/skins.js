@@ -136,7 +136,20 @@
 
       function renderMenu() {
         if (!menu) return;
-        menu.replaceChildren(heading('Pegel-Skins'));
+        menu.replaceChildren();
+        if (current.startsWith('klassisch:')) {
+          // Der klassische Player hat keine BIB/INFO-Knöpfe – darum hier.
+          menu.append(heading('Fenster'));
+          for (const [id, label] of [['playlist', 'Playlist'], ['equalizer', 'Equalizer'], ['library', 'Bibliothek'], ['info', 'Info & Anleitung']]) {
+            const b = item(label, () => {
+              events.emit('cmd:toggle-window', id);
+              renderMenu();
+            }, { active: windows.isVisible(id) });
+            b.setAttribute('role', 'menuitemcheckbox');
+            menu.append(b);
+          }
+        }
+        menu.append(heading('Pegel-Skins'));
         for (const s of BUILTIN) {
           menu.append(item(s.name, () => apply(s.id), { active: s.id === current }));
         }

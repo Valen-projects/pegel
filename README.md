@@ -121,9 +121,11 @@ Pegel kann auch klassische Skins im verbreiteten `.wsz`-Format anzeigen. **Pegel
 - in der Skin-Auswahl auf **Klassischen Skin einfügen …** klicken und die `.wsz`-Datei wählen, **oder**
 - die `.wsz`-Datei einfach aus dem Dateimanager auf ein Pegel-Fenster ziehen.
 
-Pegel prüft die Datei, legt eine Kopie im Skin-Ordner (Unterordner `klassisch`) ab und schaltet den Skin gleich ein. Der Player wird dann aus den Bildern des Skins gezeichnet: Knöpfe, Zeitanzeige, Lauftext, Lautstärke, Fortschrittsbalken, Mono/Stereo, Zufall/Wiederholen und das Spektrum mit den Farben des Skins. Playlist und Bibliothek übernehmen die Listenfarben des Skins.
+Pegel prüft die Datei, legt eine Kopie im Skin-Ordner (Unterordner `klassisch`) ab und schaltet den Skin gleich ein. Der Player wird dann aus den Bildern des Skins gezeichnet: Knöpfe, Zeitanzeige, Lauftext, Lautstärke, Balance, Fortschrittsbalken, Mono/Stereo, Zufall/Wiederholen und das Spektrum mit den Farben des Skins. Playlist und Bibliothek übernehmen die Listenfarben des Skins.
 
-- **Skin-Auswahl** im klassischen Player: der kleine Knopf oben links in der Titelleiste.
+- **Menü** im klassischen Player: der kleine Knopf oben links in der Titelleiste. Darin stehen die Skins und unter **Fenster** auch Playlist, Equalizer, Bibliothek und Info.
+- **Buchstaben-Leiste** links neben der Zeitanzeige: **O** öffnet das Menü, **A** die Bibliothek, **I** Info & Anleitung.
+- **Balance:** der kleine Regler neben der Lautstärke verschiebt den Ton nach links oder rechts. In der Mitte rastet er ein, ein Doppelklick stellt ihn auf Mitte.
 - **Größe:** In der Skin-Auswahl gibt es **Größe 1×, 2×, 3×**. Klassische Skins sind sehr klein (275 × 116 Bildpunkte), deshalb ist 2× voreingestellt.
 - Equalizer und Playlist zeigen vorerst noch das Pegel-Design mit den Farben des Skins. Der klassische Look für beide folgt.
 

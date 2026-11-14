@@ -98,7 +98,7 @@
       let S = [1, 2, 3].includes(settings.get('classicScale', 2)) ? settings.get('classicScale', 2) : 2;
 
       // Zustand der Wiedergabe (wird immer mitgeführt, auch wenn der Skin aus ist)
-      const st = { state: 'stopped', position: 0, duration: NaN, track: null, index: -1, volume: 0.8, shuffle: false, repeat: 'off' };
+      const st = { state: 'stopped', position: 0, duration: NaN, track: null, index: -1, volume: 0.8, balance: 0, shuffle: false, repeat: 'off' };
 
       const styleEl = document.createElement('style');
       styleEl.id = 'pg-classic-style';
@@ -115,6 +115,8 @@
         return `background-image:url("${i.url}");background-position:-${px(x)} -${px(y)};background-size:${px(i.width)} ${px(i.height)};background-repeat:no-repeat;`;
       }
       const box = (x, y, w, h) => `left:${px(x)};top:${px(y)};width:${px(w)};height:${px(h)};`;
+      // Ohne balance.bmp nimmt man (wie früher üblich) das Lautstärke-Bild.
+      const balImg = () => (img('balance') ? 'balance' : 'volume');
       const numbersImg = () => (img('nums_ex') ? 'nums_ex' : 'numbers');
 
       function buildCss() {
@@ -190,11 +192,22 @@
         c.push(`.pg-cl-vis { ${box(24, 29, VIS_W, VIS_H)} }`);
         // Regler
         c.push(`.pg-cl-volume { ${box(107, 43, 68, 13)} touch-action:none; }`);
-        c.push(`.pg-cl-balance { ${box(177, 43, 38, 13)} ${bg('balance', 9, 0)} }`);
+        c.push(`.pg-cl-balance { ${box(177, 43, 38, 13)} ${bg(balImg(), 9, 0)} touch-action:none; }`);
+        // Kleine Buchstaben-Leiste links im Player (aus main.bmp): O = Menü, A = Bibliothek, I = Info
+        c.push(`.pg-cl-clutter-o { ${box(10, 11, 8, 8)} }`);
+        c.push(`.pg-cl-clutter-a { ${box(10, 19, 8, 7)} }`);
+        c.push(`.pg-cl-clutter-i { ${box(10, 26, 8, 7)} }`);
+        c.push(`[class^="pg-cl-clutter-"] { position:absolute; padding:0; margin:0; border:0; min-width:0; background:transparent; cursor:pointer; }`);
+        if (img('titlebar')) {
+          c.push(`.pg-cl-clutter-o:active { ${bg('titlebar', 304, 47)} }`);
+          c.push(`.pg-cl-clutter-a:active { ${bg('titlebar', 312, 55)} }`);
+          c.push(`.pg-cl-clutter-i:active { ${bg('titlebar', 320, 62)} }`);
+        }
         c.push(`.pg-cl-thumb { top:${px(1)}; width:${px(14)}; height:${px(11)}; }`);
         c.push(`.pg-cl-volume .pg-cl-thumb { ${bg('volume', 15, 422)} }`);
         c.push(`.pg-cl-volume.is-dragging .pg-cl-thumb { ${bg('volume', 0, 422)} }`);
-        c.push(`.pg-cl-balance .pg-cl-thumb { left:${px(12)}; ${bg('balance', 15, 422)} }`);
+        c.push(`.pg-cl-balance .pg-cl-thumb { left:${px(12)}; ${bg(balImg(), 15, 422)} }`);
+        c.push(`.pg-cl-balance.is-dragging .pg-cl-thumb { ${bg(balImg(), 0, 422)} }`);
         c.push(`.pg-cl-pos { ${box(16, 58, 248, 10)} ${bg('posbar', 0, 0)} touch-action:none; }`);
         c.push(`.pg-cl-pos .pg-cl-thumb { top:0; width:${px(29)}; height:${px(10)}; ${bg('posbar', 248, 0)} }`);
         c.push(`.pg-cl-pos.is-dragging .pg-cl-thumb { ${bg('posbar', 278, 0)} }`);
@@ -253,7 +266,10 @@
           <span class="pg-cl-mono"></span>
           <span class="pg-cl-stereo"></span>
           <span class="pg-cl-volume" title="Lautstärke"><span class="pg-cl-abs pg-cl-thumb"></span></span>
-          <span class="pg-cl-balance" aria-hidden="true"><span class="pg-cl-abs pg-cl-thumb"></span></span>
+          <span class="pg-cl-balance" title="Balance links/rechts (Doppelklick: Mitte)"><span class="pg-cl-abs pg-cl-thumb"></span></span>
+          <button type="button" class="pg-cl-clutter-o" data-cmd="skin-menu" aria-label="Menü" title="Menü (Skins, Fenster)"></button>
+          <button type="button" class="pg-cl-clutter-a" data-window="library" aria-label="Bibliothek" title="Bibliothek"></button>
+          <button type="button" class="pg-cl-clutter-i" data-window="info" aria-label="Info und Anleitung" title="Info &amp; Anleitung"></button>
           <button type="button" class="pg-cl-eq" data-window="equalizer" aria-pressed="false" title="Equalizer"></button>
           <button type="button" class="pg-cl-pl" data-window="playlist" aria-pressed="false" title="Playlist"></button>
           <span class="pg-cl-pos" title="Position"><span class="pg-cl-abs pg-cl-thumb"></span></span>
@@ -280,6 +296,8 @@
           stereo: q('.pg-cl-stereo'),
           volume: q('.pg-cl-volume'),
           volThumb: q('.pg-cl-volume .pg-cl-thumb'),
+          balance: q('.pg-cl-balance'),
+          balThumb: q('.pg-cl-balance .pg-cl-thumb'),
           pos: q('.pg-cl-pos'),
           posThumb: q('.pg-cl-pos .pg-cl-thumb'),
           eq: q('.pg-cl-eq'),
@@ -288,6 +306,13 @@
           repeat: q('.pg-cl-repeat'),
         };
         setupDrag(el.volume, 68, 14, (f) => events.emit('cmd:volume', f), true);
+        // Balance: Mitte rastet ein, Doppelklick stellt auf Mitte.
+        const toBalance = (f) => {
+          const b = f * 2 - 1;
+          return Math.abs(b) < 0.12 ? 0 : b;
+        };
+        setupDrag(el.balance, 38, 14, (f) => events.emit('cmd:balance', toBalance(f)), true, (f) => paintBalance(toBalance(f)));
+        el.balance.addEventListener('dblclick', () => events.emit('cmd:balance', 0));
         setupDrag(el.pos, 248, 29, (f) => {
           if (Number.isFinite(st.duration) && st.duration > 0) events.emit('cmd:seek', f);
         }, false);
@@ -366,6 +391,17 @@
         el.volThumb.style.left = px(Math.round(v * (68 - 14)));
       }
 
+      /** Balance-Bild: Bild 0 = Mitte, 27 = ganz außen (wie bei der Lautstärke je 15 px). */
+      function paintBalance(b) {
+        if (!el) return;
+        const frame = Math.round(Math.abs(b) * 27);
+        el.balance.style.cssText = bg(balImg(), 9, frame * 15);
+        el.balThumb.style.left = px(Math.round(((b + 1) / 2) * (38 - 14)));
+      }
+      function renderBalance() {
+        paintBalance(Math.max(-1, Math.min(1, st.balance || 0)));
+      }
+
       function renderPos() {
         if (!el) return;
         const has = Number.isFinite(st.duration) && st.duration > 0 && st.state !== 'stopped';
@@ -392,6 +428,7 @@
         renderState();
         renderInfo();
         renderVolume();
+        renderBalance();
         renderPos();
         renderModes();
         renderWindows();
@@ -399,13 +436,14 @@
       }
 
       /** Ziehen auf Lautstärke- oder Positionsbalken. */
-      function setupDrag(target, width, thumb, onValue, live) {
+      function setupDrag(target, width, thumb, onValue, live, paint) {
         let dragging = false;
         const frac = (e) => {
           const r = target.getBoundingClientRect();
           return Math.max(0, Math.min(1, (e.clientX - r.left - (thumb * S) / 2) / (r.width - thumb * S)));
         };
         const show = (f) => {
+          if (paint) return paint(f);
           const t = target.querySelector('.pg-cl-thumb');
           t.style.left = px(Math.round(f * (width - thumb)));
           if (target === el.volume) {
@@ -574,6 +612,10 @@
       events.on('engine:volume', (v) => {
         st.volume = v;
         if (!(el && el.volume.classList.contains('is-dragging'))) renderVolume();
+      });
+      events.on('engine:balance', (b) => {
+        st.balance = b;
+        if (!(el && el.balance.classList.contains('is-dragging'))) renderBalance();
       });
       events.on('engine:modes', ({ shuffle, repeat }) => {
         st.shuffle = shuffle;

@@ -79,6 +79,7 @@ enum Command {
     SetShuffle(bool),
     SetRepeat(RepeatMode),
     SetEqualizer(EqSettings),
+    SetBalance(f32),
     Shutdown,
 }
 
@@ -165,6 +166,10 @@ impl Player {
     /// Equalizer einstellen – wirkt sofort, auch auf den laufenden Titel.
     pub fn set_equalizer(&self, settings: EqSettings) {
         self.send(Command::SetEqualizer(settings));
+    }
+    /// Balance links/rechts (-1 … 1).
+    pub fn set_balance(&self, balance: f32) {
+        self.send(Command::SetBalance(balance));
     }
 }
 
@@ -339,6 +344,7 @@ impl AudioThread {
                 self.emit_modes();
             }
             Command::SetEqualizer(settings) => self.eq.set(settings),
+            Command::SetBalance(balance) => self.eq.set_balance(balance),
             Command::Shutdown => {}
         }
     }

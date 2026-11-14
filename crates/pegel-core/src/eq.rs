@@ -7,7 +7,7 @@
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -62,12 +62,18 @@ pub struct EqShared {
     settings: Mutex<EqSettings>,
     /// Wird bei jeder Änderung erhöht – so merkt der Filter, dass er neu rechnen muss.
     version: AtomicU64,
+    /// Balance links/rechts (-1 … 1) als f32-Bits – wirkt auch bei ausgeschaltetem EQ.
+    balance: AtomicU32,
 }
 
 pub type SharedEq = Arc<EqShared>;
 
 pub fn shared_eq() -> SharedEq {
-    Arc::new(EqShared { settings: Mutex::new(EqSettings::default()), version: AtomicU64::new(1) })
+    Arc::new(EqShared {
+        settings: Mutex::new(EqSettings::default()),
+        version: AtomicU64::new(1),
+        balance: AtomicU32::new(0f32.to_bits()),
+    })
 }
 
 impl EqShared {
@@ -76,6 +82,16 @@ impl EqShared {
             *s = settings.clamped();
         }
         self.version.fetch_add(1, Ordering::Release);
+    }
+
+    /// Balance: -1 = nur links, 0 = Mitte, 1 = nur rechts.
+    pub fn set_balance(&self, balance: f32) {
+        let b = if balance.is_finite() { balance.clamp(-1.0, 1.0) } else { 0.0 };
+        self.balance.store(b.to_bits(), Ordering::Relaxed);
+    }
+
+    pub fn balance(&self) -> f32 {
+        f32::from_bits(self.balance.load(Ordering::Relaxed))
     }
 
     pub fn get(&self) -> EqSettings {
@@ -185,6 +201,12 @@ impl Processor {
     }
 }
 
+/// Balance → Verstärkung [links, rechts]. Die Seite, zu der man schiebt, bleibt
+/// gleich laut, die andere wird leiser.
+fn pan_gains(balance: f32) -> [f32; 2] {
+    [(1.0 - balance).min(1.0), (1.0 + balance).min(1.0)]
+}
+
 /// Klangquelle mit Equalizer.
 pub struct Equalizer<S> {
     inner: S,
@@ -193,6 +215,8 @@ pub struct Equalizer<S> {
     sample_rate: u32,
     channel: usize,
     processor: Processor,
+    /// Verstärkung links/rechts aus der Balance (nur bei Stereo).
+    pan: [f32; 2],
 }
 
 impl<S: Source> Equalizer<S> {
@@ -201,11 +225,13 @@ impl<S: Source> Equalizer<S> {
         let mut processor = Processor::new();
         processor.configure(&shared.get(), sample_rate);
         let version = shared.version.load(Ordering::Acquire);
-        Self { inner, shared, version, sample_rate, channel: 0, processor }
+        let pan = pan_gains(shared.balance());
+        Self { inner, shared, version, sample_rate, channel: 0, processor, pan }
     }
 
     /// Zu Beginn jedes Frames: neue Einstellungen oder neue Abtastrate übernehmen.
     fn refresh(&mut self) {
+        self.pan = pan_gains(self.shared.balance());
         let version = self.shared.version.load(Ordering::Acquire);
         let rate = self.inner.sample_rate().get();
         if version != self.version || rate != self.sample_rate {
@@ -228,8 +254,11 @@ impl<S: Source> Iterator for Equalizer<S> {
             self.refresh();
         }
         let x = self.inner.next()?;
-        let y = self.processor.process(self.channel, x);
+        let mut y = self.processor.process(self.channel, x);
         let channels = self.inner.channels().get() as usize;
+        if channels == 2 {
+            y *= self.pan[self.channel];
+        }
         self.channel = (self.channel + 1) % channels.max(1);
         Some(y)
     }
@@ -325,6 +354,21 @@ mod tests {
         );
         let out: Vec<f32> = Equalizer::new(src, shared_eq()).collect();
         assert_eq!(out, data);
+    }
+
+    #[test]
+    fn balance_quiets_one_side() {
+        let data: Vec<f32> = vec![0.5; 8];
+        let src = || {
+            rodio::buffer::SamplesBuffer::new(ChannelCount::new(2).unwrap(), SampleRate::new(RATE).unwrap(), data.clone())
+        };
+        let shared = shared_eq();
+        shared.set_balance(-1.0);
+        let out: Vec<f32> = Equalizer::new(src(), shared.clone()).collect();
+        assert_eq!(out, vec![0.5, 0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0]);
+        shared.set_balance(0.5);
+        let out: Vec<f32> = Equalizer::new(src(), shared).collect();
+        assert_eq!(&out[..2], &[0.25, 0.5]);
     }
 
     #[test]
