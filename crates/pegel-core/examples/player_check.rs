@@ -20,7 +20,7 @@ fn main() {
             PlayerEvent::Position { position, duration } => {
                 println!("{t:5.2}s  Position {position:.2} / {duration:?}")
             }
-            PlayerEvent::TrackChanged { index, track } => {
+            PlayerEvent::TrackChanged { index, track, .. } => {
                 println!("{t:5.2}s  >>> Titel {index}: {} ({:?} s)", track.title, track.duration)
             }
             other => println!("{t:5.2}s  {other:?}"),

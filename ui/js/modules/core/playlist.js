@@ -154,6 +154,8 @@
           if (view.restored) {
             loaded(view, 'Letzte Playlist');
             settings.remove('lastFolder');
+            // Zuletzt gespielten Titel an der alten Stelle pausiert bereitlegen.
+            if (settings.get('resumeOnStart', true) !== false) await platform.invoke('resume_last');
             return;
           }
           const lastFolder = settings.get('lastFolder', null);
@@ -170,6 +172,9 @@
       return {
         getTracks: () => tracks,
         add,
+        /** Beim Start an der letzten Stelle fortsetzen? */
+        resumeOnStart: () => settings.get('resumeOnStart', true) !== false,
+        setResumeOnStart: (on) => settings.set('resumeOnStart', Boolean(on)),
       };
     },
   });

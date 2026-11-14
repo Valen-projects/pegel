@@ -48,8 +48,8 @@ pub enum PlaybackState {
 pub enum PlayerEvent {
     /// Zustand hat sich geändert.
     State { state: PlaybackState, index: Option<u32> },
-    /// Ein neuer Titel läuft.
-    TrackChanged { index: u32, track: Box<Track> },
+    /// Ein neuer Titel läuft – oder ist beim Fortsetzen pausiert geladen (`resumed`).
+    TrackChanged { index: u32, track: Box<Track>, resumed: bool },
     /// Aktuelle Position (Sekunden) und Länge des Titels.
     Position { position: f64, duration: Option<f64> },
     /// Ein Titel ließ sich nicht abspielen (wird übersprungen).
@@ -80,6 +80,7 @@ enum Command {
     SetRepeat(RepeatMode),
     SetEqualizer(EqSettings),
     SetBalance(f32),
+    Cue(u32, f64),
     Shutdown,
 }
 
@@ -171,6 +172,11 @@ impl Player {
     pub fn set_balance(&self, balance: f32) {
         self.send(Command::SetBalance(balance));
     }
+    /// Titel `index` pausiert an Stelle `position` (Sekunden) bereitlegen –
+    /// zum Fortsetzen nach dem Start. Play spielt dann von dort weiter.
+    pub fn cue(&self, index: u32, position: f64) {
+        self.send(Command::Cue(index, position));
+    }
 }
 
 impl Drop for Player {
@@ -203,6 +209,8 @@ struct AudioThread {
     resume_at: Option<usize>,
     /// Länge des laufenden Titels (gilt auch, wenn er aus der Liste entfernt wurde).
     playing_duration: Option<f64>,
+    /// Startstelle beim Fortsetzen: Der Decoder beginnt dort, die Ausgabe zählt ab 0.
+    pos_offset: f64,
     state: PlaybackState,
     volume: f32,
     last_position: Instant,
@@ -226,6 +234,7 @@ impl AudioThread {
             current: None,
             resume_at: None,
             playing_duration: None,
+            pos_offset: 0.0,
             state: PlaybackState::Stopped,
             volume: 0.8,
             last_position: Instant::now(),
@@ -345,6 +354,12 @@ impl AudioThread {
             }
             Command::SetEqualizer(settings) => self.eq.set(settings),
             Command::SetBalance(balance) => self.eq.set_balance(balance),
+            Command::Cue(index, position) => {
+                let index = index as usize;
+                if index < self.tracks.len() && self.state == PlaybackState::Stopped {
+                    let _ = self.start_track_at(index, Some(position), true);
+                }
+            }
             Command::Shutdown => {}
         }
     }
@@ -441,7 +456,7 @@ impl AudioThread {
         }
         let mut index = start;
         for _ in 0..count {
-            match self.start_track(index) {
+            match self.start_track_at(index, None, false) {
                 Ok(()) => return,
                 Err(TrackError::Output) => return,
                 Err(TrackError::Decode) => {}
@@ -460,12 +475,13 @@ impl AudioThread {
         self.stop();
     }
 
-    fn start_track(&mut self, index: usize) -> Result<(), TrackError> {
+    /// Titel starten. `start`: ab dieser Stelle (Sekunden), `paused`: nur bereitlegen.
+    fn start_track_at(&mut self, index: usize, start: Option<f64>, paused: bool) -> Result<(), TrackError> {
         self.ensure_output().map_err(|_| TrackError::Output)?;
         self.stop_sink();
 
         let mut track = self.tracks[index].clone();
-        let source = match open_decoder(&track.path) {
+        let mut source = match open_decoder(&track.path) {
             Ok(source) => source,
             Err(message) => {
                 self.current = Some(index);
@@ -485,6 +501,14 @@ impl AudioThread {
         if track.sample_rate.is_none() {
             track.sample_rate = Some(source.sample_rate().get());
         }
+        // Fortsetzen: Decoder an die Stelle setzen (klappt das nicht, eben von vorn).
+        self.pos_offset = 0.0;
+        if let Some(at) = start.filter(|s| s.is_finite() && *s > 0.0) {
+            let at = track.duration.map_or(at, |d| at.min((d - 1.0).max(0.0)));
+            if source.try_seek(Duration::from_secs_f64(at)).is_ok() {
+                self.pos_offset = at;
+            }
+        }
 
         let device = self.device.as_ref().expect("Ausgabegerät ist geöffnet");
         let sink = rodio::Player::connect_new(device.mixer());
@@ -495,13 +519,17 @@ impl AudioThread {
         // Decoder → Equalizer → Mithören fürs Spektrum → Ausgabe
         let equalized = Equalizer::new(source, self.eq.clone());
         sink.append(Tap::new(equalized, self.tap.clone()));
-        sink.play();
+        if paused {
+            sink.pause();
+        } else {
+            sink.play();
+        }
 
         self.sink = Some(sink);
         self.playing_duration = track.duration;
         self.current = Some(index);
-        self.emit(PlayerEvent::TrackChanged { index: index as u32, track: Box::new(track) });
-        self.set_state(PlaybackState::Playing);
+        self.emit(PlayerEvent::TrackChanged { index: index as u32, track: Box::new(track), resumed: paused });
+        self.set_state(if paused { PlaybackState::Paused } else { PlaybackState::Playing });
         self.emit_position();
         Ok(())
     }
@@ -557,6 +585,7 @@ impl AudioThread {
 
     fn seek_to(&mut self, seconds: f64) {
         if let Some(sink) = &self.sink {
+            self.pos_offset = 0.0; // Spulen setzt die Ausgabe auf die echte Stelle
             if let Err(e) = sink.try_seek(Duration::from_secs_f64(seconds.max(0.0))) {
                 self.emit(PlayerEvent::Error { message: format!("Spulen nicht möglich ({e}).") });
             }
@@ -565,7 +594,7 @@ impl AudioThread {
     }
 
     fn position(&self) -> f64 {
-        self.sink.as_ref().map_or(0.0, |s| s.get_pos().as_secs_f64())
+        self.sink.as_ref().map_or(0.0, |s| self.pos_offset + s.get_pos().as_secs_f64())
     }
 
     fn current_duration(&self) -> Option<f64> {

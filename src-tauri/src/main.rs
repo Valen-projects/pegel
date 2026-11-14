@@ -14,6 +14,7 @@ mod library_cmds;
 mod media_keys;
 mod overlay;
 mod playlist_cmds;
+mod resume;
 mod skin_cmds;
 mod state;
 
@@ -32,20 +33,25 @@ fn main() {
             // Pausieren, wenn ein anderes Programm abspielt (z. B. ein Video)
             let auto = auto_pause::AutoPause::new();
             let auto_events = auto.clone();
-            let player = pegel_core::Player::spawn(move |event| {
-                let _ = handle.emit("player", &event);
-                media.update(&event);
-                auto_events.on_player_event(&event);
-                // Neuer Titel → Verlauf "Zuletzt gespielt"
-                if let pegel_core::PlayerEvent::TrackChanged { track, .. } = &event {
-                    library_cmds::record_played(&handle, &track.path);
-                }
-            });
             let data_dir = app
                 .path()
                 .app_data_dir()
                 .unwrap_or_else(|_| std::env::temp_dir().join("pegel"));
+            // Titel und Stelle merken (Weiterspielen nach dem Start)
+            let resume = resume::Resume::new(&data_dir);
+            let resume_events = resume.clone();
+            let player = pegel_core::Player::spawn(move |event| {
+                let _ = handle.emit("player", &event);
+                media.update(&event);
+                auto_events.on_player_event(&event);
+                resume_events.on_player_event(&event);
+                // Neuer Titel → Verlauf "Zuletzt gespielt"
+                if let pegel_core::PlayerEvent::TrackChanged { track, resumed: false, .. } = &event {
+                    library_cmds::record_played(&handle, &track.path);
+                }
+            });
             app.manage(state::AppState::new(player, data_dir));
+            app.manage(resume);
             app.manage(auto.clone());
             auto_pause::start(app.handle(), auto);
             // Bibliothek beim Start auffrischen (nur geänderte Dateien werden gelesen).
@@ -85,6 +91,7 @@ fn main() {
             playlist_cmds::choose_playlist_save,
             commands::player,
             auto_pause::auto_pause_set,
+            resume::resume_last,
             commands::readme_text,
             commands::open_link,
             commands::set_hit_regions,

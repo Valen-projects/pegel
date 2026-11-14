@@ -26,7 +26,7 @@ fn main() {
         while let Ok(ev) = rx.try_recv() {
             match ev {
                 PlayerEvent::State { state, index } => last = format!("{state:?} Index {index:?}"),
-                PlayerEvent::TrackChanged { index, track } => println!("  -> spielt jetzt {index}: {}", track.title),
+                PlayerEvent::TrackChanged { index, track, .. } => println!("  -> spielt jetzt {index}: {}", track.title),
                 _ => {}
             }
         }

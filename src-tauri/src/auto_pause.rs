@@ -18,19 +18,23 @@ use std::sync::{Arc, Mutex};
 use pegel_core::{PlaybackState, PlayerEvent};
 use tauri::{AppHandle, State};
 
-/// Wartezeit, bevor Pegel weiterspielt (kurze Pausen beim Spulen im Video überbrücken).
+/// So lange muss ein anderes Programm still sein, bis es als "aus" gilt.
+/// Browser melden zwischendurch kurz "pausiert" (Tab-Wechsel, nächstes Video,
+/// Spulen) – solche kurzen Aussetzer sollen nichts auslösen.
 #[cfg(target_os = "linux")]
-const RESUME_DELAY: std::time::Duration = std::time::Duration::from_millis(1500);
+const QUIET_DELAY: std::time::Duration = std::time::Duration::from_millis(2000);
 
 #[derive(Default)]
 struct Inner {
     pegel: Option<PlaybackState>,
     /// Pegel hat sich selbst pausiert und darf später selbst weiterspielen.
     auto_paused: bool,
-    /// Spielt gerade ein anderes Programm?
+    /// Spielt ein anderes Programm (mit Beruhigung, siehe QUIET_DELAY)?
     others_playing: bool,
-    /// Zählt Wiederaufnahme-Versuche (ein späterer ersetzt einen früheren).
-    resume_ticket: u64,
+    /// Spielt laut letzter Meldung ein anderes Programm (ohne Beruhigung)?
+    raw_others: bool,
+    /// Zählt die Prüfungen auf "still" (eine spätere ersetzt eine frühere).
+    quiet_ticket: u64,
 }
 
 pub struct AutoPause {
@@ -100,7 +104,7 @@ mod linux {
     use zbus::zvariant::OwnedValue;
     use zbus::MatchRule;
 
-    use super::{PlaybackState, SharedAutoPause, RESUME_DELAY};
+    use super::{PlaybackState, SharedAutoPause, QUIET_DELAY};
     use crate::state::AppState;
 
     const PREFIX: &str = "org.mpris.MediaPlayer2.";
@@ -215,41 +219,42 @@ mod linux {
             let Ok(p) = players.lock() else { return };
             p.status.iter().any(|(name, s)| Some(name) != p.own.as_ref() && s == "Playing")
         };
-        let enabled = auto.enabled.load(Ordering::Relaxed);
         let Ok(mut i) = auto.inner.lock() else { return };
-        let was = i.others_playing;
-        i.others_playing = others;
-        if !enabled || was == others {
-            return;
-        }
+        i.raw_others = others;
+        i.quiet_ticket += 1; // jede neue Meldung macht eine laufende Prüfung ungültig
         if others {
+            if i.others_playing {
+                return; // spielte schon (oder nur kurz ausgesetzt)
+            }
             // Ein anderes Programm hat angefangen → Pegel pausiert (wenn es spielt).
-            if i.pegel == Some(PlaybackState::Playing) {
+            i.others_playing = true;
+            if auto.enabled.load(Ordering::Relaxed) && i.pegel == Some(PlaybackState::Playing) {
                 i.auto_paused = true;
-                i.resume_ticket += 1;
                 drop(i);
                 app.state::<AppState>().player.pause();
             }
-        } else if i.auto_paused {
-            // Alle anderen sind still → gleich weiterspielen, wenn es so bleibt.
-            i.resume_ticket += 1;
-            let ticket = i.resume_ticket;
-            drop(i);
-            let (app, auto) = (app.clone(), auto.clone());
-            std::thread::spawn(move || {
-                std::thread::sleep(RESUME_DELAY);
-                let Ok(mut i) = auto.inner.lock() else { return };
-                let still = i.resume_ticket == ticket
-                    && i.auto_paused
-                    && !i.others_playing
-                    && i.pegel == Some(PlaybackState::Paused)
-                    && auto.enabled.load(Ordering::Relaxed);
-                if still {
-                    i.auto_paused = false;
-                    drop(i);
-                    app.state::<AppState>().player.play();
-                }
-            });
+            return;
         }
+        if !i.others_playing {
+            return;
+        }
+        // Alle anderen still → erst nach QUIET_DELAY gilt das, dann ggf. weiterspielen.
+        let ticket = i.quiet_ticket;
+        drop(i);
+        let (app, auto) = (app.clone(), auto.clone());
+        std::thread::spawn(move || {
+            std::thread::sleep(QUIET_DELAY);
+            let Ok(mut i) = auto.inner.lock() else { return };
+            if i.quiet_ticket != ticket || i.raw_others {
+                return; // inzwischen spielt wieder etwas
+            }
+            i.others_playing = false;
+            let resume = i.auto_paused && i.pegel == Some(PlaybackState::Paused) && auto.enabled.load(Ordering::Relaxed);
+            if resume {
+                i.auto_paused = false;
+                drop(i);
+                app.state::<AppState>().player.play();
+            }
+        });
     }
 }

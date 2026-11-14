@@ -168,10 +168,16 @@
           });
         }
         const media = Pegel.modules.get('general.media-keys');
+        const pl = Pegel.modules.get('core.playlist');
         if (media && media.available()) {
           items.push({ separator: true }, {
             label: 'Einstellungen',
             submenu: [
+              pl && {
+                label: 'Beim Start an der letzten Stelle fortsetzen',
+                checked: pl.resumeOnStart(),
+                onSelect: () => pl.setResumeOnStart(!pl.resumeOnStart()),
+              },
               {
                 label: 'Pausieren, wenn ein anderes Programm abspielt',
                 checked: media.autoPause(),

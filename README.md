@@ -50,6 +50,7 @@ Die Musik läuft beim Bearbeiten weiter. Entfernst du den laufenden Titel, spiel
 - **Vor** springt zum nächsten Titel. **Zurück** springt an den Anfang des Titels, in den ersten 3 Sekunden zum vorherigen.
 - Am **Fortschrittsbalken** springst du an eine Stelle im Titel, der **Lautstärkeregler** wird gespeichert.
 - Nach dem Ende eines Titels geht es automatisch weiter. Dateien, die sich nicht abspielen lassen, werden übersprungen und in der Playlist durchgestrichen.
+- **Weiterspielen, wo du aufgehört hast:** Pegel merkt sich den Titel und die Stelle. Nach dem nächsten Start steht der Titel pausiert an dieser Stelle bereit – **Play** spielt dort weiter. (Es startet nichts von selbst.) Abschalten: Menü → **Einstellungen** → **Beim Start an der letzten Stelle fortsetzen**.
 
 ### Zufall und Wiederholen
 
@@ -77,7 +78,7 @@ In der Playlist wählen ↑ ↓ einen Titel aus. Beim Tippen in ein Eingabefeld 
 
 Die Medientasten der Tastatur (**Play/Pause**, **Vor**, **Zurück**, **Stop**) steuern Pegel – auch wenn ein anderes Programm vorne ist. Pegel meldet sich dafür beim System als Medienspieler an (unter Linux über die Standard-Schnittstelle MPRIS); der laufende Titel erscheint dann auch im Medien-Bedienfeld der Arbeitsfläche. Die **Lautstärke-Tasten** bleiben bewusst beim Computer: So regelst du die Gesamtlautstärke dort und Pegel getrennt im Player.
 
-**Pausieren, wenn ein anderes Programm abspielt:** Startet z. B. ein Video im Browser, pausiert Pegel von selbst. Hältst du das Video an, ist es zu Ende oder schließt du den Tab, spielt Pegel nach kurzer Zeit weiter – aber nur, wenn Pegel sich selbst pausiert hatte. So läuft immer nur eins, und die Medientasten steuern immer das, was gerade läuft. Abschalten: Menü (Paletten-Knopf) → **Einstellungen** → **Pausieren, wenn ein anderes Programm abspielt**.
+**Pausieren, wenn ein anderes Programm abspielt:** Startet z. B. ein Video im Browser, pausiert Pegel von selbst. Hältst du das Video an, ist es zu Ende oder schließt du den Tab, spielt Pegel nach etwa 2 Sekunden weiter – aber nur, wenn Pegel sich selbst pausiert hatte. Kurze Aussetzer (Browser melden z. B. beim Tab-Wechsel kurz „pausiert“) lösen nichts aus. So läuft immer nur eins, und die Medientasten steuern immer das, was gerade läuft. Abschalten: Menü (Paletten-Knopf) → **Einstellungen** → **Pausieren, wenn ein anderes Programm abspielt**.
 
 ## Bibliothek
 
