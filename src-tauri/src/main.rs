@@ -10,6 +10,7 @@
 
 mod commands;
 mod library_cmds;
+mod media_keys;
 mod overlay;
 mod playlist_cmds;
 mod skin_cmds;
@@ -25,8 +26,11 @@ fn main() {
             // Audio-Thread starten. Seine Meldungen gehen als Ereignis "player"
             // an die Oberfläche.
             let handle = app.handle().clone();
+            // Medientasten und Anzeige im System (MPRIS unter Linux)
+            let media = media_keys::MediaKeys::start(app.handle());
             let player = pegel_core::Player::spawn(move |event| {
                 let _ = handle.emit("player", &event);
+                media.update(&event);
                 // Neuer Titel → Verlauf "Zuletzt gespielt"
                 if let pegel_core::PlayerEvent::TrackChanged { track, .. } = &event {
                     library_cmds::record_played(&handle, &track.path);

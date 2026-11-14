@@ -6,7 +6,8 @@
  *    Die Werte gehen über das Equalizer-Fenster (window.equalizer), so bleibt
  *    alles an einer Stelle gespeichert.
  *  - Playlist, Bibliothek, Info: Rahmen aus pledit.bmp (Ecken, Kanten,
- *    Titelleiste). Die Playlist bekommt die untere Leiste mit ihren Knöpfen.
+ *    Titelleiste). Die Playlist bekommt die untere Leiste mit ihren Knöpfen
+ *    (+, −, SEL, MISC und LIST öffnen die Aufklapp-Menüs der Playlist).
  *    Der Inhalt bleibt der von Pegel – nur in den Farben aus pledit.txt.
  *
  * Für Rahmen mit wiederholten Kacheln werden die Teile einmal aus den
@@ -217,15 +218,16 @@
           const PL = '.pg-classic #pg-win-playlist.pg-cl-framed';
           c.push(`${PL} > .pg-window-body { position:static !important; }`);
           c.push(`${PL} .pg-playlist-footer { display:none !important; }`);
-          c.push(`${PL} .pg-pl-menu { left:${px(12)}; right:${px(20)}; bottom:${px(38)}; max-height:calc(100% - ${px(60)}); }`);
           c.push(`${PL}.is-minimized .pg-cl-plbar { display:none; }`);
           c.push(`.pg-cl-plbar { position:absolute; left:0; right:0; bottom:0; height:${px(38)}; pointer-events:none; }`);
           c.push(`.pg-cl-plbar > * { position:absolute; display:block; margin:0; padding:0; border:0; min-width:0; background:transparent; pointer-events:auto; overflow:hidden; }`);
-          c.push(`.pg-cl-plbar > button:active, .pg-cl-plbar > button[aria-expanded="true"] { background:rgba(0,0,0,0.35); }`);
+          c.push(`.pg-cl-plbar > button:active, .pg-cl-plbar > button.is-menu-open { background:rgba(0,0,0,0.35); }`);
           const L = (x, yy, w, h) => `left:${px(x)};top:${px(yy)};width:${px(w)};height:${px(h)};`;
           const R = (x, yy, w, h) => `left:calc(100% - ${px(150 - x)});top:${px(yy)};width:${px(w)};height:${px(h)};`;
           c.push(`.pg-cl-pl-add { ${L(14, 8, 22, 18)} }`);
           c.push(`.pg-cl-pl-rem { ${L(43, 8, 22, 18)} }`);
+          c.push(`.pg-cl-pl-sel { ${L(72, 8, 22, 18)} }`);
+          c.push(`.pg-cl-pl-misc { ${L(101, 8, 22, 18)} }`);
           c.push(`.pg-cl-pl-list { ${R(104, 8, 22, 18)} }`);
           c.push(`.pg-cl-pl-info { ${R(7, 10, 90, 6)} pointer-events:none; }`);
           c.push(`.pg-cl-pl-time { ${R(66, 23, 25, 6)} pointer-events:none; }`);
@@ -367,6 +369,8 @@
         bar.innerHTML = `
           <button type="button" class="pg-cl-pl-add" data-menu="add" aria-haspopup="menu" aria-expanded="false" title="Musik hinzufügen"></button>
           <button type="button" class="pg-cl-pl-rem" data-menu="remove" aria-haspopup="menu" aria-expanded="false" title="Titel entfernen"></button>
+          <button type="button" class="pg-cl-pl-sel" data-menu="select" aria-haspopup="menu" aria-expanded="false" title="Auswahl"></button>
+          <button type="button" class="pg-cl-pl-misc" data-menu="sort" aria-haspopup="menu" aria-expanded="false" title="Sortieren"></button>
           <button type="button" class="pg-cl-pl-list" data-menu="list" aria-haspopup="menu" aria-expanded="false" title="Speichern, öffnen, sortieren"></button>
           <span class="pg-cl-pl-info"></span>
           <span class="pg-cl-pl-time"></span>

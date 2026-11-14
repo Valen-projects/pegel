@@ -11,6 +11,7 @@
  *   { label, submenu: [ … ] }           öffnet ein Untermenü (▸)
  *   { label, disabled: true }           ausgegraut
  *   { note: 'Text' }                    Hinweis, nicht anklickbar
+ *   { heading: 'Text' }                 kleine Überschrift
  *   { input: { placeholder, value, button, onSubmit(text) } }
  *                                       Eingabefeld mit Knopf (z. B. Namen speichern);
  *                                       onSubmit gibt einen Fehlertext zurück oder nichts
@@ -80,6 +81,13 @@
       }
       if (it.input) {
         el.append(inputRow(it.input));
+        return;
+      }
+      if (it.heading) {
+        const h = document.createElement('div');
+        h.className = 'pg-popmenu-heading';
+        h.textContent = it.heading;
+        el.append(h);
         return;
       }
       if (it.note) {

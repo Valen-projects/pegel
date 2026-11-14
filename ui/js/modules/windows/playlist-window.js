@@ -46,7 +46,6 @@
           <input type="search" data-ref="search" placeholder="Suchen … (Strg+F)" aria-label="Playlist durchsuchen" spellcheck="false">
         </div>
         <ol class="pg-tracklist" data-ref="list" role="listbox" aria-multiselectable="true" tabindex="0" aria-label="Titelliste"></ol>
-        <div class="pg-menu pg-pl-menu" data-ref="menu" role="menu" hidden></div>
         <div class="pg-playlist-footer">
           <button class="pg-btn pg-btn-text" type="button" data-menu="add" aria-haspopup="menu" aria-expanded="false" title="Musik hinzufügen">+ Hinzufügen</button>
           <button class="pg-btn pg-btn-text" type="button" data-menu="remove" aria-haspopup="menu" aria-expanded="false" title="Titel entfernen">− Entfernen</button>
@@ -394,110 +393,88 @@
         }
       });
 
-      // --- Menüs ---------------------------------------------------------------
-      let openMenuName = null;
-
+      // --- Menüs (Aufklapp-Menüs, kernel/menu.js) ------------------------------------
       function menuItems(name) {
         const hasSel = selected.size > 0;
         const hasTracks = tracks.length > 0;
         const failedIds = tracks.filter((t) => unplayable.has(t.id)).map((t) => t.id);
+        const run = (fn) => () => fn();
+        const sortItems = [
+          { label: 'Nach Interpret', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'artist') },
+          { label: 'Nach Titel', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'title') },
+          { label: 'Nach Album', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'album') },
+          { label: 'Nach Ordner und Dateiname', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'path') },
+          { separator: true },
+          { label: 'Reihenfolge umkehren', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-reverse') },
+        ];
+        const selectItems = [
+          { label: 'Alles auswählen  ·  Strg+A', disabled: !hasTracks, onSelect: run(selectAll) },
+          { label: 'Suchen  ·  Strg+F', onSelect: () => refs.search.focus() },
+        ];
         switch (name) {
           case 'add':
             return [
-              ['Dateien hinzufügen …', () => events.emit('cmd:add-files')],
-              ['Ordner hinzufügen …', () => events.emit('cmd:add-folder')],
-              ['heading', 'Liste ersetzen'],
-              ['Ordner öffnen …', () => events.emit('cmd:open-folder')],
-              ['Playlist-Datei öffnen …', () => events.emit('cmd:playlist-open-file')],
-              ['note', 'Tipp: Dateien und Ordner lassen sich auch aus dem Dateimanager hierher ziehen.'],
+              { label: 'Dateien hinzufügen …', onSelect: () => events.emit('cmd:add-files') },
+              { label: 'Ordner hinzufügen …', onSelect: () => events.emit('cmd:add-folder') },
+              { separator: true },
+              {
+                label: 'Liste ersetzen',
+                submenu: [
+                  { label: 'Ordner öffnen …', onSelect: () => events.emit('cmd:open-folder') },
+                  { label: 'Playlist-Datei öffnen …', onSelect: () => events.emit('cmd:playlist-open-file') },
+                ],
+              },
+              { note: 'Tipp: Dateien und Ordner lassen sich auch aus dem Dateimanager hierher ziehen.' },
             ];
           case 'remove':
             return [
-              [`Auswahl entfernen${hasSel ? ` (${selected.size})` : ''}  ·  Entf`, removeSelected, !hasSel],
-              [
-                'Alle außer Auswahl entfernen',
-                () => {
+              { label: `Auswahl entfernen${hasSel ? ` (${selected.size})` : ''}  ·  Entf`, disabled: !hasSel, onSelect: run(removeSelected) },
+              {
+                label: 'Alle außer Auswahl entfernen',
+                disabled: !hasSel,
+                onSelect: () => {
                   const keep = new Set(selectedIds());
                   events.emit('cmd:playlist-remove', tracks.filter((t) => !keep.has(t.id)).map((t) => t.id));
                 },
-                !hasSel,
-              ],
-              [
-                `Nicht abspielbare entfernen${failedIds.length ? ` (${failedIds.length})` : ''}`,
-                () => events.emit('cmd:playlist-remove', failedIds),
-                !failedIds.length,
-              ],
-              ['Liste leeren', () => events.emit('cmd:playlist-clear'), !hasTracks],
+              },
+              {
+                label: `Nicht abspielbare entfernen${failedIds.length ? ` (${failedIds.length})` : ''}`,
+                disabled: !failedIds.length,
+                onSelect: () => events.emit('cmd:playlist-remove', failedIds),
+              },
+              { separator: true },
+              { label: 'Liste leeren', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-clear') },
             ];
           case 'list':
             return [
-              ['Als Playlist-Datei speichern …', () => events.emit('cmd:playlist-save-file'), !hasTracks],
-              ['heading', 'Sortieren'],
-              ['Nach Interpret', () => events.emit('cmd:playlist-sort', 'artist'), !hasTracks],
-              ['Nach Titel', () => events.emit('cmd:playlist-sort', 'title'), !hasTracks],
-              ['Nach Album', () => events.emit('cmd:playlist-sort', 'album'), !hasTracks],
-              ['Nach Ordner und Dateiname', () => events.emit('cmd:playlist-sort', 'path'), !hasTracks],
-              ['Reihenfolge umkehren', () => events.emit('cmd:playlist-reverse'), !hasTracks],
-              ['heading', 'Auswahl'],
-              ['Alles auswählen  ·  Strg+A', selectAll, !hasTracks],
-              ['Suchen  ·  Strg+F', () => refs.search.focus()],
+              { label: 'Als Playlist-Datei speichern …', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-save-file') },
+              { label: 'Playlist-Datei öffnen …', onSelect: () => events.emit('cmd:playlist-open-file') },
+              { separator: true },
+              { label: 'Sortieren', submenu: sortItems },
+              { label: 'Auswahl', submenu: selectItems },
             ];
+          case 'sort': // klassischer Skin: Knopf "MISC"
+            return sortItems;
+          case 'select': // klassischer Skin: Knopf "SEL"
+            return selectItems;
           default:
             return [];
         }
       }
 
-      function openMenu(name) {
-        const m = refs.menu;
-        m.replaceChildren();
-        for (const [label, action, disabled] of menuItems(name)) {
-          if (label === 'heading' || label === 'note') {
-            const d = document.createElement('div');
-            d.className = label === 'heading' ? 'pg-menu-heading' : 'pg-menu-note';
-            d.textContent = action;
-            m.append(d);
-            continue;
-          }
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'pg-menu-item';
-          b.setAttribute('role', 'menuitem');
-          b.textContent = label;
-          b.disabled = Boolean(disabled);
-          b.addEventListener('click', () => {
-            closeMenu();
-            action();
-          });
-          m.append(b);
-        }
-        m.hidden = false;
-        openMenuName = name;
-        win.body
-          .querySelectorAll('[data-menu]')
-          .forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.menu === name)));
-      }
-
       function closeMenu() {
-        refs.menu.hidden = true;
-        openMenuName = null;
-        win.body.querySelectorAll('[data-menu]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+        if (Pegel.menu.owner() && Pegel.menu.owner().startsWith('playlist-')) Pegel.menu.close();
       }
 
       win.body.addEventListener('click', (e) => {
         const menuBtn = e.target.closest('[data-menu]');
         if (menuBtn) {
-          if (openMenuName === menuBtn.dataset.menu) closeMenu();
-          else openMenu(menuBtn.dataset.menu);
+          const name = menuBtn.dataset.menu;
+          Pegel.menu.toggle(menuBtn, () => menuItems(name), `playlist-${name}`);
           return;
         }
         const btn = e.target.closest('[data-cmd]');
         if (btn) events.emit('cmd:' + btn.dataset.cmd);
-      });
-      document.addEventListener('pointerdown', (e) => {
-        if (openMenuName && !e.target.closest('.pg-pl-menu, [data-menu]')) closeMenu();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && openMenuName) closeMenu();
       });
 
       // --- Dateien aus dem Dateimanager -----------------------------------------

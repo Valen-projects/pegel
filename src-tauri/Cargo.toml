@@ -23,6 +23,8 @@ tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 # Skin-Bilder als data:-Adressen an die Oberfläche geben
 base64 = "0.23.1"
+# Medientasten + Anzeige im System (Linux: MPRIS über D-Bus, reines Rust; MIT)
+souvlaki = { version = "0.9.3", default-features = false, features = ["use_zbus"] }
 
 # Linux: direkter Zugriff auf das GTK-Fenster (für die Klick-Maske des
 # durchsichtigen Programmfensters). Version passend zu Tauri 2.

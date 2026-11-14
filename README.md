@@ -73,6 +73,10 @@ Die Musik läuft beim Bearbeiten weiter. Entfernst du den laufenden Titel, spiel
 
 In der Playlist wählen ↑ ↓ einen Titel aus. Beim Tippen in ein Eingabefeld sind die Kürzel aus.
 
+### Medientasten
+
+Die Medientasten der Tastatur (**Play/Pause**, **Vor**, **Zurück**, **Stop**) steuern Pegel – auch wenn ein anderes Programm vorne ist. Pegel meldet sich dafür beim System als Medienspieler an (unter Linux über die Standard-Schnittstelle MPRIS); der laufende Titel erscheint dann auch im Medien-Bedienfeld der Arbeitsfläche. Die **Lautstärke-Tasten** bleiben bewusst beim Computer: So regelst du die Gesamtlautstärke dort und Pegel getrennt im Player.
+
 ## Bibliothek
 
 Die Bibliothek ist deine ganze Sammlung, unabhängig von der Playlist. Öffnen mit **BIB** im Player.
