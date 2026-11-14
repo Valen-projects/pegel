@@ -63,6 +63,7 @@ pub enum PlayerAction {
     SetRepeat { mode: pegel_core::RepeatMode },
     SetEqualizer { settings: pegel_core::EqSettings },
     SetBalance { balance: f32 },
+    SetReplayGain { mode: pegel_core::ReplayGainMode },
 }
 
 #[tauri::command]
@@ -84,6 +85,7 @@ pub fn player(state: State<'_, AppState>, action: PlayerAction) {
         PlayerAction::SetRepeat { mode } => p.set_repeat(mode),
         PlayerAction::SetEqualizer { settings } => p.set_equalizer(settings),
         PlayerAction::SetBalance { balance } => p.set_balance(balance),
+        PlayerAction::SetReplayGain { mode } => p.set_replay_gain(mode),
     }
 }
 

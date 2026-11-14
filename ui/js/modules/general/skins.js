@@ -169,6 +169,7 @@
         }
         const media = Pegel.modules.get('general.media-keys');
         const pl = Pegel.modules.get('core.playlist');
+        const player = Pegel.modules.get('core.player');
         if (media && media.available()) {
           items.push({ separator: true }, {
             label: 'Einstellungen',
@@ -184,6 +185,23 @@
                 onSelect: () => media.setAutoPause(!media.autoPause()),
               },
               { note: 'Z. B. ein Video im Browser. Ist es aus oder angehalten, spielt Pegel weiter.' },
+              player && { separator: true },
+              player && {
+                label: 'Gleiche Lautstärke',
+                submenu: () => [
+                  ...[
+                    ['auto', 'Automatisch'],
+                    ['track', 'Jeder Titel gleich laut'],
+                    ['album', 'Jedes Album gleich laut'],
+                    ['off', 'Aus'],
+                  ].map(([mode, label]) => ({
+                    label,
+                    checked: player.getReplayGain() === mode,
+                    onSelect: () => player.setReplayGain(mode),
+                  })),
+                  { note: 'Nutzt die ReplayGain-Angaben in den Musikdateien. Automatisch: ganze Alben bleiben in sich stimmig, bei Zufall gilt jeder Titel für sich.' },
+                ],
+              },
             ],
           });
         }

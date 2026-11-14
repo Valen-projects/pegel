@@ -26,6 +26,7 @@ pub mod local;
 pub mod order;
 pub mod playlist;
 pub mod player;
+pub mod replaygain;
 pub mod source;
 pub mod spectrum;
 pub mod tags;
@@ -38,6 +39,7 @@ pub use local::{load_paths, LocalFolder, PathsReport};
 pub use playlist::{Playlist, SortKey};
 pub use order::RepeatMode;
 pub use player::{PlaybackState, Player, PlayerEvent};
+pub use replaygain::ReplayGainMode;
 pub use source::{MusicSource, SourceError, SourceReport};
 pub use track::Track;
 

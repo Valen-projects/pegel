@@ -34,6 +34,8 @@
 
   const VOLUME_KEY = 'volume';
   const BALANCE_KEY = 'balance';
+  const REPLAY_GAIN_KEY = 'replayGain';
+  const REPLAY_GAIN_MODES = ['off', 'track', 'album', 'auto'];
   const SHUFFLE_KEY = 'shuffle';
   const REPEAT_KEY = 'repeat';
   const REPEAT_MODES = ['off', 'all', 'one'];
@@ -111,6 +113,16 @@
         events.emit('engine:balance', balance);
       }
       events.on('cmd:balance', setBalance);
+
+      // --- Gleiche Lautstärke (ReplayGain) -----------------------------------
+      let replayGain = settings.get(REPLAY_GAIN_KEY, 'auto');
+      if (!REPLAY_GAIN_MODES.includes(replayGain)) replayGain = 'auto';
+      function setReplayGain(mode) {
+        if (!REPLAY_GAIN_MODES.includes(mode)) return;
+        replayGain = mode;
+        settings.set(REPLAY_GAIN_KEY, mode);
+        send({ action: 'setReplayGain', mode });
+      }
 
       // --- Zufall & Wiederholen ------------------------------------------
       function emitModes() {
@@ -208,12 +220,15 @@
         send({ action: 'setShuffle', enabled: shuffle });
         send({ action: 'setRepeat', mode: repeat });
         if (eqLast) send({ action: 'setEqualizer', settings: eqLast });
+        send({ action: 'setReplayGain', mode: replayGain });
       });
 
       return {
         getState: () => state,
         getVolume: () => volume,
         getBalance: () => balance,
+        getReplayGain: () => replayGain,
+        setReplayGain,
         getModes: () => ({ shuffle, repeat }),
         setShuffle,
         setRepeat,

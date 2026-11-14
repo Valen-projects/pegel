@@ -21,6 +21,7 @@ use serde::Serialize;
 
 use crate::eq::{self, EqSettings, Equalizer, SharedEq};
 use crate::order::{PlayOrder, RepeatMode};
+use crate::replaygain::{self, Gains, ReplayGainMode};
 use crate::spectrum::{self, Analyzer, SharedTap, Tap};
 use crate::track::Track;
 
@@ -80,6 +81,7 @@ enum Command {
     SetRepeat(RepeatMode),
     SetEqualizer(EqSettings),
     SetBalance(f32),
+    SetReplayGain(ReplayGainMode),
     Cue(u32, f64),
     Shutdown,
 }
@@ -172,6 +174,10 @@ impl Player {
     pub fn set_balance(&self, balance: f32) {
         self.send(Command::SetBalance(balance));
     }
+    /// Gleiche Lautstärke (ReplayGain) – wirkt sofort, auch auf den laufenden Titel.
+    pub fn set_replay_gain(&self, mode: ReplayGainMode) {
+        self.send(Command::SetReplayGain(mode));
+    }
     /// Titel `index` pausiert an Stelle `position` (Sekunden) bereitlegen –
     /// zum Fortsetzen nach dem Start. Play spielt dann von dort weiter.
     pub fn cue(&self, index: u32, position: f64) {
@@ -220,6 +226,9 @@ struct AudioThread {
     eq: SharedEq,
     analyzer: Option<Analyzer>,
     last_spectrum: Instant,
+    /// Gleiche Lautstärke: Einstellung und Angaben des laufenden Titels.
+    rg_mode: ReplayGainMode,
+    rg_gains: Gains,
 }
 
 impl AudioThread {
@@ -242,6 +251,8 @@ impl AudioThread {
             eq: eq::shared_eq(),
             analyzer: None,
             last_spectrum: Instant::now(),
+            rg_mode: ReplayGainMode::default(),
+            rg_gains: Gains::default(),
         }
     }
 
@@ -330,9 +341,7 @@ impl AudioThread {
             }
             Command::SetVolume(volume) => {
                 self.volume = volume.clamp(0.0, 1.0);
-                if let Some(sink) = &self.sink {
-                    sink.set_volume(loudness(self.volume));
-                }
+                self.apply_volume();
             }
             Command::SetSpectrum(enabled) => {
                 // Der Analyzer wird erst gebraucht, wenn jemand zuschaut.
@@ -346,6 +355,7 @@ impl AudioThread {
                 if on != self.order.shuffle() {
                     self.order.set_shuffle(on, self.current);
                 }
+                self.apply_volume(); // "Automatisch" hängt vom Zufall ab
                 self.emit_modes();
             }
             Command::SetRepeat(mode) => {
@@ -354,6 +364,10 @@ impl AudioThread {
             }
             Command::SetEqualizer(settings) => self.eq.set(settings),
             Command::SetBalance(balance) => self.eq.set_balance(balance),
+            Command::SetReplayGain(mode) => {
+                self.rg_mode = mode;
+                self.apply_volume();
+            }
             Command::Cue(index, position) => {
                 let index = index as usize;
                 if index < self.tracks.len() && self.state == PlaybackState::Stopped {
@@ -510,9 +524,10 @@ impl AudioThread {
             }
         }
 
+        self.rg_gains = replaygain::read(&track.path);
         let device = self.device.as_ref().expect("Ausgabegerät ist geöffnet");
         let sink = rodio::Player::connect_new(device.mixer());
-        sink.set_volume(loudness(self.volume));
+        sink.set_volume(self.output_volume());
         if let Ok(mut buf) = self.tap.lock() {
             buf.clear();
         }
@@ -532,6 +547,17 @@ impl AudioThread {
         self.set_state(if paused { PlaybackState::Paused } else { PlaybackState::Playing });
         self.emit_position();
         Ok(())
+    }
+
+    /// Lautstärke-Regler × Angleichung (ReplayGain) des laufenden Titels.
+    fn output_volume(&self) -> f32 {
+        loudness(self.volume) * self.rg_mode.factor(&self.rg_gains, self.order.shuffle())
+    }
+
+    fn apply_volume(&self) {
+        if let Some(sink) = &self.sink {
+            sink.set_volume(self.output_volume());
+        }
     }
 
     fn ensure_output(&mut self) -> Result<(), ()> {
