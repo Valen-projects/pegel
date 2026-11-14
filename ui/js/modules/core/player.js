@@ -164,6 +164,9 @@
       });
 
       // --- Meldungen des Kerns ------------------------------------------
+      // Cover des laufenden Titels (sucht der Kern im Hintergrund)
+      platform.listen('cover', ({ index, url }) => events.emit('engine:cover', { index, url: url || null }));
+
       platform.listen('player', (ev) => {
         switch (ev.type) {
           case 'state':

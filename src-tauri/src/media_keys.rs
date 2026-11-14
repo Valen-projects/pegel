@@ -16,12 +16,16 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use pegel_core::{PlaybackState, PlayerEvent};
+use std::path::Path;
+
+use pegel_core::{PlaybackState, PlayerEvent, Track};
 use souvlaki::{MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig};
 use tauri::{AppHandle, Emitter};
 
 pub struct MediaKeys {
     controls: Mutex<Option<MediaControls>>,
+    /// Laufender Titel (für das Cover, das später kommt)
+    track: Mutex<Option<Track>>,
     /// Zuletzt gemeldeter Zustand und Position (Zeitpunkt, Sekunden).
     last: Mutex<(PlaybackState, Option<(Instant, f64)>)>,
 }
@@ -33,7 +37,7 @@ impl MediaKeys {
         let controls = create(app)
             .map_err(|e| eprintln!("[pegel] Medientasten nicht verfügbar: {e}"))
             .ok();
-        Self { controls: Mutex::new(controls), last: Mutex::new((PlaybackState::Stopped, None)) }
+        Self { controls: Mutex::new(controls), track: Mutex::new(None), last: Mutex::new((PlaybackState::Stopped, None)) }
     }
 
     /// Ereignisse des Players ans System weitergeben.
@@ -42,14 +46,10 @@ impl MediaKeys {
         let Some(controls) = guard.as_mut() else { return };
         match event {
             PlayerEvent::TrackChanged { track, .. } => {
-                let title = if track.title.is_empty() { track.file_name.as_str() } else { track.title.as_str() };
-                let _ = controls.set_metadata(MediaMetadata {
-                    title: Some(title),
-                    artist: track.artist.as_deref(),
-                    album: track.album.as_deref(),
-                    duration: track.duration.filter(|d| d.is_finite() && *d > 0.0).map(Duration::from_secs_f64),
-                    cover_url: None,
-                });
+                let _ = controls.set_metadata(metadata(track, None));
+                if let Ok(mut t) = self.track.lock() {
+                    *t = Some((**track).clone());
+                }
             }
             PlayerEvent::State { state, .. } => {
                 let Ok(mut last) = self.last.lock() else { return };
@@ -76,6 +76,44 @@ impl MediaKeys {
             _ => {}
         }
     }
+}
+
+impl MediaKeys {
+    /// Cover nachreichen (wird im Hintergrund gesucht) – nur, wenn der Titel noch läuft.
+    pub fn set_cover(&self, track_path: &Path, cover: Option<&Path>) {
+        let Some(cover) = cover else { return };
+        let Ok(t) = self.track.lock() else { return };
+        let Some(track) = t.as_ref().filter(|t| t.path == track_path) else { return };
+        let url = file_url(cover);
+        let Ok(mut guard) = self.controls.lock() else { return };
+        if let Some(controls) = guard.as_mut() {
+            let _ = controls.set_metadata(metadata(track, Some(&url)));
+        }
+    }
+}
+
+fn metadata<'a>(track: &'a Track, cover_url: Option<&'a str>) -> MediaMetadata<'a> {
+    let title = if track.title.is_empty() { track.file_name.as_str() } else { track.title.as_str() };
+    MediaMetadata {
+        title: Some(title),
+        artist: track.artist.as_deref(),
+        album: track.album.as_deref(),
+        duration: track.duration.filter(|d| d.is_finite() && *d > 0.0).map(Duration::from_secs_f64),
+        cover_url,
+    }
+}
+
+/// file://-Adresse (Sonderzeichen wie Leerzeichen kodiert).
+fn file_url(path: &Path) -> String {
+    let mut out = String::from("file://");
+    for b in path.to_string_lossy().bytes() {
+        if b.is_ascii_alphanumeric() || b"/-_.~".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 fn playback(state: PlaybackState, progress: Option<MediaPosition>) -> MediaPlayback {

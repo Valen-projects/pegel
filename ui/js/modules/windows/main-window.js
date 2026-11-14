@@ -64,7 +64,8 @@
       ).join('');
 
       win.body.innerHTML = `
-        <div class="pg-display">
+        <div class="pg-display" data-ref="display">
+          <div class="pg-cover" data-ref="cover" role="img" hidden></div>
           <div class="pg-display-left">
             <div class="pg-time-row">
               <span class="pg-state" data-ref="state" role="img" aria-label="Gestoppt">${ui.icon('stop')}</span>
@@ -294,7 +295,22 @@
         if (state === 'stopped') setTime(0, duration);
       });
       events.on('engine:time', ({ position, duration: total }) => setTime(position, total));
+      // Cover (kommt kurz nach dem Titelwechsel)
+      let coverIndex = -1;
+      function setCover(url, title) {
+        refs.cover.hidden = !url;
+        refs.display.classList.toggle('has-cover', Boolean(url));
+        refs.cover.style.backgroundImage = url ? `url("${url}")` : '';
+        refs.cover.setAttribute('aria-label', url ? `Cover: ${title || ''}` : '');
+      }
+      let coverTitle = '';
+      events.on('engine:cover', ({ index, url }) => {
+        if (index === coverIndex) setCover(url, coverTitle);
+      });
       events.on('engine:track', ({ index, track }) => {
+        coverIndex = index;
+        coverTitle = track.album || track.title || '';
+        setCover(null);
         const name = track.artist ? `${track.artist} – ${track.title}` : track.title;
         const len = Number.isFinite(track.duration) ? ` (${ui.formatTime(track.duration)})` : '';
         lastTrackText = `${index + 1}. ${name}${len}`;

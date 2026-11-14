@@ -19,6 +19,7 @@
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
+pub mod cover;
 pub mod eq;
 pub mod library;
 pub mod local;

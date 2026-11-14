@@ -179,6 +179,7 @@
               <li class="is-soon" title="Folgt in einer späteren Version">Jellyfin <small>(bald)</small></li>
               <li class="is-soon" title="Folgt in einer späteren Version">Navidrome <small>(bald)</small></li>
             </ul>
+            <div class="pg-lib-cover" data-ref="cover" role="img" hidden></div>
           </nav>
           <div class="pg-lib-main">
             <div class="pg-lib-bar">
@@ -551,6 +552,55 @@
         const what = selected.size ? 'Auswahl' : 'Alle angezeigten Titel';
         refs.play.title = `${what}: Playlist ersetzen und abspielen`;
         refs.append.title = `${what}: ans Ende der Playlist`;
+        queueCover();
+      }
+
+      // --- Cover des gewählten Titels / Albums ----------------------------------------
+      const coverCache = new Map(); // "version:id" → data-Adresse oder null
+      let coverTimer = 0;
+      let coverWant = null;
+
+      /** Welcher Titel bestimmt das Cover? Der zuletzt angeklickte, sonst der erste im Album. */
+      function coverTrackId() {
+        if (view === 'folders') return null;
+        const pos = selected.has(cursor) ? cursor : selected.size ? Math.min(...selected) : -1;
+        const item = rows[pos];
+        if (item) return mode === 'tracks' ? item.id : item.ids && item.ids.length ? item.ids[0] : null;
+        if (drill && drill.ids && drill.ids.length) return drill.ids[0];
+        return null;
+      }
+
+      function showCover(url) {
+        refs.cover.hidden = !url;
+        refs.cover.style.backgroundImage = url ? `url("${url}")` : '';
+      }
+
+      function queueCover() {
+        clearTimeout(coverTimer);
+        const id = coverTrackId();
+        if (id === null || !platform || !platform.available) {
+          coverWant = null;
+          showCover(null);
+          return;
+        }
+        const key = `${lib.version}:${id}`;
+        coverWant = key;
+        if (coverCache.has(key)) {
+          showCover(coverCache.get(key));
+          return;
+        }
+        // Beim schnellen Durchblättern nicht jedes Cover laden
+        coverTimer = setTimeout(async () => {
+          let url = null;
+          try {
+            url = await platform.invoke('library_cover', { version: lib.version, id });
+          } catch (err) {
+            console.error('[Pegel] Cover:', err);
+          }
+          if (coverCache.size > 300) coverCache.clear();
+          coverCache.set(key, url || null);
+          if (coverWant === key) showCover(url || null);
+        }, 120);
       }
 
       /** Alles neu aufbauen. keepScroll: Position behalten (z. B. nach dem Einlesen). */

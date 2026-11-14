@@ -51,6 +51,7 @@ Die Musik läuft beim Bearbeiten weiter. Entfernst du den laufenden Titel, spiel
 - Am **Fortschrittsbalken** springst du an eine Stelle im Titel, der **Lautstärkeregler** wird gespeichert.
 - Nach dem Ende eines Titels geht es automatisch weiter. Dateien, die sich nicht abspielen lassen, werden übersprungen und in der Playlist durchgestrichen.
 - **Weiterspielen, wo du aufgehört hast:** Pegel merkt sich den Titel und die Stelle. Nach dem nächsten Start steht der Titel pausiert an dieser Stelle bereit – **Play** spielt dort weiter. (Es startet nichts von selbst.) Abschalten: Menü → **Einstellungen** → **Beim Start an der letzten Stelle fortsetzen**.
+- **Cover:** Hat ein Titel ein Cover-Bild, zeigt Pegel es links in der Anzeige des Players (bei schmalem Player kleiner, bei sehr schmalem gar nicht), in der Bibliothek unten links für den gewählten Titel bzw. das gewählte Album und im Medien-Bedienfeld des Systems. Pegel nimmt zuerst das in die Musikdatei eingebettete Bild, sonst ein Bild im selben Ordner wie `cover.jpg`, `folder.jpg` oder `front.jpg` (auch `.png`, Groß-/Kleinschreibung egal). Verkleinerte Fassungen landen im Datenordner unter `covers/`, damit es beim nächsten Mal schneller geht.
 
 ### Zufall und Wiederholen
 

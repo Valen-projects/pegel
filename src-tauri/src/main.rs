@@ -10,6 +10,7 @@
 
 mod auto_pause;
 mod commands;
+mod cover_cmds;
 mod library_cmds;
 mod media_keys;
 mod overlay;
@@ -29,7 +30,7 @@ fn main() {
             // an die Oberfläche.
             let handle = app.handle().clone();
             // Medientasten und Anzeige im System (MPRIS unter Linux)
-            let media = media_keys::MediaKeys::start(app.handle());
+            let media = std::sync::Arc::new(media_keys::MediaKeys::start(app.handle()));
             // Pausieren, wenn ein anderes Programm abspielt (z. B. ein Video)
             let auto = auto_pause::AutoPause::new();
             let auto_events = auto.clone();
@@ -46,8 +47,12 @@ fn main() {
                 auto_events.on_player_event(&event);
                 resume_events.on_player_event(&event);
                 // Neuer Titel → Verlauf "Zuletzt gespielt"
-                if let pegel_core::PlayerEvent::TrackChanged { track, resumed: false, .. } = &event {
-                    library_cmds::record_played(&handle, &track.path);
+                if let pegel_core::PlayerEvent::TrackChanged { index, track, resumed } = &event {
+                    if !resumed {
+                        library_cmds::record_played(&handle, &track.path);
+                    }
+                    // Cover im Hintergrund suchen
+                    cover_cmds::on_track_changed(&handle, &media, *index, &track.path);
                 }
             });
             app.manage(state::AppState::new(player, data_dir));
@@ -83,6 +88,7 @@ fn main() {
             library_cmds::library_remove_folder,
             library_cmds::library_rescan,
             library_cmds::playlist_add_library,
+            cover_cmds::library_cover,
             skin_cmds::skins_list,
             skin_cmds::skins_open_folder,
             skin_cmds::skins_import_classic,
