@@ -5,6 +5,7 @@
 //! zurück (Zustand, Position, Titelwechsel, Fehler).
 //!
 //! Decodieren: Symphonia (MP3, FLAC, OGG/Vorbis, M4A/AAC) – über Rodio.
+//! Umrechnen: rubato (FFT), falls Datei und Ausgabegerät verschiedene Abtastraten haben.
 //! Ausgabe:    Rodio/cpal (unter Linux über ALSA bzw. PipeWire).
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
@@ -22,6 +23,7 @@ use serde::Serialize;
 use crate::eq::{self, EqSettings, Equalizer, SharedEq};
 use crate::order::{PlayOrder, RepeatMode};
 use crate::replaygain::{self, Gains, ReplayGainMode};
+use crate::resample::Resample;
 use crate::spectrum::{self, Analyzer, SharedTap, Tap};
 use crate::track::Track;
 
@@ -531,8 +533,10 @@ impl AudioThread {
         if let Ok(mut buf) = self.tap.lock() {
             buf.clear();
         }
-        // Decoder → Equalizer → Mithören fürs Spektrum → Ausgabe
-        let equalized = Equalizer::new(source, self.eq.clone());
+        // Decoder → hochwertige Umrechnung auf die Rate des Ausgabegeräts → Equalizer
+        // → Mithören fürs Spektrum → Ausgabe
+        let resampled = Resample::new(source, device.config().sample_rate());
+        let equalized = Equalizer::new(resampled, self.eq.clone());
         sink.append(Tap::new(equalized, self.tap.clone()));
         if paused {
             sink.pause();

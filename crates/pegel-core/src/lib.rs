@@ -27,6 +27,7 @@ pub mod order;
 pub mod playlist;
 pub mod player;
 pub mod replaygain;
+pub mod resample;
 pub mod source;
 pub mod spectrum;
 pub mod tags;
