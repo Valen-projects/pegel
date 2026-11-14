@@ -167,6 +167,20 @@
             })),
           });
         }
+        const media = Pegel.modules.get('general.media-keys');
+        if (media && media.available()) {
+          items.push({ separator: true }, {
+            label: 'Einstellungen',
+            submenu: [
+              {
+                label: 'Pausieren, wenn ein anderes Programm abspielt',
+                checked: media.autoPause(),
+                onSelect: () => media.setAutoPause(!media.autoPause()),
+              },
+              { note: 'Z. B. ein Video im Browser. Ist es aus oder angehalten, spielt Pegel weiter.' },
+            ],
+          });
+        }
         return items;
       }
 

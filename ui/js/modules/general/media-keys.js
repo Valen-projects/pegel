@@ -6,6 +6,9 @@
  * "media". Hier werden sie zu denselben Befehlen wie die Knöpfe im Player.
  * Die Lautstärke-Tasten bleiben beim System.
  *
+ * Außerdem: "Pausieren, wenn ein anderes Programm abspielt" (Rust:
+ * auto_pause.rs) ein- und ausschalten. Gespeichert unter "autoPause".
+ *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 (function (Pegel) {
@@ -26,13 +29,32 @@
     name: 'Medientasten',
 
     start(ctx) {
-      const { platform, events } = ctx;
-      if (!platform || !platform.available) return {};
-      platform.listen('media', (action) => {
-        const cmd = ACTIONS[action];
-        if (cmd) events.emit(cmd);
-      });
-      return {};
+      const { platform, events, settings } = ctx;
+      const available = Boolean(platform && platform.available);
+      let autoPause = settings.get('autoPause', true) !== false;
+
+      function sendAutoPause() {
+        if (!available) return;
+        platform.invoke('auto_pause_set', { enabled: autoPause }).catch((err) => console.error('[Pegel] Auto-Pause:', err));
+      }
+
+      if (available) {
+        platform.listen('media', (action) => {
+          const cmd = ACTIONS[action];
+          if (cmd) events.emit(cmd);
+        });
+        events.on('core:ready', sendAutoPause);
+      }
+
+      return {
+        available: () => available,
+        autoPause: () => autoPause,
+        setAutoPause(on) {
+          autoPause = Boolean(on);
+          settings.set('autoPause', autoPause);
+          sendAutoPause();
+        },
+      };
     },
   });
 })(window.Pegel);

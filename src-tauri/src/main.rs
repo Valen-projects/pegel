@@ -8,6 +8,7 @@
 // Unter Windows kein zusätzliches Konsolenfenster öffnen.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod auto_pause;
 mod commands;
 mod library_cmds;
 mod media_keys;
@@ -28,9 +29,13 @@ fn main() {
             let handle = app.handle().clone();
             // Medientasten und Anzeige im System (MPRIS unter Linux)
             let media = media_keys::MediaKeys::start(app.handle());
+            // Pausieren, wenn ein anderes Programm abspielt (z. B. ein Video)
+            let auto = auto_pause::AutoPause::new();
+            let auto_events = auto.clone();
             let player = pegel_core::Player::spawn(move |event| {
                 let _ = handle.emit("player", &event);
                 media.update(&event);
+                auto_events.on_player_event(&event);
                 // Neuer Titel → Verlauf "Zuletzt gespielt"
                 if let pegel_core::PlayerEvent::TrackChanged { track, .. } = &event {
                     library_cmds::record_played(&handle, &track.path);
@@ -41,6 +46,8 @@ fn main() {
                 .app_data_dir()
                 .unwrap_or_else(|_| std::env::temp_dir().join("pegel"));
             app.manage(state::AppState::new(player, data_dir));
+            app.manage(auto.clone());
+            auto_pause::start(app.handle(), auto);
             // Bibliothek beim Start auffrischen (nur geänderte Dateien werden gelesen).
             let has_folders = app
                 .state::<state::AppState>()
@@ -77,6 +84,7 @@ fn main() {
             playlist_cmds::choose_playlist_file,
             playlist_cmds::choose_playlist_save,
             commands::player,
+            auto_pause::auto_pause_set,
             commands::readme_text,
             commands::open_link,
             commands::set_hit_regions,

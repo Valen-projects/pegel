@@ -77,6 +77,8 @@ In der Playlist wählen ↑ ↓ einen Titel aus. Beim Tippen in ein Eingabefeld 
 
 Die Medientasten der Tastatur (**Play/Pause**, **Vor**, **Zurück**, **Stop**) steuern Pegel – auch wenn ein anderes Programm vorne ist. Pegel meldet sich dafür beim System als Medienspieler an (unter Linux über die Standard-Schnittstelle MPRIS); der laufende Titel erscheint dann auch im Medien-Bedienfeld der Arbeitsfläche. Die **Lautstärke-Tasten** bleiben bewusst beim Computer: So regelst du die Gesamtlautstärke dort und Pegel getrennt im Player.
 
+**Pausieren, wenn ein anderes Programm abspielt:** Startet z. B. ein Video im Browser, pausiert Pegel von selbst. Hältst du das Video an, ist es zu Ende oder schließt du den Tab, spielt Pegel nach kurzer Zeit weiter – aber nur, wenn Pegel sich selbst pausiert hatte. So läuft immer nur eins, und die Medientasten steuern immer das, was gerade läuft. Abschalten: Menü (Paletten-Knopf) → **Einstellungen** → **Pausieren, wenn ein anderes Programm abspielt**.
+
 ## Bibliothek
 
 Die Bibliothek ist deine ganze Sammlung, unabhängig von der Playlist. Öffnen mit **BIB** im Player.
