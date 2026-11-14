@@ -6,12 +6,13 @@
  * ändern will:
  *   - mitgelieferte Skins: css/skins/<id>.css
  *   - eigene Skins: CSS-Dateien im Skin-Ordner (liefert der Rust-Kern)
+ *   - klassische Skins (.wsz): zeichnet das Modul general.classic-skin
  *
  * Der Knopf mit der Farbpalette im Player öffnet die Auswahl (cmd:skin-menu).
  * Die Auswahl liegt innerhalb des Player-Fensters, weil außerhalb der
  * Fenster in der Desktop-App keine Klicks ankommen.
  *
- * Befehle:  cmd:skin-menu, cmd:skin <id>
+ * Befehle:  cmd:skin-menu, cmd:skin <id>, cmd:skin-import [Pfade] (ohne = Dateiauswahl)
  * Meldung:  skin:changed { id }   (z. B. für die Spektrum-Farben)
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -41,7 +42,7 @@
       const available = () => platform && platform.available;
 
       let current = settings.get('skin', DEFAULT_ID) || DEFAULT_ID;
-      let userSkins = []; // { id, name, css }
+      let userSkins = []; // { id, name, kind: 'css' | 'classic', css }
 
       // Zwei Plätze im <head>: Datei-Skin (link) und eigener Skin (style).
       const link = document.createElement('link');
@@ -64,6 +65,16 @@
         if (!builtin && !user) id = DEFAULT_ID;
         current = id;
         if (save) settings.set('skin', id);
+
+        if (user && user.kind === 'classic') {
+          // Klassischer Skin: Grund-Design bleibt, der Player wird aus den Bildern gezeichnet.
+          link.removeAttribute('href');
+          style.textContent = '';
+          events.emit('classic:apply', id);
+          renderMenu();
+          return;
+        }
+        events.emit('classic:off');
 
         if (user) {
           link.removeAttribute('href');
@@ -129,11 +140,13 @@
         for (const s of BUILTIN) {
           menu.append(item(s.name, () => apply(s.id), { active: s.id === current }));
         }
+        const own = userSkins.filter((s) => s.kind !== 'classic');
+        const classic = userSkins.filter((s) => s.kind === 'classic');
         menu.append(heading('Eigene Skins'));
-        for (const s of userSkins) {
+        for (const s of own) {
           menu.append(item(s.name, () => apply(s.id), { active: s.id === current }));
         }
-        if (!userSkins.length) {
+        if (!own.length) {
           const note = document.createElement('div');
           note.className = 'pg-menu-note';
           note.textContent = available()
@@ -146,7 +159,54 @@
         const reload = item('Neu laden', reloadUser, { disabled: !available() });
         reload.setAttribute('role', 'menuitem');
         menu.append(folder, reload);
+
+        menu.append(heading('Klassische Skins (.wsz)'));
+        for (const s of classic) {
+          menu.append(item(s.name, () => apply(s.id), { active: s.id === current }));
+        }
+        const add = item('Klassischen Skin einfügen …', () => importClassic(), { disabled: !available() });
+        add.setAttribute('role', 'menuitem');
+        menu.append(add);
+        if (current.startsWith('klassisch:')) {
+          const scale = classicModule() ? classicModule().scale() : 2;
+          for (const n of [1, 2, 3]) {
+            const b = item(`Größe ${n}×`, () => {
+              events.emit('cmd:classic-scale', n);
+              renderMenu();
+            }, { active: n === scale });
+            menu.append(b);
+          }
+        }
+        const note = document.createElement('div');
+        note.className = 'pg-menu-note';
+        note.textContent = 'Pegel liefert keine klassischen Skins mit. Eigene .wsz-Dateien hier einfügen oder ins Pegel-Fenster ziehen.';
+        menu.append(note);
       }
+
+      function classicModule() {
+        try {
+          return Pegel.modules.get ? Pegel.modules.get('general.classic-skin') : null;
+        } catch {
+          return null;
+        }
+      }
+
+      /** Klassische Skins einfügen (ohne Pfade: Dateiauswahl) und den ersten gleich anwenden. */
+      async function importClassic(paths) {
+        if (!available()) return;
+        try {
+          const report = await platform.invoke('skins_import_classic', { paths: paths || null });
+          await loadUserSkins();
+          if (report.imported.length) {
+            apply(report.imported[0]);
+            events.emit('playlist:notice', { message: `Skin eingefügt: ${(userSkins.find((s) => s.id === report.imported[0]) || {}).name || ''}` });
+          }
+          if (report.errors.length) events.emit('playlist:notice', { message: `Kein Skin: ${report.errors.join('; ')}` });
+        } catch (err) {
+          console.error('[Pegel] Skin einfügen:', err);
+        }
+      }
+      events.on('cmd:skin-import', (paths) => importClassic(Array.isArray(paths) ? paths : null));
 
       async function openFolder() {
         try {
@@ -206,7 +266,7 @@
       if (BUILTIN.some((s) => s.id === current)) apply(current, { save: false });
       events.on('core:ready', async () => {
         await loadUserSkins();
-        if (current.startsWith('eigen:')) apply(current, { save: false });
+        if (current.startsWith('eigen:') || current.startsWith('klassisch:')) apply(current, { save: false });
       });
 
       return {

@@ -15,6 +15,7 @@
 //! - [`eq`]     – Equalizer (10 Bänder + Vorverstärkung)
 //! - [`playlist`] – Playlist bearbeiten, M3U speichern/laden
 //! - [`library`] – Bibliothek: Musikordner, Zwischenspeicher, Verlauf
+//! - [`wsz`]    – klassische Skins (.wsz) lesen
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -28,6 +29,7 @@ pub mod source;
 pub mod spectrum;
 pub mod tags;
 pub mod track;
+pub mod wsz;
 
 pub use eq::EqSettings;
 pub use library::{Library, ScanResult};

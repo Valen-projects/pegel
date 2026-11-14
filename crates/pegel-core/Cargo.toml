@@ -21,3 +21,6 @@ fastrand = "2"
 # Frequenz-Analyse (FFT) für die Spektrum-Anzeige
 rustfft = "6"
 rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-mp3", "symphonia-flac", "symphonia-vorbis", "symphonia-aac", "symphonia-isomp4", "symphonia-ogg"] }
+# Klassische Skins (.wsz) sind ZIP-Archive mit Bitmaps
+zip = { version = "9.5.1", default-features = false, features = ["deflate"] }
+image = { version = "0.25.10", default-features = false, features = ["bmp", "png"] }

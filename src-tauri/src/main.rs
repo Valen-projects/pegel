@@ -68,6 +68,8 @@ fn main() {
             library_cmds::playlist_add_library,
             skin_cmds::skins_list,
             skin_cmds::skins_open_folder,
+            skin_cmds::skins_import_classic,
+            skin_cmds::skin_classic_load,
             playlist_cmds::choose_playlist_file,
             playlist_cmds::choose_playlist_save,
             commands::player,

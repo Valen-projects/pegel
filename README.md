@@ -114,6 +114,19 @@ Mitgeliefert sind sieben eigene Pegel-Designs: **Graphit** (Standard), **Phospho
 
 Ein Skin ändert nur Farben (und auf Wunsch Schriften). Bitte nur eigene Ideen verwenden, keine Grafiken oder Designs anderer Programme.
 
+### Klassische Skins (.wsz)
+
+Pegel kann auch klassische Skins im verbreiteten `.wsz`-Format anzeigen. **Pegel liefert selbst keine solchen Skins mit.** Wer einen besitzt, fügt ihn so ein:
+
+- in der Skin-Auswahl auf **Klassischen Skin einfügen …** klicken und die `.wsz`-Datei wählen, **oder**
+- die `.wsz`-Datei einfach aus dem Dateimanager auf ein Pegel-Fenster ziehen.
+
+Pegel prüft die Datei, legt eine Kopie im Skin-Ordner (Unterordner `klassisch`) ab und schaltet den Skin gleich ein. Der Player wird dann aus den Bildern des Skins gezeichnet: Knöpfe, Zeitanzeige, Lauftext, Lautstärke, Fortschrittsbalken, Mono/Stereo, Zufall/Wiederholen und das Spektrum mit den Farben des Skins. Playlist und Bibliothek übernehmen die Listenfarben des Skins.
+
+- **Skin-Auswahl** im klassischen Player: der kleine Knopf oben links in der Titelleiste.
+- **Größe:** In der Skin-Auswahl gibt es **Größe 1×, 2×, 3×**. Klassische Skins sind sehr klein (275 × 116 Bildpunkte), deshalb ist 2× voreingestellt.
+- Equalizer und Playlist zeigen vorerst noch das Pegel-Design mit den Farben des Skins. Der klassische Look für beide folgt.
+
 ## Fenster
 
 Player, Equalizer, Playlist und Bibliothek sind eigenständige Fenster:
@@ -132,7 +145,7 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 ## Geplant
 
-- optionales Modul zum Laden klassischer Skins im `.wsz`-Format (Pegel liefert selbst keine fremden Skins mit)
+- klassische Skins: Equalizer und Playlist ebenfalls im klassischen Look
 - weitere Musikquellen: Jellyfin, Navidrome
 - Android-App mit angepasster Oberfläche
 
@@ -168,7 +181,7 @@ cargo test              # Tests des Rust-Kerns
 
 `./werkzeuge/startsymbol-einrichten.sh` legt ein Startsymbol für die Entwickler-Version an (ersetzt das der installierten Version).
 
-Im Ordner `crates/pegel-core/examples/` liegen kleine Prüfprogramme, die ohne Oberfläche laufen, z. B. `cargo run -p pegel-core --example scan -- <Musikordner>` oder `--example library_check -- <Musikordner>` (Einlesen mit und ohne Zwischenspeicher).
+Im Ordner `crates/pegel-core/examples/` liegen kleine Prüfprogramme, die ohne Oberfläche laufen (u. a. `wsz_check` für klassische Skins), z. B. `cargo run -p pegel-core --example scan -- <Musikordner>` oder `--example library_check -- <Musikordner>` (Einlesen mit und ohne Zwischenspeicher).
 
 Wird `ui/index.html` direkt im Browser geöffnet, sieht man nur eine Vorschau der Oberfläche. Ohne Rust-Kern spielt sie keine Musik.
 

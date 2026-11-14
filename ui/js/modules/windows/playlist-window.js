@@ -513,8 +513,16 @@
           if (windows.isVisible('playlist')) showDropMarker(p.x, p.y);
         });
         platform.listen('tauri://drag-leave', clearDropMarker);
-        platform.listen('tauri://drag-drop', ({ paths, position }) => {
-          if (!paths || !paths.length) return;
+        platform.listen('tauri://drag-drop', ({ paths: dropped, position }) => {
+          if (!dropped || !dropped.length) return;
+          // Klassische Skins (.wsz) werden eingefügt statt in die Playlist gelegt.
+          const skins = dropped.filter((p) => /\.wsz$/i.test(p));
+          if (skins.length) events.emit('cmd:skin-import', skins);
+          const paths = dropped.filter((p) => !/\.wsz$/i.test(p));
+          if (!paths.length) {
+            clearDropMarker();
+            return;
+          }
           const p = toCss(position);
           const target = windows.isVisible('playlist') ? showDropMarker(p.x, p.y) : null;
           clearDropMarker();
