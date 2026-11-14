@@ -18,6 +18,7 @@ mod playlist_cmds;
 mod resume;
 mod skin_cmds;
 mod state;
+mod updater;
 
 use tauri::{Emitter, Manager};
 
@@ -25,6 +26,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // Audio-Thread starten. Seine Meldungen gehen als Ereignis "player"
             // an die Oberfläche.
@@ -59,6 +61,7 @@ fn main() {
             app.manage(resume);
             app.manage(auto.clone());
             auto_pause::start(app.handle(), auto);
+            updater::start(app.handle());
             // Bibliothek beim Start auffrischen (nur geänderte Dateien werden gelesen).
             let has_folders = app
                 .state::<state::AppState>()
@@ -98,6 +101,8 @@ fn main() {
             commands::player,
             auto_pause::auto_pause_set,
             resume::resume_last,
+            updater::update_check,
+            updater::update_install,
             commands::readme_text,
             commands::open_link,
             commands::set_hit_regions,

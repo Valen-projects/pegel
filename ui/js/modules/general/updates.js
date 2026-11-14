@@ -1,0 +1,61 @@
+/*
+ * Modul: Updates (nur für das AppImage, siehe src-tauri/src/updater.rs).
+ *
+ * Kurz nach dem Start fragt Pegel nach, ob es eine neuere Version gibt. Wenn
+ * ja: Hinweis in der Anzeige und oben im Menü "Update auf Version … installieren".
+ * Solange Updates ausgeschaltet sind (bis zur ersten Veröffentlichung),
+ * meldet der Kern nie etwas – dann zeigt dieses Modul auch nichts an.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+(function (Pegel) {
+  'use strict';
+
+  /** So lange nach dem Start warten (Pegel soll erst in Ruhe hochfahren). */
+  const CHECK_DELAY_MS = 5000;
+
+  Pegel.modules.register({
+    id: 'general.updates',
+    type: 'general',
+    name: 'Updates',
+
+    start(ctx) {
+      const { platform, events } = ctx;
+      const available = Boolean(platform && platform.available);
+      let update = null; // { version, currentVersion, notes }
+      let installing = false;
+
+      const notice = (message) => events.emit('playlist:notice', { message });
+
+      async function check() {
+        try {
+          update = await platform.invoke('update_check');
+        } catch (err) {
+          console.warn('[Pegel] Nach Updates suchen fehlgeschlagen:', err);
+          update = null;
+        }
+        if (update) notice(`Neue Version ${update.version} verfügbar – Menü → Update installieren`);
+      }
+
+      async function install() {
+        if (!update || installing) return;
+        installing = true;
+        notice(`Update auf Version ${update.version} wird geladen …`);
+        try {
+          await platform.invoke('update_install'); // startet Pegel danach neu
+        } catch (err) {
+          installing = false;
+          notice(`Update fehlgeschlagen: ${err}`);
+        }
+      }
+
+      if (available) events.on('core:ready', () => setTimeout(check, CHECK_DELAY_MS));
+
+      return {
+        /** Gefundenes Update oder null. */
+        pending: () => (installing ? null : update),
+        install,
+      };
+    },
+  });
+})(window.Pegel);

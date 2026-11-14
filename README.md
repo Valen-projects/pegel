@@ -24,6 +24,15 @@ Dann im Pegel-Ordner:
 
 Das Bauen dauert einige Minuten. Danach ist **Pegel** im Anwendungsmenü zu finden. Installiert wird nur für deinen Benutzer (`~/.local/bin/pegel`), ohne Administrator-Rechte. Deine Einstellungen bleiben beim Aktualisieren und Entfernen erhalten.
 
+### Als Paket (AppImage, .deb, .rpm)
+
+Zum Weitergeben baut `./werkzeuge/pakete-bauen.sh` (einmalig vorher: `cargo install tauri-cli --version "^2" --locked`) drei Pakete in den Ordner `pakete/`:
+
+- **AppImage** – eine einzige Datei, läuft auf fast jedem Linux ohne Installation: ausführbar machen (`chmod +x Pegel_*.AppImage` oder im Dateimanager unter „Eigenschaften“) und starten.
+- **.deb** für Debian, Ubuntu, Linux Mint …, **.rpm** für Fedora, openSUSE …
+
+**Updates:** Das AppImage kann sich selbst aktualisieren. Gibt es eine neue Version, erscheint ein Hinweis in der Anzeige und oben im Menü **Update auf Version … installieren**. Pegel lädt sie, prüft die digitale Unterschrift und startet neu. *Bis zur ersten Veröffentlichung ist das noch ausgeschaltet.* Die .deb-/.rpm-Pakete und die Installation über `installieren.sh` aktualisiert man, indem man die neue Fassung drüber installiert.
+
 ## Musik laden und Playlist
 
 Klicke im Player auf das **Ordner-Symbol** und wähle deinen Musikordner. Pegel durchsucht ihn samt Unterordnern nach **MP3, FLAC, OGG und M4A** und liest Titel, Interpret, Album und Länge aus. Fehlen diese Angaben, nimmt Pegel den Dateinamen (zum Beispiel „Interpret - Titel.mp3“). Versteckte Ordner werden übersprungen.

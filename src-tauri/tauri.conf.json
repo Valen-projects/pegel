@@ -27,12 +27,37 @@
     }
   },
   "bundle": {
-    "active": false,
+    "active": true,
+    "targets": [
+      "appimage",
+      "deb",
+      "rpm"
+    ],
+    "createUpdaterArtifacts": true,
+    "category": "Music",
+    "shortDescription": "Kompakter Open-Source-Musikplayer",
+    "longDescription": "Pegel ist ein kompakter Musikplayer im Geist der klassischen Desktop-Player: Playlist, Equalizer, Bibliothek, Spektrum-Anzeige und Skins.",
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../LICENSE",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.png"
-    ]
+    ],
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZGNDJENUFGRDVCQTk3RDIKUldUU2w3clZyOVZDYi80NjNvMkhQWU45YlBYSnZINzZxakMxVzJ2RlM3OFpFYzQ5ai85bVZxSm4K",
+      "endpoints": [
+        "https://github.com/Valen-projects/pegel/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
+    }
   }
 }

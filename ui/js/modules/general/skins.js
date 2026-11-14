@@ -124,7 +124,11 @@
         const own = userSkins.filter((s) => s.kind !== 'classic');
         const classic = userSkins.filter((s) => s.kind === 'classic');
         const isClassic = current.startsWith('klassisch:');
+        const updates = Pegel.modules.get('general.updates');
+        const update = updates && updates.pending();
         const items = [
+          update && { label: `Update auf Version ${update.version} installieren`, onSelect: () => updates.install() },
+          update && { separator: true },
           {
             label: 'Fenster',
             submenu: WINDOW_ITEMS.map(([id, label]) => ({
