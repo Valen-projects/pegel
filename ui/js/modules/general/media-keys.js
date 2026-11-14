@@ -21,6 +21,7 @@
     next: 'cmd:next',
     previous: 'cmd:prev',
     stop: 'cmd:stop',
+    quit: 'cmd:quit', // "Beenden" aus dem Medien-Bedienfeld des Systems
   };
 
   Pegel.modules.register({

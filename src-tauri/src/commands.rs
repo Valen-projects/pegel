@@ -129,6 +129,7 @@ pub fn set_hit_regions(window: tauri::WebviewWindow, regions: Vec<HitRect>) -> R
 /// Beendet Pegel.
 #[tauri::command]
 pub fn quit(app: tauri::AppHandle) {
+    crate::freeze_before_exit(&app);
     app.exit(0);
 }
 

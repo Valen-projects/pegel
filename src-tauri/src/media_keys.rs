@@ -99,6 +99,7 @@ fn create(app: &AppHandle) -> Result<MediaControls, String> {
                 MediaControlEvent::Next => "next",
                 MediaControlEvent::Previous => "previous",
                 MediaControlEvent::Stop => "stop",
+                MediaControlEvent::Quit => "quit",
                 _ => return, // Lautstärke, Spulen usw. bleiben beim System bzw. in Pegel
             };
             let _ = handle.emit("media", action);

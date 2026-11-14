@@ -31,6 +31,10 @@ struct Point {
 
 pub struct Resume {
     file: PathBuf,
+    /// Pegel wird beendet: nichts mehr ändern. Beim Herunterfahren schließt
+    /// sich die Tonausgabe, der Titel scheint "zu Ende" und es ginge sonst mit
+    /// dem nächsten Titel an Stelle 0 weiter – das darf nicht gespeichert werden.
+    frozen: std::sync::atomic::AtomicBool,
     inner: Mutex<(Point, Option<Instant>, Point)>, // (aktuell, zuletzt gespeichert um, gespeicherter Stand)
 }
 
@@ -38,10 +42,31 @@ pub type SharedResume = Arc<Resume>;
 
 impl Resume {
     pub fn new(data_dir: &std::path::Path) -> SharedResume {
-        Arc::new(Self { file: data_dir.join("resume.json"), inner: Mutex::new(Default::default()) })
+        Arc::new(Self {
+            file: data_dir.join("resume.json"),
+            frozen: std::sync::atomic::AtomicBool::new(false),
+            inner: Mutex::new(Default::default()),
+        })
+    }
+
+    /// Beim Beenden: aktuellen Stand sichern, danach nichts mehr ändern.
+    pub fn freeze(&self) {
+        if self.frozen.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
+        let Ok(mut g) = self.inner.lock() else { return };
+        if g.0 != g.2 {
+            g.2 = g.0.clone();
+            let point = g.0.clone();
+            drop(g);
+            self.save(&point);
+        }
     }
 
     pub fn on_player_event(&self, event: &PlayerEvent) {
+        if self.frozen.load(std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
         let Ok(mut g) = self.inner.lock() else { return };
         let now = match event {
             PlayerEvent::TrackChanged { track, resumed, .. } => {

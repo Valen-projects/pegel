@@ -98,6 +98,19 @@ fn main() {
             commands::minimize_app,
             commands::quit,
         ])
-        .run(tauri::generate_context!())
-        .expect("Pegel konnte nicht gestartet werden");
+        .build(tauri::generate_context!())
+        .expect("Pegel konnte nicht gestartet werden")
+        .run(|app, event| {
+            // Auch beim Beenden von außen (Abmelden, Fenster schließen) die Stelle sichern.
+            if let tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit = event {
+                freeze_before_exit(app);
+            }
+        });
+}
+
+/// Vor dem Beenden: Stelle zum Fortsetzen sichern und einfrieren.
+pub(crate) fn freeze_before_exit(app: &tauri::AppHandle) {
+    if let Some(resume) = app.try_state::<resume::SharedResume>() {
+        resume.freeze();
+    }
 }
