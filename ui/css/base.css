@@ -556,6 +556,18 @@ html.pg-overlay body { background: transparent; }
 .pg-popmenu-item:hover .pg-popmenu-arrow,
 .pg-popmenu-item.is-open .pg-popmenu-arrow { color: inherit; }
 .pg-popmenu-sep { height: 1px; margin: 3px 4px; background: var(--pg-bevel-dark); }
+.pg-popmenu-form { display: flex; gap: 3px; padding: 3px 4px 3px 20px; }
+.pg-popmenu-form input {
+  flex: 1;
+  min-width: 0;
+  width: 150px;
+  padding: 1px 4px;
+  background: var(--pg-input-bg);
+  color: var(--pg-input-text);
+  border: 1px solid;
+  border-color: var(--pg-bevel-dark) var(--pg-bevel-light) var(--pg-bevel-light) var(--pg-bevel-dark);
+  font-size: 11px;
+}
 .pg-popmenu-note {
   max-width: 260px;
   padding: 3px 6px 3px 20px;

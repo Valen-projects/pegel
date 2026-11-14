@@ -11,6 +11,9 @@
  *   { label, submenu: [ … ] }           öffnet ein Untermenü (▸)
  *   { label, disabled: true }           ausgegraut
  *   { note: 'Text' }                    Hinweis, nicht anklickbar
+ *   { input: { placeholder, value, button, onSubmit(text) } }
+ *                                       Eingabefeld mit Knopf (z. B. Namen speichern);
+ *                                       onSubmit gibt einen Fehlertext zurück oder nichts
  *   { separator: true }                 Trennlinie
  *
  * Bedienung: Maus (Untermenüs öffnen beim Drüberfahren oder Klicken) und
@@ -75,6 +78,10 @@
         el.append(s);
         return;
       }
+      if (it.input) {
+        el.append(inputRow(it.input));
+        return;
+      }
       if (it.note) {
         const n = document.createElement('div');
         n.className = 'pg-popmenu-note';
@@ -110,6 +117,37 @@
       b._item = it;
     });
     return { el, buttons };
+  }
+
+  function inputRow(o) {
+    const form = document.createElement('form');
+    form.className = 'pg-popmenu-form';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 40;
+    input.placeholder = o.placeholder || '';
+    input.value = o.value || '';
+    input.setAttribute('aria-label', o.placeholder || 'Eingabe');
+    const btn = document.createElement('button');
+    btn.type = 'submit';
+    btn.className = 'pg-btn pg-btn-mini';
+    btn.textContent = o.button || 'OK';
+    form.append(input, btn);
+    input.addEventListener('input', () => input.setCustomValidity(''));
+    input.addEventListener('pointerenter', () => clearTimeout(hoverTimer));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return input.focus();
+      const err = o.onSubmit ? o.onSubmit(text) : null;
+      if (err) {
+        input.setCustomValidity(err);
+        input.reportValidity();
+        return;
+      }
+      close();
+    });
+    return form;
   }
 
   function activate(depth, b, it) {
@@ -236,6 +274,7 @@
     'keydown',
     (e) => {
       if (!isOpen()) return;
+      if (e.target instanceof HTMLInputElement && e.key !== 'Escape') return; // Tippen nicht stören
       const depth = levels.findIndex((l) => l.el.contains(document.activeElement));
       const l = levels[depth];
       const cur = l ? l.buttons.filter((b) => !b.disabled).indexOf(document.activeElement) : -1;

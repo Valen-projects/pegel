@@ -78,10 +78,7 @@
         <div class="pg-eq-top">
           <button class="pg-btn pg-btn-mini" type="button" data-ref="power" aria-pressed="false"
                   title="Equalizer ein-/ausschalten">AN</button>
-          <div class="pg-eq-presets">
-            <button class="pg-btn pg-btn-mini" type="button" data-ref="presetBtn" aria-haspopup="menu" aria-expanded="false">Voreinstellungen ▾</button>
-            <div class="pg-menu" data-ref="menu" role="menu" hidden></div>
-          </div>
+          <button class="pg-btn pg-btn-mini" type="button" data-ref="presetBtn" aria-haspopup="menu" aria-expanded="false">Voreinstellungen ▾</button>
           <span class="pg-eq-name" data-ref="name" aria-live="polite"></span>
         </div>
         <div class="pg-eq-panel" data-ref="panel">
@@ -205,118 +202,65 @@
         apply();
       }
 
-      function buildMenu() {
-        const m = refs.menu;
-        m.replaceChildren();
-        const item = (text, onClick, extra) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'pg-menu-item';
-          b.setAttribute('role', 'menuitem');
-          b.textContent = text;
-          if (state.preset === text) b.classList.add('is-active');
-          b.addEventListener('click', onClick);
-          if (!extra) {
-            m.append(b);
-            return b;
-          }
-          const row = document.createElement('div');
-          row.className = 'pg-menu-row';
-          row.append(b, extra);
-          m.append(row);
-          return b;
-        };
-        const heading = (text) => {
-          const h = document.createElement('div');
-          h.className = 'pg-menu-heading';
-          h.textContent = text;
-          m.append(h);
-        };
-
-        heading('Klangbilder');
-        PRESETS.forEach((p) => item(p.name, () => (choosePreset(p), closeMenu())));
-
-        heading('Eigene');
-        if (!customPresets.length) {
-          const none = document.createElement('div');
-          none.className = 'pg-menu-note';
-          none.textContent = 'Noch keine gespeichert.';
-          m.append(none);
-        }
-        customPresets.forEach((p) => {
-          const del = document.createElement('button');
-          del.type = 'button';
-          del.className = 'pg-menu-del';
-          del.title = `„${p.name}“ löschen`;
-          del.setAttribute('aria-label', `Voreinstellung ${p.name} löschen`);
-          del.innerHTML = ui.icon('close');
-          del.addEventListener('click', (e) => {
-            e.stopPropagation();
-            customPresets = customPresets.filter((c) => c !== p);
-            settings.set('eqPresets', customPresets);
-            matchPreset();
-            render();
-            buildMenu();
+      /** Einträge für das Aufklapp-Menü "Voreinstellungen". */
+      function menuItems() {
+        const pick = (p) => ({ label: p.name, checked: state.preset === p.name, onSelect: () => choosePreset(p) });
+        const items = [
+          { label: 'Klangbilder', submenu: PRESETS.map(pick) },
+          { label: 'Eigene', submenu: customPresets.length ? customPresets.map(pick) : [{ note: 'Noch keine gespeichert.' }] },
+        ];
+        if (customPresets.length) {
+          items.push({
+            label: 'Eigene löschen',
+            submenu: customPresets.map((p) => ({
+              label: p.name,
+              onSelect: () => {
+                customPresets = customPresets.filter((c) => c !== p);
+                settings.set('eqPresets', customPresets);
+                matchPreset();
+                apply();
+              },
+            })),
           });
-          item(p.name, () => (choosePreset(p), closeMenu()), del);
-        });
-
-        // Speichern: Name eintippen, Enter oder "Speichern".
-        const form = document.createElement('form');
-        form.className = 'pg-menu-save';
-        form.innerHTML = `
-          <input type="text" maxlength="40" placeholder="Name für aktuelle Einstellung" aria-label="Name der neuen Voreinstellung">
-          <button class="pg-btn pg-btn-mini" type="submit">Speichern</button>`;
-        const input = form.querySelector('input');
-        if (state.preset !== CUSTOM && !PRESETS.some((p) => p.name === state.preset)) input.value = state.preset;
-        form.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const name = input.value.trim().slice(0, 40);
-          if (!name) {
-            input.focus();
-            return;
+        }
+        items.push(
+          { separator: true },
+          { note: 'Aktuelle Einstellung speichern:' },
+          {
+            input: {
+              placeholder: 'Name',
+              value: state.preset !== CUSTOM && !PRESETS.some((p) => p.name === state.preset) ? state.preset : '',
+              button: 'Speichern',
+              onSubmit: savePreset,
+            },
           }
-          if (PRESETS.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
-            input.setCustomValidity('Diesen Namen hat schon ein fertiges Klangbild.');
-            input.reportValidity();
-            return;
-          }
-          const entry = { name, preamp: state.preamp, bands: state.bands.slice() };
-          const idx = customPresets.findIndex((c) => c.name.toLowerCase() === name.toLowerCase());
-          if (idx >= 0) customPresets[idx] = entry; // gleicher Name = überschreiben
-          else customPresets.push(entry);
-          settings.set('eqPresets', customPresets);
-          clearReadout();
-          state.preset = name;
-          apply();
-          closeMenu();
-        });
-        input.addEventListener('input', () => input.setCustomValidity(''));
-        heading('Speichern');
-        m.append(form);
+        );
+        return items;
       }
 
-      function openMenu() {
-        buildMenu();
-        refs.menu.hidden = false;
-        refs.presetBtn.setAttribute('aria-expanded', 'true');
-        win.root.classList.add('has-menu');
-      }
-      function closeMenu() {
-        refs.menu.hidden = true;
-        refs.presetBtn.setAttribute('aria-expanded', 'false');
-        win.root.classList.remove('has-menu');
+      /** Speichern unter einem Namen. Gibt bei Problemen einen Hinweis zurück. */
+      function savePreset(text) {
+        const name = text.trim().slice(0, 40);
+        if (PRESETS.some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'Diesen Namen hat schon ein fertiges Klangbild.';
+        const entry = { name, preamp: state.preamp, bands: state.bands.slice() };
+        const idx = customPresets.findIndex((c) => c.name.toLowerCase() === name.toLowerCase());
+        if (idx >= 0) customPresets[idx] = entry; // gleicher Name = überschreiben
+        else customPresets.push(entry);
+        settings.set('eqPresets', customPresets);
+        clearReadout();
+        state.preset = name;
+        apply();
+        return null;
       }
 
-      refs.presetBtn.addEventListener('click', () => (refs.menu.hidden ? openMenu() : closeMenu()));
-      document.addEventListener('pointerdown', (e) => {
-        if (!refs.menu.hidden && !e.target.closest('.pg-eq-presets')) closeMenu();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !refs.menu.hidden) closeMenu();
-      });
+      /** Menü an einem Knopf öffnen (auch vom klassischen Equalizer aus). */
+      function togglePresets(anchorEl) {
+        Pegel.menu.toggle(anchorEl || refs.presetBtn, menuItems, 'eq-presets');
+      }
+
+      refs.presetBtn.addEventListener('click', () => togglePresets(refs.presetBtn));
       events.on('window:changed', ({ id, visible, minimized }) => {
-        if (id === 'equalizer' && (!visible || minimized)) closeMenu();
+        if (id === 'equalizer' && (!visible || minimized) && Pegel.menu.owner() === 'eq-presets') Pegel.menu.close();
       });
 
       // --- Start -----------------------------------------------------------
@@ -325,6 +269,10 @@
 
       return {
         getSettings: () => ({ enabled: state.enabled, preamp: state.preamp, bands: state.bands.slice() }),
+        /** Regler setzen: key = 'pre' oder 0 … 9, Wert in dB. */
+        setBand: (key, db) => setSlider(key === 'pre' ? preSlider : bandSliders[key], db),
+        togglePower: () => refs.power.click(),
+        togglePresets,
         presets: () => [...PRESETS, ...customPresets].map((p) => p.name),
       };
     },

@@ -15,6 +15,9 @@
  *   classic:off          ausschalten (normales Pegel-Design)
  *   cmd:classic-scale n  Vergrößerung 1, 2 oder 3
  *
+ * Meldet:  classic:render (Skin gezeichnet/neu gezeichnet), classic:clear
+ * Equalizer, Playlist, Bibliothek und Info zeichnet general.classic-windows.
+ *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 (function (Pegel) {
@@ -536,6 +539,7 @@
         mount();
         colors = null;
         renderAll();
+        events.emit('classic:render'); // Equalizer, Playlist & Co. (general.classic-windows)
         windows.applyLayout();
         events.emit('skin:changed', { id: skin.id, classic: true });
       }
@@ -564,6 +568,7 @@
         document.querySelectorAll('.pg-cl-options').forEach((b) => b.remove());
         styleEl.textContent = '';
         root.classList.remove('pg-classic');
+        events.emit('classic:clear');
         windows.applyLayout();
       }
 
@@ -623,6 +628,14 @@
       return {
         isActive: () => active,
         scale: () => S,
+        // Für general.classic-windows:
+        skin: () => skin,
+        bg,
+        px,
+        box,
+        textStrip,
+        fontChars,
+        mix,
       };
     },
   });

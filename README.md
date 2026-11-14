@@ -95,7 +95,7 @@ Zehn Regler von 31 Hz (tiefer Bass) bis 16 kHz (feine Höhen), dazu links die **
 
 - **AN/AUS** schaltet den Equalizer ein und aus. Die Einstellungen bleiben dabei erhalten.
 - Regler **ziehen**, mit dem **Mausrad** in 1-dB-Schritten verstellen oder per **Doppelklick** auf 0 setzen. Rechts oben steht kurz der eingestellte Wert.
-- **Voreinstellungen** bietet fertige Klangbilder (Rock, Pop, Jazz, Klassik, Elektronisch, Hip-Hop, Mehr Bass, Mehr Höhen, Leise hören, Kopfhörer, Kleine Lautsprecher, Sprache & Podcast). Darunter kannst du die aktuelle Einstellung unter einem eigenen Namen **speichern** und eigene mit **×** wieder löschen.
+- **Voreinstellungen** klappt ein Menü auf: unter **Klangbilder** fertige Klangbilder (Rock, Pop, Jazz, Klassik, Elektronisch, Hip-Hop, Mehr Bass, Mehr Höhen, Leise hören, Kopfhörer, Kleine Lautsprecher, Sprache & Podcast), unter **Eigene** deine gespeicherten. Ganz unten kannst du die aktuelle Einstellung unter einem eigenen Namen **speichern**; **Eigene löschen** entfernt sie wieder.
 - Bei starker Anhebung den Klang mit der Vorverstärkung etwas leiser machen, sonst kann es verzerren. Die fertigen Klangbilder tun das schon von selbst.
 
 Die Spektrum-Anzeige zeigt den Klang nach dem Equalizer, also das, was du hörst.
@@ -121,12 +121,14 @@ Pegel kann auch klassische Skins im verbreiteten `.wsz`-Format anzeigen. **Pegel
 - im Menü unter **Klassische Skins (.wsz)** auf **Klassischen Skin einfügen …** klicken und die `.wsz`-Datei wählen, **oder**
 - die `.wsz`-Datei einfach aus dem Dateimanager auf ein Pegel-Fenster ziehen.
 
-Pegel prüft die Datei, legt eine Kopie im Skin-Ordner (Unterordner `klassisch`) ab und schaltet den Skin gleich ein. Der Player wird dann aus den Bildern des Skins gezeichnet: Knöpfe, Zeitanzeige, Lauftext, Lautstärke, Balance, Fortschrittsbalken, Mono/Stereo, Zufall/Wiederholen und das Spektrum mit den Farben des Skins. Playlist und Bibliothek übernehmen die Listenfarben des Skins.
+Pegel prüft die Datei, legt eine Kopie im Skin-Ordner (Unterordner `klassisch`) ab und schaltet den Skin gleich ein. Player, Equalizer und Playlist werden dann aus den Bildern des Skins gezeichnet. Im Player: Knöpfe, Zeitanzeige, Lauftext, Lautstärke, Balance, Fortschrittsbalken, Mono/Stereo, Zufall/Wiederholen und das Spektrum mit den Farben des Skins. Playlist und Bibliothek übernehmen die Listenfarben des Skins.
 
 - **Menü** im klassischen Player: der kleine Knopf oben links in der Titelleiste. Unter **Fenster** stehen dort auch Playlist, Equalizer, Bibliothek und Info.
 - **Balance:** der kleine Regler neben der Lautstärke verschiebt den Ton nach links oder rechts. In der Mitte rastet er ein, ein Doppelklick stellt ihn auf Mitte.
 - **Größe:** Im Menü gibt es unter **Größe** die Stufen **1×, 2×, 3×**. Klassische Skins sind sehr klein (275 × 116 Bildpunkte), deshalb ist 2× voreingestellt.
-- Equalizer und Playlist zeigen vorerst noch das Pegel-Design mit den Farben des Skins. Der klassische Look für beide folgt.
+- **Equalizer:** ganz aus den Skin-Bildern – Regler (ziehen, Mausrad, Doppelklick = 0 dB), **ON** schaltet ein und aus, die Kurve zeigt die Einstellung, **PRESETS** öffnet die Voreinstellungen. Den Knopf **AUTO** gibt es in Pegel nicht.
+- **Playlist:** im Rahmen des Skins. Unten links öffnen **+** (hinzufügen) und **−** (entfernen) die Menüs, unten rechts das Listen-Menü (Speichern, Öffnen, Sortieren); daneben die kleinen Bedienknöpfe, Titelzahl, Gesamtlänge und Spielzeit.
+- **Bibliothek und Info** bekommen ebenfalls den Rahmen des Skins und seine Farben.
 
 ## Fenster
 
@@ -146,7 +148,6 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 ## Geplant
 
-- klassische Skins: Equalizer und Playlist ebenfalls im klassischen Look
 - weitere Musikquellen: Jellyfin, Navidrome
 - Android-App mit angepasster Oberfläche
 
