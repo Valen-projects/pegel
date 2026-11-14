@@ -11,6 +11,7 @@
 mod auto_pause;
 mod commands;
 mod cover_cmds;
+mod jellyfin_cmds;
 mod library_cmds;
 mod media_keys;
 mod overlay;
@@ -57,6 +58,13 @@ fn main() {
                     cover_cmds::on_track_changed(&handle, &media, *index, &track.path);
                 }
             });
+            // Jellyfin: Titel vom Server streamen bzw. heruntergeladene Datei spielen
+            let download_dir = app.path().audio_dir().or_else(|_| app.path().home_dir()).ok().map(|d| d.join("Jellyfin"));
+            let jellyfin = jellyfin_cmds::Jellyfin::open(&data_dir, download_dir);
+            let resolver_jf = jellyfin.clone();
+            player.set_resolver(std::sync::Arc::new(move |track| resolver_jf.resolve(track)));
+            let jellyfin_connected = jellyfin.has_session();
+            app.manage(jellyfin);
             app.manage(state::AppState::new(player, data_dir));
             app.manage(resume);
             app.manage(auto.clone());
@@ -70,6 +78,10 @@ fn main() {
                 .is_ok_and(|lib| !lib.folders().is_empty());
             if has_folders {
                 library_cmds::start_scan(app.handle());
+            }
+            // Jellyfin-Liste beim Start auffrischen (die alte ist sofort da).
+            if jellyfin_connected {
+                jellyfin_cmds::start_fetch(app.handle());
             }
             Ok(())
         })
@@ -92,6 +104,15 @@ fn main() {
             library_cmds::library_rescan,
             library_cmds::playlist_add_library,
             cover_cmds::library_cover,
+            jellyfin_cmds::jellyfin_get,
+            jellyfin_cmds::jellyfin_login,
+            jellyfin_cmds::jellyfin_logout,
+            jellyfin_cmds::jellyfin_refresh,
+            jellyfin_cmds::jellyfin_set_download_dir,
+            jellyfin_cmds::jellyfin_download,
+            jellyfin_cmds::jellyfin_delete_downloads,
+            jellyfin_cmds::playlist_add_jellyfin,
+            jellyfin_cmds::jellyfin_cover,
             skin_cmds::skins_list,
             skin_cmds::skins_open_folder,
             skin_cmds::skins_import_classic,

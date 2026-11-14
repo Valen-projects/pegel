@@ -872,6 +872,13 @@ html.pg-overlay body { background: transparent; }
   font-family: var(--pg-font-display);
 }
 .pg-lib-folder-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.pg-lib-folders .pg-lib-group { padding-left: 0; margin-top: 10px; }
+/* Anmeldung bei Jellyfin */
+.pg-lib-form { display: flex; flex-direction: column; gap: 6px; max-width: 26em; }
+.pg-lib-field { display: flex; flex-direction: column; gap: 2px; color: var(--pg-list-dim); }
+.pg-lib-field .pg-lib-search { flex: none; width: 100%; margin-left: 0; box-sizing: border-box; }
+.pg-lib-error { margin: 0; color: var(--pg-list-text); font-weight: 700; }
+.pg-lib-error::before { content: '⚠ '; }
 
 .pg-lib-footer { margin-top: 0; }
 

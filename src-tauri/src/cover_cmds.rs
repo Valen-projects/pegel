@@ -17,6 +17,7 @@ use pegel_core::cover;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::jellyfin_cmds::SharedJellyfin;
 use crate::media_keys::MediaKeys;
 use crate::state::AppState;
 
@@ -64,7 +65,7 @@ pub fn cover_file(data_dir: &Path, track: &Path) -> Option<PathBuf> {
     }
 }
 
-fn data_url(file: &Path) -> Option<String> {
+pub fn data_url(file: &Path) -> Option<String> {
     let bytes = std::fs::read(file).ok()?;
     Some(format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
@@ -97,8 +98,14 @@ struct CoverEvent {
 pub fn on_track_changed(app: &AppHandle, media: &Arc<MediaKeys>, index: u32, track: &Path) {
     let (app, media, track) = (app.clone(), media.clone(), track.to_path_buf());
     std::thread::spawn(move || {
-        let Some(state) = app.try_state::<AppState>() else { return };
-        let file = cover_file(&state.data_dir, &track);
+        let file = if pegel_core::jellyfin::item_id(&track).is_some() {
+            // Jellyfin: heruntergeladene Datei oder Bild vom Server
+            let Some(jf) = app.try_state::<SharedJellyfin>() else { return };
+            jf.cover_file(&track)
+        } else {
+            let Some(state) = app.try_state::<AppState>() else { return };
+            cover_file(&state.data_dir, &track)
+        };
         let url = file.as_deref().and_then(data_url);
         let _ = app.emit("cover", CoverEvent { index, url });
         media.set_cover(&track, file.as_deref());

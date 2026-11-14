@@ -22,6 +22,7 @@
 pub mod cover;
 pub mod eq;
 pub mod ffmpeg;
+pub mod jellyfin;
 pub mod library;
 pub mod local;
 pub mod order;
@@ -40,7 +41,7 @@ pub use library::{Library, ScanResult};
 pub use local::{load_paths, LocalFolder, PathsReport};
 pub use playlist::{Playlist, SortKey};
 pub use order::RepeatMode;
-pub use player::{PlaybackState, Player, PlayerEvent};
+pub use player::{Location, PlaybackState, Player, PlayerEvent, Resolver};
 pub use replaygain::ReplayGainMode;
 pub use source::{MusicSource, SourceError, SourceReport};
 pub use track::Track;

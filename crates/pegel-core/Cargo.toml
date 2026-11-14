@@ -26,3 +26,4 @@ zip = { version = "9.5.1", default-features = false, features = ["deflate"] }
 # Bilder: Skins (bmp, png) und Cover (jpeg, png)
 image = { version = "0.25.10", default-features = false, features = ["bmp", "png", "jpeg"] }
 rubato = "5.1.0"
+ureq = { version = "3.5.2", features = ["json"] }

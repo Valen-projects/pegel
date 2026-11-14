@@ -144,7 +144,7 @@ pub fn to_m3u(tracks: &[Track]) -> String {
 }
 
 /// Pfade aus einer M3U-Datei. Relative Pfade gelten ab dem Ordner der Datei.
-/// Internet-Adressen (http …) werden übersprungen.
+/// Internet-Adressen (http …) werden übersprungen, `jellyfin://…` bleibt.
 pub fn parse_m3u(text: &str, base_dir: &Path) -> Vec<PathBuf> {
     text.lines()
         .map(|l| l.trim().trim_start_matches('\u{feff}'))
@@ -152,6 +152,10 @@ pub fn parse_m3u(text: &str, base_dir: &Path) -> Vec<PathBuf> {
         .filter_map(|l| {
             if let Some(rest) = l.strip_prefix("file://") {
                 return Some(PathBuf::from(percent_decode(rest)));
+            }
+            // Titel vom Jellyfin-Server bleiben als Kennung erhalten.
+            if l.starts_with(crate::jellyfin::SCHEME) {
+                return Some(PathBuf::from(l));
             }
             if l.contains("://") {
                 return None;

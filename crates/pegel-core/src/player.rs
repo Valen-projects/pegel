@@ -66,7 +66,19 @@ pub enum PlayerEvent {
     Modes { shuffle: bool, repeat: RepeatMode },
 }
 
+/// Wo ein Titel, der nicht als Datei vorliegt (z. B. `jellyfin://…`), tatsächlich herkommt.
+pub enum Location {
+    /// Lokale Datei (z. B. heruntergeladen)
+    File(std::path::PathBuf),
+    /// Netzadresse der Originaldatei; `gain`: Lautstärke-Angleichung des Servers (dB)
+    Stream { url: String, gain: Option<f32> },
+}
+
+/// Findet zu einem Titel mit Pseudo-Pfad die tatsächliche Quelle.
+pub type Resolver = std::sync::Arc<dyn Fn(&Track) -> Result<Location, String> + Send + Sync>;
+
 enum Command {
+    SetResolver(Resolver),
     SetPlaylist(Vec<Track>),
     UpdatePlaylist(Vec<Track>),
     PlayIndex(u32),
@@ -177,6 +189,10 @@ impl Player {
     pub fn set_balance(&self, balance: f32) {
         self.send(Command::SetBalance(balance));
     }
+    /// Quelle für Titel, die keine Dateien sind (Jellyfin …).
+    pub fn set_resolver(&self, resolver: Resolver) {
+        self.send(Command::SetResolver(resolver));
+    }
     /// Gleiche Lautstärke (ReplayGain) – wirkt sofort, auch auf den laufenden Titel.
     pub fn set_replay_gain(&self, mode: ReplayGainMode) {
         self.send(Command::SetReplayGain(mode));
@@ -232,6 +248,7 @@ struct AudioThread {
     /// Gleiche Lautstärke: Einstellung und Angaben des laufenden Titels.
     rg_mode: ReplayGainMode,
     rg_gains: Gains,
+    resolver: Option<Resolver>,
 }
 
 impl AudioThread {
@@ -256,6 +273,7 @@ impl AudioThread {
             last_spectrum: Instant::now(),
             rg_mode: ReplayGainMode::default(),
             rg_gains: Gains::default(),
+            resolver: None,
         }
     }
 
@@ -277,6 +295,7 @@ impl AudioThread {
 
     fn handle(&mut self, command: Command) {
         match command {
+            Command::SetResolver(r) => self.resolver = Some(r),
             Command::SetPlaylist(tracks) => {
                 self.stop();
                 self.order.reset(tracks.len());
@@ -498,8 +517,12 @@ impl AudioThread {
         self.stop_sink();
 
         let mut track = self.tracks[index].clone();
-        let mut source = match open_source(&track.path) {
-            Ok(source) => source,
+        let opened = self.open_track(&track);
+        let mut source = match opened {
+            Ok((source, gains)) => {
+                self.rg_gains = gains;
+                source
+            }
             Err(message) => {
                 self.current = Some(index);
                 self.emit(PlayerEvent::TrackFailed { index: index as u32, message });
@@ -527,7 +550,6 @@ impl AudioThread {
             }
         }
 
-        self.rg_gains = replaygain::read(&track.path);
         let device = self.device.as_ref().expect("Ausgabegerät ist geöffnet");
         let sink = rodio::Player::connect_new(device.mixer());
         sink.set_volume(self.output_volume());
@@ -552,6 +574,26 @@ impl AudioThread {
         self.set_state(if paused { PlaybackState::Paused } else { PlaybackState::Playing });
         self.emit_position();
         Ok(())
+    }
+
+    /// Tonquelle und ReplayGain-Angaben eines Titels – Datei, heruntergeladen oder Stream.
+    fn open_track(&self, track: &Track) -> Result<(TrackSource, Gains), String> {
+        // Normale Datei – alles andere hat ein Schema wie "jellyfin://"
+        if !track.path.to_string_lossy().contains("://") {
+            return Ok((open_source(&track.path)?, replaygain::read(&track.path)));
+        }
+        let resolver = self.resolver.as_ref().ok_or("Diese Quelle ist nicht verbunden.")?;
+        match resolver(track)? {
+            Location::File(path) => Ok((open_source(&path)?, replaygain::read(&path))),
+            Location::Stream { url, gain } => {
+                let known = match (track.channels, track.sample_rate) {
+                    (Some(c), Some(r)) => Some(crate::ffmpeg::StreamInfo { channels: c as u16, sample_rate: r, duration: track.duration }),
+                    _ => None,
+                };
+                let gains = Gains { track_gain: gain, ..Default::default() };
+                Ok((Box::new(crate::ffmpeg::FfmpegSource::open_url(&url, known)?), gains))
+            }
+        }
     }
 
     /// Lautstärke-Regler × Angleichung (ReplayGain) des laufenden Titels.

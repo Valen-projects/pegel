@@ -15,6 +15,7 @@ use serde::Serialize;
 use tauri::State;
 use tauri_plugin_dialog::DialogExt;
 
+use crate::jellyfin_cmds::SharedJellyfin;
 use crate::state::AppState;
 
 /// Musik-Dateiendungen für die Datei-Dialoge.
@@ -79,15 +80,52 @@ async fn load_in_background(paths: Vec<PathBuf>) -> Result<pegel_core::PathsRepo
         .map_err(|e| e.to_string())
 }
 
+/// Wie `load_in_background`, aber Jellyfin-Einträge (`jellyfin://…`) werden
+/// über die Jellyfin-Titelliste aufgelöst. Reihenfolge bleibt erhalten.
+async fn load_mixed(paths: Vec<PathBuf>, jf: SharedJellyfin) -> Result<pegel_core::PathsReport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut report = pegel_core::PathsReport::default();
+        let mut local = Vec::new();
+        let flush = |local: &mut Vec<PathBuf>, report: &mut pegel_core::PathsReport| {
+            if !local.is_empty() {
+                let r = load_paths(local);
+                report.tracks.extend(r.tracks);
+                report.unreadable += r.unreadable;
+                report.missing += r.missing;
+                local.clear();
+            }
+        };
+        for p in paths {
+            if pegel_core::jellyfin::item_id(&p).is_some() {
+                flush(&mut local, &mut report);
+                // Unbekannt (z. B. Liste noch nicht geladen): Platzhalter, spielt trotzdem.
+                let track = jf.track_for(&p).unwrap_or_else(|| Track {
+                    title: "Jellyfin-Titel".into(),
+                    format: "Jellyfin".into(),
+                    path: p.clone(),
+                    ..Default::default()
+                });
+                report.tracks.push(track);
+            } else {
+                local.push(p);
+            }
+        }
+        flush(&mut local, &mut report);
+        report
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// Beim Start: zuletzt benutzte Playlist wiederherstellen.
 #[tauri::command]
-pub async fn playlist_restore(state: State<'_, AppState>) -> Result<PlaylistView, String> {
+pub async fn playlist_restore(state: State<'_, AppState>, jf: State<'_, SharedJellyfin>) -> Result<PlaylistView, String> {
     let file = state.session_file();
     let Ok(text) = std::fs::read_to_string(&file) else {
         return Ok(PlaylistView::default()); // noch nie gespeichert
     };
     let paths = playlist::parse_m3u(&text, file.parent().unwrap_or(Path::new("/")));
-    let report = load_in_background(paths).await?;
+    let report = load_mixed(paths, jf.inner().clone()).await?;
     let mut list = state.playlist.lock().map_err(|e| e.to_string())?;
     list.replace(report.tracks);
     let view = PlaylistView {
@@ -130,7 +168,7 @@ pub async fn playlist_add(
 
 /// Playlist-Datei (M3U) öffnen – ersetzt die Liste.
 #[tauri::command]
-pub async fn playlist_open_file(state: State<'_, AppState>, path: String) -> Result<PlaylistView, String> {
+pub async fn playlist_open_file(state: State<'_, AppState>, jf: State<'_, SharedJellyfin>, path: String) -> Result<PlaylistView, String> {
     let path = PathBuf::from(path);
     let text = std::fs::read(&path).map_err(|e| format!("Datei nicht lesbar ({e})"))?;
     // Ältere .m3u-Dateien sind manchmal nicht UTF-8 – dann so gut es geht lesen.
@@ -139,7 +177,7 @@ pub async fn playlist_open_file(state: State<'_, AppState>, path: String) -> Res
     if entries.is_empty() {
         return Err("In der Datei stehen keine Titel.".into());
     }
-    let report = load_in_background(entries).await?;
+    let report = load_mixed(entries, jf.inner().clone()).await?;
     let mut list = state.playlist.lock().map_err(|e| e.to_string())?;
     list.replace(report.tracks);
     let view = PlaylistView {

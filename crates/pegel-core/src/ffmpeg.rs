@@ -11,9 +11,12 @@
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::ffi::OsString;
 use std::io::{BufReader, Read};
 use std::num::NonZero;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(test)]
+use std::path::PathBuf;
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::time::Duration;
 
@@ -140,7 +143,9 @@ pub fn read_info(path: &Path) -> Result<TrackInfo, String> {
 
 /// Tonquelle, die FFmpeg im Hintergrund entpacken lässt.
 pub struct FfmpegSource {
-    path: PathBuf,
+    /// Datei oder Netzadresse
+    input: OsString,
+    is_url: bool,
     channels: ChannelCount,
     sample_rate: SampleRate,
     duration: Option<Duration>,
@@ -151,8 +156,23 @@ pub struct FfmpegSource {
 impl FfmpegSource {
     pub fn open(path: &Path) -> Result<Self, String> {
         let info = stream_info(path)?;
+        Self::open_input(path.as_os_str().to_owned(), false, info)
+    }
+
+    /// Netzadresse (z. B. Jellyfin) abspielen. Kanäle und Rate kommen vom
+    /// Server; fehlen sie, fragt Pegel ffprobe.
+    pub fn open_url(url: &str, known: Option<StreamInfo>) -> Result<Self, String> {
+        let info = match known {
+            Some(i) => i,
+            None => stream_info(Path::new(url))?,
+        };
+        Self::open_input(url.into(), true, info)
+    }
+
+    fn open_input(input: OsString, is_url: bool, info: StreamInfo) -> Result<Self, String> {
         let mut source = Self {
-            path: path.to_path_buf(),
+            input,
+            is_url,
             channels: NonZero::new(info.channels).ok_or("Kanalzahl unbekannt")?,
             sample_rate: NonZero::new(info.sample_rate).ok_or("Abtastrate unbekannt")?,
             duration: info.duration.map(Duration::from_secs_f64),
@@ -167,11 +187,15 @@ impl FfmpegSource {
         self.stop();
         let mut cmd = Command::new("ffmpeg");
         cmd.args(["-nostdin", "-v", "error"]);
+        if self.is_url {
+            // kurze Netz-Aussetzer überbrücken
+            cmd.args(["-reconnect", "1", "-reconnect_on_network_error", "1", "-reconnect_delay_max", "5"]);
+        }
         if !at.is_zero() {
             cmd.args(["-ss", &format!("{:.6}", at.as_secs_f64())]);
         }
         cmd.arg("-i")
-            .arg(&self.path)
+            .arg(&self.input)
             .args(["-map", "0:a:0", "-vn", "-f", "f32le", "-acodec", "pcm_f32le"])
             .args(["-ac", &self.channels.to_string(), "-ar", &self.sample_rate.to_string()])
             .arg("-")

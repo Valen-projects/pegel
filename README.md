@@ -109,6 +109,18 @@ Die Bibliothek ist deine ganze Sammlung, unabhängig von der Playlist. Öffnen m
 - **Abspielen:** Doppelklick auf einen Titel hängt ihn ans Ende der Playlist und spielt ihn sofort. Die übrige Playlist bleibt erhalten.
 - **▶ Abspielen** ersetzt die Playlist durch die Auswahl, **+ Anhängen** setzt die Auswahl ans Ende der Playlist. Ist nichts ausgewählt, gilt es für alles Angezeigte. Auswählen geht wie in der Playlist (Strg, Shift, Strg+A).
 
+## Jellyfin
+
+Liegt deine Musik auf einem [Jellyfin](https://jellyfin.org)-Server, kann Pegel sie von dort abspielen (streamen) und einzelne Titel herunterladen.
+
+- **Verbinden:** In der Bibliothek links unter „Jellyfin“ auf **Verbindung**. Server-Adresse (z. B. `http://192.168.1.20:8096`), Benutzername und Passwort eingeben, **Anmelden**. Pegel speichert nur einen Zugangsschlüssel, nicht dein Passwort. **Abmelden** macht den Schlüssel ungültig.
+- **Stöbern und hören:** **Alle Titel**, **Interpreten**, **Alben** und **Genres** funktionieren wie bei den eigenen Musikordnern. Abspielen, Anhängen und Doppelklick ebenso. Die Titel werden in Originalqualität gestreamt, nicht umgewandelt. Spulen geht auch.
+- **Herunterladen:** Titel oder ein Album auswählen (oder ein Album öffnen) und unten **⤓ Herunterladen**. Heruntergeladene Titel haben ein ✓ und stehen unter **Heruntergeladen**. Sie spielen auch ohne Verbindung zum Server, Pegel nimmt dann automatisch die Datei.
+- **Download-Ordner:** Standard ist `Musik/Jellyfin` im Benutzerordner, unter **Verbindung** änderbar. Darin liegen die Titel als `Interpret/Album/01 - Titel.flac`. **✕ Download löschen** (unter „Heruntergeladen“) entfernt die Datei wieder. Auf dem Server bleibt alles, wie es ist.
+- **Ohne Verbindung:** Die Titelliste bleibt vom letzten Mal gespeichert. Titel, die nicht heruntergeladen sind, werden beim Abspielen übersprungen.
+- **Titelliste auffrischen:** passiert bei jedem Start. Neue Alben auf dem Server holt man sofort mit **Titel neu laden** unter „Verbindung“.
+- Zum Abspielen braucht Pegel **FFmpeg** (wie bei Opus und WMA). Die Lautstärke-Angleichung des Servers wird übernommen, wenn „Gleiche Lautstärke“ eingeschaltet ist.
+
 ## Spektrum-Anzeige
 
 Unter der Zeit im Player tanzen während der Wiedergabe 20 Leuchtbalken: links die Bässe, rechts die Höhen. Die hellen Striche oben zeigen kurz die letzten Spitzen. Ein **Klick auf die Anzeige** schaltet sie aus und wieder ein. Ist sie aus oder der Player eingeklappt, rechnet Pegel das Spektrum gar nicht erst aus.
@@ -172,7 +184,7 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 ## Geplant
 
-- weitere Musikquellen: Jellyfin, Navidrome
+- weitere Musikquelle: Navidrome
 - Android-App mit angepasster Oberfläche
 
 ## Technik
