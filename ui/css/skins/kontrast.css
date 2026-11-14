@@ -1,0 +1,66 @@
+/*
+ * Name: Hoher Kontrast
+ *
+ * Schwarz, Weiß und Gelb – besonders gut lesbar.
+ *
+ * Eigener Pegel-Skin. Überschreibt nur die Farben aus themes/default.css.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+:root {
+  --pg-desktop-bg: #000000;
+  --pg-text: #ffffff;
+  --pg-text-dim: #e6e6e6;
+  --pg-text-strong: #ffff00;
+  --pg-accent: #ffff00;
+  --pg-focus: #00ffff;
+
+  --pg-window-bg: #000000;
+  --pg-window-shadow: none;
+  --pg-bevel-light: #ffffff;
+  --pg-bevel-dark: #9a9a9a;
+
+  --pg-titlebar-bg: #000000;
+  --pg-titlebar-text: #ffff00;
+  --pg-titlebar-text-inactive: #ffffff;
+  --pg-titlebar-grip: repeating-linear-gradient(to bottom, #ffffff 0 1px, transparent 1px 4px);
+
+  --pg-button-bg: #000000;
+  --pg-button-bg-hover: #333333;
+  --pg-button-bg-active: #555555;
+  --pg-button-text: #ffffff;
+
+  --pg-range-track: #333333;
+  --pg-range-fill: #ffff00;
+  --pg-thumb-bg: #ffffff;
+  --pg-thumb-light: #ffffff;
+
+  --pg-display-bg: #000000;
+  --pg-display-inset: #000000;
+  --pg-display-text: #ffff00;
+  --pg-display-dim: #ffffff;
+  --pg-display-glow: transparent;
+  --pg-display-off: #555555;
+  --pg-display-shadow: none;
+
+  --pg-vis-bg: none;
+  --pg-vis-bar-low: #ffff00;
+  --pg-vis-bar-high: #00ffff;
+  --pg-vis-peak: #ffffff;
+
+  --pg-list-bg: #000000;
+  --pg-list-alt: #111111;
+  --pg-list-text: #ffffff;
+  --pg-list-dim: #d0d0d0;
+  --pg-list-current: #ffff00;
+  --pg-list-selected-bg: #ffff00;
+  --pg-list-selected-text: #000000;
+  --pg-list-current-selected: #000000;
+  --pg-scrollbar-thumb: #ffffff;
+
+  --pg-input-bg: #000000;
+  --pg-input-text: #ffffff;
+
+  --pg-resize-grip: linear-gradient(135deg, transparent 0 45%, #ffffff 45% 52%, transparent 52% 64%, #ffffff 64% 71%, transparent 71% 83%, #ffffff 83% 90%, transparent 90%);
+}

@@ -1,0 +1,67 @@
+/*
+ * Name: Polar
+ *
+ * Helles Design mit klassischer LCD-Anzeige.
+ *
+ * Eigener Pegel-Skin. Überschreibt nur die Farben aus themes/default.css.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+:root {
+  --pg-desktop-bg: radial-gradient(ellipse at top, #c9ced6 0%, #9aa1ac 70%) fixed, #9aa1ac;
+  --pg-text: #1d2430;
+  --pg-text-dim: #566070;
+  --pg-text-strong: #0b1018;
+  --pg-accent: #2f6fd6;
+  --pg-focus: #2f6fd6;
+
+  --pg-window-bg: linear-gradient(180deg, #eef0f3 0%, #d5d9e0 100%);
+  --pg-window-shadow: 0 8px 24px rgba(20, 30, 50, 0.35);
+  --pg-bevel-light: #ffffff;
+  --pg-bevel-dark: #8c94a2;
+
+  --pg-titlebar-bg: linear-gradient(180deg, #e2e6ec 0%, #c6ccd6 100%);
+  --pg-titlebar-text: #1d2430;
+  --pg-titlebar-text-inactive: #6d7584;
+  --pg-titlebar-grip: repeating-linear-gradient(to bottom, #9aa2b0 0 1px, transparent 1px 3px);
+
+  --pg-button-bg: linear-gradient(180deg, #fbfcfd 0%, #dde1e7 100%);
+  --pg-button-bg-hover: linear-gradient(180deg, #ffffff 0%, #e8ebf0 100%);
+  --pg-button-bg-active: #c3c9d3;
+  --pg-button-text: #1d2430;
+
+  --pg-range-track: #b9c0cb;
+  --pg-range-fill: #2f6fd6;
+  --pg-thumb-bg: linear-gradient(180deg, #ffffff 0%, #c3c9d3 100%);
+  --pg-thumb-light: #ffffff;
+
+  /* LCD: graugrün mit dunkler Schrift, ohne Leuchten */
+  --pg-display-bg: #b5c3ab;
+  --pg-display-inset: #a8b79e;
+  --pg-display-text: #1c2618;
+  --pg-display-dim: #4c5a44;
+  --pg-display-glow: transparent;
+  --pg-display-off: #98a68e;
+  --pg-display-shadow: inset 0 0 8px rgba(40, 55, 35, 0.35);
+
+  --pg-vis-bg: repeating-linear-gradient(to bottom, rgba(28, 38, 24, 0.06) 0 1px, transparent 1px 4px);
+  --pg-vis-bar-low: #3a4c33;
+  --pg-vis-bar-high: #1c2618;
+  --pg-vis-peak: #0d130b;
+
+  --pg-list-bg: #ffffff;
+  --pg-list-alt: #f3f5f8;
+  --pg-list-text: #1d2430;
+  --pg-list-dim: #737d8d;
+  --pg-list-current: #2f6fd6;
+  --pg-list-selected-bg: #cfe0fb;
+  --pg-list-selected-text: #0d1830;
+  --pg-list-current-selected: #0d3c94;
+  --pg-scrollbar-thumb: #b9c0cb;
+
+  --pg-input-bg: #ffffff;
+  --pg-input-text: #1d2430;
+
+  --pg-resize-grip: linear-gradient(135deg, transparent 0 45%, #8c94a2 45% 52%, transparent 52% 64%, #8c94a2 64% 71%, transparent 71% 83%, #8c94a2 83% 90%, transparent 90%);
+}

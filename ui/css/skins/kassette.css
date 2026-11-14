@@ -1,0 +1,65 @@
+/*
+ * Name: Kassette
+ *
+ * Warmes Hi-Fi-Deck: cremefarbenes Gehäuse, Nussbaum-Leiste, orange Leuchtanzeige.
+ *
+ * Eigener Pegel-Skin. Überschreibt nur die Farben aus themes/default.css.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+:root {
+  --pg-desktop-bg: radial-gradient(ellipse at top, #3a2c22 0%, #1f1712 70%) fixed, #1f1712;
+  --pg-text: #2b2119;
+  --pg-text-dim: #6b5a48;
+  --pg-text-strong: #1a120c;
+  --pg-accent: #d2552b;
+  --pg-focus: #2b7a78;
+
+  --pg-window-bg: linear-gradient(180deg, #ece0c8 0%, #d3c2a2 100%);
+  --pg-window-shadow: 0 8px 24px rgba(20, 10, 0, 0.45);
+  --pg-bevel-light: #fbf3e2;
+  --pg-bevel-dark: #7d6a50;
+
+  --pg-titlebar-bg: linear-gradient(180deg, #5f412c 0%, #3e2a1d 100%);
+  --pg-titlebar-text: #f3d9a6;
+  --pg-titlebar-text-inactive: #b39a7a;
+  --pg-titlebar-grip: repeating-linear-gradient(to bottom, #82614a 0 1px, transparent 1px 3px);
+
+  --pg-button-bg: linear-gradient(180deg, #f6eddb 0%, #dccbab 100%);
+  --pg-button-bg-hover: linear-gradient(180deg, #fff7e7 0%, #e6d6b7 100%);
+  --pg-button-bg-active: #c2ac86;
+  --pg-button-text: #2b2119;
+
+  --pg-range-track: #5a4634;
+  --pg-range-fill: #d2552b;
+  --pg-thumb-bg: linear-gradient(180deg, #6a4a33 0%, #33231a 100%);
+  --pg-thumb-light: #9a7a5e;
+
+  --pg-display-bg: #1c1410;
+  --pg-display-inset: #120d0a;
+  --pg-display-text: #ff8a3d;
+  --pg-display-dim: #b4602d;
+  --pg-display-glow: rgba(255, 120, 50, 0.45);
+  --pg-display-off: #4a2a18;
+
+  --pg-vis-bg: repeating-linear-gradient(to bottom, rgba(255, 138, 61, 0.07) 0 1px, transparent 1px 4px);
+  --pg-vis-bar-low: #e0a040;
+  --pg-vis-bar-high: #ff5a2a;
+  --pg-vis-peak: #ffe9c8;
+
+  --pg-list-bg: #f8f0e0;
+  --pg-list-alt: #efe4cf;
+  --pg-list-text: #2b2119;
+  --pg-list-dim: #8a7760;
+  --pg-list-current: #c0451f;
+  --pg-list-selected-bg: #5f412c;
+  --pg-list-selected-text: #fff6e4;
+  --pg-list-current-selected: #ffd9a0;
+  --pg-scrollbar-thumb: #b9a280;
+
+  --pg-input-bg: #fffaf0;
+  --pg-input-text: #2b2119;
+
+  --pg-resize-grip: linear-gradient(135deg, transparent 0 45%, #7d6a50 45% 52%, transparent 52% 64%, #7d6a50 64% 71%, transparent 71% 83%, #7d6a50 83% 90%, transparent 90%);
+}

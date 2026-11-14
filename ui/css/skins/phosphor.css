@@ -1,0 +1,61 @@
+/*
+ * Name: Phosphor
+ *
+ * Grüner Monochrom-Bildschirm wie bei alten Terminals.
+ *
+ * Eigener Pegel-Skin. Überschreibt nur die Farben aus themes/default.css.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+:root {
+  --pg-desktop-bg: radial-gradient(ellipse at top, #0f1a12 0%, #070b08 70%) fixed, #070b08;
+  --pg-text: #b8f5c4;
+  --pg-text-dim: #6fa57c;
+  --pg-text-strong: #e6ffeb;
+  --pg-accent: #39ff6a;
+  --pg-focus: #9dffb5;
+
+  --pg-window-bg: linear-gradient(180deg, #1b241d 0%, #111712 100%);
+  --pg-bevel-light: #34463a;
+  --pg-bevel-dark: #020402;
+
+  --pg-titlebar-bg: linear-gradient(180deg, #26332a 0%, #151c17 100%);
+  --pg-titlebar-text: #6dff8f;
+  --pg-titlebar-text-inactive: #5d7c64;
+  --pg-titlebar-grip: repeating-linear-gradient(to bottom, #3f5a46 0 1px, transparent 1px 3px);
+
+  --pg-button-bg: linear-gradient(180deg, #25312a 0%, #18201b 100%);
+  --pg-button-bg-hover: linear-gradient(180deg, #2e3d33 0%, #1e2821 100%);
+  --pg-button-bg-active: #0a0f0b;
+  --pg-button-text: #c4f7cf;
+
+  --pg-range-track: #030604;
+  --pg-range-fill: #2fd65a;
+  --pg-thumb-bg: linear-gradient(180deg, #bff5c9 0%, #5f9a6b 100%);
+  --pg-thumb-light: #e3ffe8;
+
+  --pg-display-bg: #020803;
+  --pg-display-inset: #010401;
+  --pg-display-text: #4dff7c;
+  --pg-display-dim: #2a9c4a;
+  --pg-display-glow: rgba(60, 255, 110, 0.45);
+  --pg-display-off: #0f3318;
+
+  --pg-vis-bg: repeating-linear-gradient(to bottom, rgba(77, 255, 124, 0.08) 0 1px, transparent 1px 3px);
+  --pg-vis-bar-low: #1fae46;
+  --pg-vis-bar-high: #8dff9f;
+  --pg-vis-peak: #e6ffe9;
+
+  --pg-list-bg: #020803;
+  --pg-list-alt: #06100a;
+  --pg-list-text: #a9f0b8;
+  --pg-list-dim: #4f8a5d;
+  --pg-list-current: #4dff7c;
+  --pg-list-selected-bg: #12401f;
+  --pg-list-selected-text: #eaffef;
+  --pg-list-current-selected: #7dffa0;
+  --pg-scrollbar-thumb: #26412e;
+
+  --pg-resize-grip: linear-gradient(135deg, transparent 0 45%, #3f5a46 45% 52%, transparent 52% 64%, #3f5a46 64% 71%, transparent 71% 83%, #3f5a46 83% 90%, transparent 90%);
+}

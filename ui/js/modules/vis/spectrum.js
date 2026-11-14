@@ -57,6 +57,11 @@
       let colors = null;
       let wanted = null;
 
+      // Neuer Skin → Farben beim nächsten Zeichnen neu lesen.
+      events.on('skin:changed', () => {
+        colors = null;
+      });
+
       function readColors() {
         const css = getComputedStyle(slot);
         colors = {

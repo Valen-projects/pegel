@@ -95,6 +95,8 @@
           </label>
           <div class="pg-toggles" role="group" aria-label="Fenster">
             ${toggleButtons}
+            <button class="pg-btn pg-btn-mini" type="button" data-cmd="skin-menu" aria-haspopup="menu" aria-expanded="false"
+                    title="Skin wählen (Aussehen)" aria-label="Skin wählen">${ui.icon('palette')}</button>
             <button class="pg-btn pg-btn-mini" type="button" data-cmd="reset-layout"
                     title="Fenster-Anordnung zurücksetzen" aria-label="Fenster-Anordnung zurücksetzen">${ui.icon('reset')}</button>
           </div>

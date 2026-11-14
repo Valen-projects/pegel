@@ -5,7 +5,7 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er: ein Player mit Leuchtanzeige, Lauftext und Spektrum-Balken, dazu Playlist, Equalizer und Bibliothek als eigenständige Fenster, die sich frei anordnen und aneinander andocken lassen. Das Design ist eigenständig, modern und gut lesbar.
 
-> **Version 0.1.0** – die erste nutzbare Fassung. Musik einlesen und abspielen (MP3, FLAC, OGG, M4A), Playlist bearbeiten, speichern und laden, Zufall und Wiederholen, Equalizer, Spektrum-Anzeige, Bibliothek, Tastenkürzel und das Fenster-System funktionieren.
+> **Version 0.1.0** – die erste nutzbare Fassung. Musik einlesen und abspielen (MP3, FLAC, OGG, M4A), Playlist bearbeiten, speichern und laden, Zufall und Wiederholen, Equalizer, Spektrum-Anzeige, Bibliothek, Skins, Tastenkürzel und das Fenster-System funktionieren.
 
 ## Installieren (Linux)
 
@@ -100,6 +100,20 @@ Zehn Regler von 31 Hz (tiefer Bass) bis 16 kHz (feine Höhen), dazu links die **
 
 Die Spektrum-Anzeige zeigt den Klang nach dem Equalizer, also das, was du hörst.
 
+## Skins (Aussehen)
+
+Der Knopf mit der **Farbpalette** im Player (neben ↺) öffnet die Skin-Auswahl. Ein Klick wechselt sofort, Pegel merkt sich die Wahl.
+
+Mitgeliefert sind sieben eigene Pegel-Designs: **Graphit** (Standard), **Phosphor** (grüner Terminal-Bildschirm), **Kassette** (warmes Hi-Fi-Deck in Creme und Nussbaum), **Polar** (hell, mit LCD-Anzeige), **Neon**, **Tiefsee** und **Hoher Kontrast** (besonders gut lesbar).
+
+**Eigene Skins bauen:**
+
+1. In der Skin-Auswahl auf **Skin-Ordner öffnen …** klicken. Pegel legt dort die Vorlage `beispiel.css` an. Darin stehen alle Farben mit kurzen Erklärungen.
+2. Die Vorlage kopieren, z. B. als `mein-skin.css`, oben bei „Name:“ einen eigenen Namen eintragen und Farben ändern. Zeilen, die du nicht brauchst, darfst du löschen, dann gilt dafür das Standard-Design.
+3. In der Skin-Auswahl **Neu laden** klicken und den eigenen Skin wählen. Nach jeder Änderung an der Datei genügt wieder **Neu laden**.
+
+Ein Skin ändert nur Farben (und auf Wunsch Schriften). Bitte nur eigene Ideen verwenden, keine Grafiken oder Designs anderer Programme.
+
 ## Fenster
 
 Player, Equalizer, Playlist und Bibliothek sind eigenständige Fenster:
@@ -118,7 +132,6 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 ## Geplant
 
-- Skin-System für eigene Pegel-Designs
 - optionales Modul zum Laden klassischer Skins im `.wsz`-Format (Pegel liefert selbst keine fremden Skins mit)
 - weitere Musikquellen: Jellyfin, Navidrome
 - Android-App mit angepasster Oberfläche
@@ -140,7 +153,8 @@ Positionen und Sichtbarkeit werden gespeichert.
 | `ui/js/platform/` | Brücke zum Rust-Kern |
 | `ui/js/modules/` | alle Module: Wiedergabe (`core`), Musikquellen (`sources`), Fenster (`windows`), Visualisierung (`vis`), Tastenkürzel und mehr (`general`) |
 | `ui/css/base.css` | Aufbau der Oberfläche (ohne Farben) |
-| `ui/css/themes/` | Designs. Alle Farben und Schriften sind Variablen. |
+| `ui/css/themes/` | Grund-Design. Alle Farben und Schriften sind Variablen. |
+| `ui/css/skins/` | mitgelieferte Skins (überschreiben nur Variablen) |
 | `werkzeuge/` | Hilfsskripte |
 
 Die Oberfläche ist modular aufgebaut. Ein kleiner Kern verwaltet Module, die sich selbst anmelden. Die Module sprechen über Nachrichten miteinander und lassen sich einzeln austauschen oder ergänzen.

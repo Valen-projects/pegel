@@ -1,0 +1,60 @@
+/*
+ * Name: Tiefsee
+ *
+ * Tiefes Blau mit türkiser Anzeige.
+ *
+ * Eigener Pegel-Skin. Überschreibt nur die Farben aus themes/default.css.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+:root {
+  --pg-desktop-bg: radial-gradient(ellipse at top, #10263a 0%, #07121c 70%) fixed, #07121c;
+  --pg-text: #dceaf5;
+  --pg-text-dim: #8aa6bb;
+  --pg-accent: #4fd1ff;
+  --pg-focus: #7cf2d8;
+
+  --pg-window-bg: linear-gradient(180deg, #1c3448 0%, #11222f 100%);
+  --pg-bevel-light: #335775;
+  --pg-bevel-dark: #040b11;
+
+  --pg-titlebar-bg: linear-gradient(180deg, #25425a 0%, #152a3a 100%);
+  --pg-titlebar-text: #8fe3ff;
+  --pg-titlebar-text-inactive: #6f8ca2;
+  --pg-titlebar-grip: repeating-linear-gradient(to bottom, #3f6684 0 1px, transparent 1px 3px);
+
+  --pg-button-bg: linear-gradient(180deg, #26435b 0%, #182e3f 100%);
+  --pg-button-bg-hover: linear-gradient(180deg, #2e5170 0%, #1d374b 100%);
+  --pg-button-bg-active: #0b1822;
+  --pg-button-text: #e2f0fa;
+
+  --pg-range-track: #050d14;
+  --pg-range-fill: #2fb6e8;
+  --pg-thumb-bg: linear-gradient(180deg, #e6f4ff 0%, #8eb3cc 100%);
+  --pg-thumb-light: #ffffff;
+
+  --pg-display-bg: #030c14;
+  --pg-display-inset: #02080d;
+  --pg-display-text: #6fe0ff;
+  --pg-display-dim: #3c90ad;
+  --pg-display-glow: rgba(80, 200, 255, 0.45);
+  --pg-display-off: #12324a;
+
+  --pg-vis-bg: repeating-linear-gradient(to bottom, rgba(111, 224, 255, 0.07) 0 1px, transparent 1px 4px);
+  --pg-vis-bar-low: #1f8fd6;
+  --pg-vis-bar-high: #7cf2d8;
+  --pg-vis-peak: #e8fbff;
+
+  --pg-list-bg: #050d14;
+  --pg-list-alt: #0a1620;
+  --pg-list-text: #cfe3f1;
+  --pg-list-dim: #6f8ca2;
+  --pg-list-current: #6fe0ff;
+  --pg-list-selected-bg: #1d4e6e;
+  --pg-list-selected-text: #ffffff;
+  --pg-list-current-selected: #9be9ff;
+  --pg-scrollbar-thumb: #26435b;
+
+  --pg-resize-grip: linear-gradient(135deg, transparent 0 45%, #3f6684 45% 52%, transparent 52% 64%, #3f6684 64% 71%, transparent 71% 83%, #3f6684 83% 90%, transparent 90%);
+}

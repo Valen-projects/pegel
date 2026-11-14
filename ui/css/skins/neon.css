@@ -1,0 +1,60 @@
+/*
+ * Name: Neon
+ *
+ * Nachtclub: violettes Gehäuse, pinke und türkise Leuchtfarben.
+ *
+ * Eigener Pegel-Skin. Überschreibt nur die Farben aus themes/default.css.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+:root {
+  --pg-desktop-bg: radial-gradient(ellipse at top, #24133a 0%, #120a1c 70%) fixed, #120a1c;
+  --pg-text: #f1e6ff;
+  --pg-text-dim: #a993c4;
+  --pg-accent: #ff3fd2;
+  --pg-focus: #3ff0ff;
+
+  --pg-window-bg: linear-gradient(180deg, #2a1b3d 0%, #1a1027 100%);
+  --pg-bevel-light: #4d3470;
+  --pg-bevel-dark: #07030c;
+
+  --pg-titlebar-bg: linear-gradient(180deg, #3a2556 0%, #221535 100%);
+  --pg-titlebar-text: #ff7be3;
+  --pg-titlebar-text-inactive: #8e7aa8;
+  --pg-titlebar-grip: repeating-linear-gradient(to bottom, #5d4380 0 1px, transparent 1px 3px);
+
+  --pg-button-bg: linear-gradient(180deg, #3b2756 0%, #271a3a 100%);
+  --pg-button-bg-hover: linear-gradient(180deg, #4a3169 0%, #2f2046 100%);
+  --pg-button-bg-active: #150c22;
+  --pg-button-text: #f1e6ff;
+
+  --pg-range-track: #0b0612;
+  --pg-range-fill: #ff3fd2;
+  --pg-thumb-bg: linear-gradient(180deg, #f6e9ff 0%, #b49ad6 100%);
+  --pg-thumb-light: #ffffff;
+
+  --pg-display-bg: #0a0512;
+  --pg-display-inset: #06030b;
+  --pg-display-text: #3ff0ff;
+  --pg-display-dim: #2a9fb0;
+  --pg-display-glow: rgba(63, 240, 255, 0.5);
+  --pg-display-off: #1d2f45;
+
+  --pg-vis-bg: repeating-linear-gradient(to bottom, rgba(255, 63, 210, 0.07) 0 1px, transparent 1px 4px);
+  --pg-vis-bar-low: #ff3fd2;
+  --pg-vis-bar-high: #3ff0ff;
+  --pg-vis-peak: #ffffff;
+
+  --pg-list-bg: #0a0512;
+  --pg-list-alt: #120a1c;
+  --pg-list-text: #e8dcff;
+  --pg-list-dim: #8873a6;
+  --pg-list-current: #3ff0ff;
+  --pg-list-selected-bg: #4a1f5e;
+  --pg-list-selected-text: #ffffff;
+  --pg-list-current-selected: #7ff6ff;
+  --pg-scrollbar-thumb: #3b2756;
+
+  --pg-resize-grip: linear-gradient(135deg, transparent 0 45%, #5d4380 45% 52%, transparent 52% 64%, #5d4380 64% 71%, transparent 71% 83%, #5d4380 83% 90%, transparent 90%);
+}

@@ -12,6 +12,7 @@ mod commands;
 mod library_cmds;
 mod overlay;
 mod playlist_cmds;
+mod skin_cmds;
 mod state;
 
 use tauri::{Emitter, Manager};
@@ -65,6 +66,8 @@ fn main() {
             library_cmds::library_remove_folder,
             library_cmds::library_rescan,
             library_cmds::playlist_add_library,
+            skin_cmds::skins_list,
+            skin_cmds::skins_open_folder,
             playlist_cmds::choose_playlist_file,
             playlist_cmds::choose_playlist_save,
             commands::player,
