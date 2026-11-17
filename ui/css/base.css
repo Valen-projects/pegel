@@ -305,13 +305,14 @@ html.pg-overlay body { background: transparent; }
   border-color: var(--pg-bevel-dark) var(--pg-bevel-light) var(--pg-bevel-light) var(--pg-bevel-dark);
   box-shadow: var(--pg-display-shadow);
   font-family: var(--pg-font-display);
+  overflow: hidden; /* nichts ragt je über die Anzeige hinaus */
 }
 
 /* Cover links in der Anzeige – nur wenn eins da ist und der Player breit genug ist
    (Größe setzt main-window.js passend zur Höhe der Anzeige; bei schmalem Player ausgeblendet). */
-.pg-main > .pg-window-body { container-type: inline-size; }
+.pg-main > .pg-window-body { container: pg-main / inline-size; }
 .pg-display.has-cover { grid-template-columns: auto minmax(112px, 30%) minmax(0, 1fr); }
-@container (max-width: 439px) {
+@container pg-main (max-width: 439px) {
   .pg-display .pg-info { gap: 4px; }
   .pg-display .pg-lamps { gap: 3px; }
   .pg-display .pg-readout { gap: 2px; }
@@ -351,6 +352,7 @@ html.pg-overlay body { background: transparent; }
 .pg-vis-slot canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
 .pg-display-right {
+  container: pg-right / inline-size; /* Technik-Zeile passt sich der Spaltenbreite an */
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -389,6 +391,7 @@ html.pg-overlay body { background: transparent; }
   font-variant-numeric: tabular-nums;
 }
 .pg-readout { display: inline-flex; align-items: center; gap: 3px; }
+.pg-readout i { font-style: normal; }
 .pg-readout b {
   min-width: 3.4ch;
   padding: 0 3px;
@@ -407,6 +410,15 @@ html.pg-overlay body { background: transparent; }
 .pg-lamps { display: flex; gap: 6px; margin-left: auto; }
 .pg-lamp { color: var(--pg-display-off); }
 .pg-lamp.is-on { color: var(--pg-display-text); text-shadow: 0 0 4px var(--pg-display-glow); }
+/* Wenig Platz (z. B. mit Cover): erst nur die leuchtende Lampe zeigen, dann die Einheiten weglassen. */
+@container pg-right (max-width: 235px) {
+  .pg-info { gap: 5px; }
+  .pg-lamp:not(.is-on) { display: none; }
+}
+@container pg-right (max-width: 185px) {
+  .pg-info { gap: 4px; }
+  .pg-readout i { display: none; }
+}
 
 .pg-mixer {
   display: flex;

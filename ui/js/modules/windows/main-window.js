@@ -78,8 +78,8 @@
               <div class="pg-marquee-track" data-ref="marqueeTrack"></div>
             </div>
             <div class="pg-info">
-              <span class="pg-readout"><b data-ref="kbps">---</b>kbps</span>
-              <span class="pg-readout"><b data-ref="khz">--</b>kHz</span>
+              <span class="pg-readout"><b data-ref="kbps">---</b><i>kbps</i></span>
+              <span class="pg-readout"><b data-ref="khz">--</b><i>kHz</i></span>
               <span class="pg-badge" data-ref="format">----</span>
               <span class="pg-lamps">
                 <span class="pg-lamp" data-ref="mono">mono</span>
