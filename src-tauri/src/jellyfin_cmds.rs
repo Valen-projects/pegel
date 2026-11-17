@@ -92,6 +92,8 @@ pub struct JellyfinView {
     downloaded: Vec<u32>,
     loading: bool,
     downloading: bool,
+    /// Unverschlüsselt (http://) zu einem Server außerhalb des Heimnetzes
+    insecure: bool,
 }
 
 #[derive(Serialize, Clone)]
@@ -109,13 +111,20 @@ fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
         std::fs::create_dir_all(dir)?;
     }
     let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, text)?;
+    let _ = std::fs::remove_file(&tmp);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
-        // Enthält den Zugangsschlüssel – nur für den eigenen Benutzer lesbar.
-        let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+        use std::os::unix::fs::OpenOptionsExt;
+        // Enthält den Zugangsschlüssel – von Anfang an nur für den eigenen Benutzer lesbar
+        // (nicht erst anlegen und danach die Rechte ändern).
+        options.mode(0o600);
     }
+    let mut file = options.open(&tmp)?;
+    std::io::Write::write_all(&mut file, text.as_bytes())?;
+    file.sync_all()?;
+    drop(file);
     std::fs::rename(&tmp, path)
 }
 
@@ -208,6 +217,7 @@ impl Jellyfin {
             downloaded,
             loading: self.loading.load(Ordering::Acquire),
             downloading: self.downloading.load(Ordering::Acquire),
+            insecure: s.is_some_and(|s| jellyfin::insecure(&s.server)),
         })
     }
 
@@ -419,7 +429,8 @@ fn start_downloads(app: &AppHandle) {
                 continue;
             };
             let _ = app.emit("jellyfin", JellyfinEvent::Download { done, total: done + remaining + 1, title: track.title.clone() });
-            let target = jellyfin::download_target(&dir, &track, &extra);
+            // Nie eine vorhandene Datei überschreiben (z. B. eigene Musik im selben Ordner)
+            let target = jellyfin::free_target(&jellyfin::download_target(&dir, &track, &extra));
             match jellyfin::download(&session, &id, &target, |_, _| {}) {
                 Ok(()) => {
                     ok += 1;

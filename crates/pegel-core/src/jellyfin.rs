@@ -121,6 +121,29 @@ pub fn normalize_server(input: &str) -> Result<String, Error> {
     Ok(s)
 }
 
+/// Läuft die Verbindung unverschlüsselt (http://) zu einem Server außerhalb des
+/// Heimnetzes? Dann könnten Passwort und Zugangsschlüssel unterwegs mitgelesen werden.
+pub fn insecure(server: &str) -> bool {
+    let Some(rest) = server.strip_prefix("http://") else { return false };
+    let host_port = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host_port = host_port.rsplit('@').next().unwrap_or("");
+    let host = if let Some(v6) = host_port.strip_prefix('[') {
+        v6.split(']').next().unwrap_or("").to_string()
+    } else {
+        host_port.split(':').next().unwrap_or("").to_string()
+    }
+    .to_ascii_lowercase();
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(v4) => !(v4.is_private() || v4.is_loopback() || v4.is_link_local() || (v4.octets()[0] == 100 && (64..128).contains(&v4.octets()[1]))),
+            std::net::IpAddr::V6(v6) => !(v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00 || (v6.segments()[0] & 0xffc0) == 0xfe80),
+        };
+    }
+    // Namen im Heimnetz: ohne Punkt ("nas") oder mit typischer Heimnetz-Endung
+    let local = ["localhost", ".local", ".lan", ".home", ".internal", ".fritz.box", ".home.arpa"];
+    !(!host.contains('.') || local.iter().any(|l| host == l.trim_start_matches('.') || host.ends_with(l)))
+}
+
 /// Neue zufällige Gerätekennung.
 pub fn new_device_id() -> String {
     use std::collections::hash_map::RandomState;
@@ -269,7 +292,8 @@ fn extension_of(item: &Item) -> String {
                 if c.contains("m4a") { "m4a".into() } else { c.split(',').next().unwrap_or("").to_string() }
             })
         })
-        .filter(|e| !e.is_empty() && e.len() <= 5)
+        // Nur Buchstaben und Ziffern: Die Endung kommt vom Server und wird Teil des Dateinamens.
+        .filter(|e| !e.is_empty() && e.len() <= 5 && e.chars().all(|c| c.is_ascii_alphanumeric()))
         .unwrap_or_else(|| "audio".into())
 }
 
@@ -307,6 +331,13 @@ fn to_track(item: Item) -> (Track, Extra) {
     (track, extra)
 }
 
+/// Sieht aus wie eine Jellyfin-Kennung? (Nur Buchstaben, Ziffern, "-".)
+/// Kennungen kommen vom Server und landen in Adressen und Dateinamen –
+/// alles andere wird abgelehnt.
+pub fn valid_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+}
+
 /// Alle Musikstücke des Benutzers. `progress(geladen, gesamt)` wird je Seite aufgerufen.
 pub fn fetch_tracks(session: &Session, mut progress: impl FnMut(usize, usize)) -> Result<Vec<(Track, Extra)>, Error> {
     let a = agent(Some(Duration::from_secs(120)));
@@ -331,7 +362,10 @@ pub fn fetch_tracks(session: &Session, mut progress: impl FnMut(usize, usize)) -
             .read_json()
             .map_err(|e| Error(format!("Unerwartete Antwort des Servers ({e}).")))?;
         let n = page.items.len();
-        out.extend(page.items.into_iter().map(to_track));
+        out.extend(page.items.into_iter().filter(|i| valid_id(&i.id)).map(|mut i| {
+            i.album_id = i.album_id.filter(|a| valid_id(a));
+            to_track(i)
+        }));
         start += n;
         progress(out.len(), page.total_record_count.max(out.len()));
         if n == 0 || start >= page.total_record_count {
@@ -345,7 +379,7 @@ pub fn fetch_tracks(session: &Session, mut progress: impl FnMut(usize, usize)) -
 
 /// Jellyfin-Kennung aus einem Pseudo-Pfad `jellyfin://<id>`.
 pub fn item_id(path: &Path) -> Option<&str> {
-    path.to_str()?.strip_prefix(SCHEME).filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+    path.to_str()?.strip_prefix(SCHEME).filter(|id| valid_id(id))
 }
 
 /// Adresse der Originaldatei zum Abspielen.
@@ -355,6 +389,9 @@ pub fn stream_url(session: &Session, item_id: &str) -> String {
 
 /// Bild eines Eintrags (Titel oder Album), längste Seite `max`.
 pub fn image(session: &Session, item_id: &str, max: u32) -> Result<Vec<u8>, Error> {
+    if !valid_id(item_id) {
+        return Err(Error("Ungültige Kennung.".into()));
+    }
     let mut body = agent(Some(Duration::from_secs(20)))
         .get(format!("{}/Items/{item_id}/Images/Primary", session.server))
         .header("Authorization", &auth_header(&session.device_id, Some(&session.token)))
@@ -376,6 +413,13 @@ pub fn safe_name(s: &str) -> String {
     if out.is_empty() {
         out = "_".into();
     }
+    // Unter Windows verbotene Gerätenamen (CON, NUL, COM1 …) entschärfen
+    let stem = out.split('.').next().unwrap_or("").trim().to_ascii_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ((stem.starts_with("COM") || stem.starts_with("LPT")) && stem.len() == 4 && stem.as_bytes()[3].is_ascii_digit());
+    if reserved {
+        out.insert(0, '_');
+    }
     // Sehr lange Namen kürzen (Dateisysteme erlauben meist 255 Byte)
     while out.len() > 120 {
         out.pop();
@@ -395,6 +439,20 @@ pub fn download_target(dir: &Path, track: &Track, extra: &Extra) -> PathBuf {
     dir.join(artist).join(album).join(format!("{number}{}.{}", safe_name(&track.title), extra.extension))
 }
 
+/// Freien Dateinamen finden: `Titel.flac`, sonst `Titel (2).flac`, `Titel (3).flac` …
+/// So wird nie eine vorhandene Datei überschrieben.
+pub fn free_target(target: &Path) -> PathBuf {
+    if !target.exists() {
+        return target.to_path_buf();
+    }
+    let stem = target.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let ext = target.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    (2..)
+        .map(|n| target.with_file_name(format!("{stem} ({n}){ext}")))
+        .find(|p| !p.exists())
+        .unwrap_or_else(|| target.to_path_buf())
+}
+
 /// Originaldatei herunterladen. `progress(bytes, gesamt)` während des Ladens.
 /// Erst in eine Zwischendatei, dann umbenennen – so entsteht nie eine halbe Datei.
 pub fn download(session: &Session, item_id: &str, target: &Path, mut progress: impl FnMut(u64, Option<u64>)) -> Result<(), Error> {
@@ -403,10 +461,16 @@ pub fn download(session: &Session, item_id: &str, target: &Path, mut progress: i
     }
     let a = agent(None);
     let auth = auth_header(&session.device_id, Some(&session.token));
-    // Erst der Download-Weg; ist er verboten (Benutzerrecht), die Originaldatei per Stream.
+    if !valid_id(item_id) {
+        return Err(Error("Ungültige Kennung.".into()));
+    }
+    // Hat der Server-Verwalter Downloads für diesen Benutzer verboten, halten wir uns daran
+    // (kein Umweg über den Stream).
     let response = match a.get(format!("{}/Items/{item_id}/Download", session.server)).header("Authorization", &auth).call() {
         Ok(r) => r,
-        Err(ureq::Error::StatusCode(403)) => a.get(stream_url(session, item_id)).call().map_err(http_error)?,
+        Err(ureq::Error::StatusCode(403)) => {
+            return Err(Error("Der Server erlaubt diesem Benutzer keine Downloads (Einstellung in Jellyfin: „Herunterladen von Medien erlauben“).".into()))
+        }
         Err(e) => return Err(http_error(e)),
     };
     let total = response.headers().get("content-length").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok());
@@ -429,6 +493,10 @@ pub fn download(session: &Session, item_id: &str, target: &Path, mut progress: i
             return Err(Error("Download unvollständig.".into()));
         }
         file.sync_all().ok();
+        // Erst jetzt den endgültigen Namen wählen (vorhandene Dateien bleiben unangetastet).
+        if target.exists() {
+            return Err(Error("Datei existiert schon.".into()));
+        }
         std::fs::rename(&tmp, target).map_err(|e| Error(format!("Umbenennen fehlgeschlagen ({e}).")))
     })();
     if result.is_err() {
@@ -447,6 +515,44 @@ mod tests {
         assert_eq!(normalize_server(" https://jf.example.org/ ").unwrap(), "https://jf.example.org");
         assert_eq!(normalize_server("http://host:8096/web/#/home.html").unwrap(), "http://host:8096");
         assert!(normalize_server("  ").is_err());
+    }
+
+    #[test]
+    fn insecure_connections_are_detected() {
+        assert!(!insecure("http://192.168.1.5:8096"));
+        assert!(!insecure("http://10.0.0.2"));
+        assert!(!insecure("http://localhost:8096"));
+        assert!(!insecure("http://nas:8096"));
+        assert!(!insecure("http://jellyfin.fritz.box:8096"));
+        assert!(!insecure("http://100.101.1.2:8096")); // Tailscale
+        assert!(!insecure("https://jf.example.org"));
+        assert!(insecure("http://jf.example.org"));
+        assert!(insecure("http://85.10.20.30:8096"));
+        assert!(insecure("http://192.168.1.5.evil.example"));
+    }
+
+    #[test]
+    fn extensions_from_server_are_safe() {
+        let item = |path: &str, container: &str| Item {
+            media_sources: vec![MediaSource { path: Some(path.into()), container: Some(container.into()), ..Default::default() }],
+            ..Default::default()
+        };
+        assert_eq!(extension_of(&item("/m/a.FLAC", "flac")), "flac");
+        assert_eq!(extension_of(&item("/m/a.f\\c", "x")), "audio");
+        assert_eq!(extension_of(&item("/m/a", "../x")), "audio");
+    }
+
+    #[test]
+    fn existing_files_are_not_overwritten() {
+        let dir = std::env::temp_dir().join(format!("pegel-free-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let t = dir.join("Lied.flac");
+        assert_eq!(free_target(&t), t);
+        std::fs::write(&t, b"x").unwrap();
+        assert_eq!(free_target(&t), dir.join("Lied (2).flac"));
+        std::fs::write(dir.join("Lied (2).flac"), b"x").unwrap();
+        assert_eq!(free_target(&t), dir.join("Lied (3).flac"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -470,6 +576,10 @@ mod tests {
         let extra = Extra { extension: "flac".into(), ..Default::default() };
         let t = download_target(Path::new("/dl"), &track, &extra);
         assert_eq!(t, PathBuf::from("/dl/AC_DC/Live/2-03 - Wer_ Wie_ Was_Warum.flac"));
+        assert_eq!(safe_name("con"), "_con");
+        assert_eq!(safe_name("COM3.txt"), "_COM3.txt");
+        assert_eq!(safe_name("Concrete"), "Concrete");
+        assert_eq!(safe_name(".."), "_");
     }
 
     #[test]

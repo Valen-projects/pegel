@@ -606,6 +606,27 @@
       // sonst gingen beim Tippen Eingabe und Cursor verloren.
       let panelStamp = null;
 
+      // Unverschlüsselt (http://) zu einem Server außerhalb des Heimnetzes? (Gleiche Regel wie im Kern.)
+      const INSECURE_NOTE = 'Achtung: Die Verbindung ist unverschlüsselt (http://) und geht über das Internet. '
+        + 'Passwort und Zugangsschlüssel könnten unterwegs mitgelesen werden – besser eine https://-Adresse verwenden.';
+      function looksInsecure(address) {
+        let a = String(address || '').trim().toLowerCase();
+        if (!a) return false;
+        if (!a.includes('://')) a = `http://${a}`;
+        if (!a.startsWith('http://')) return false;
+        let host = a.slice(7).split(/[/?#]/)[0].split('@').pop();
+        host = host.startsWith('[') ? host.slice(1).split(']')[0] : host.split(':')[0];
+        const v4 = host.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+        if (v4) {
+          const [x, y] = [Number(v4[1]), Number(v4[2])];
+          return !(x === 10 || x === 127 || (x === 172 && y >= 16 && y < 32) || (x === 192 && y === 168)
+            || (x === 169 && y === 254) || (x === 100 && y >= 64 && y < 128));
+        }
+        if (host.includes(':')) return !(host === '::1' || /^f[cd]/.test(host) || /^fe[89ab]/.test(host));
+        if (!host.includes('.') || host === 'localhost') return false;
+        return !['.local', '.lan', '.home', '.internal', '.fritz.box', '.home.arpa'].some((e) => host.endsWith(e));
+      }
+
       function el(tag, className, text) {
         const e = document.createElement(tag);
         if (className) e.className = className;
@@ -650,6 +671,11 @@
             return input;
           };
           const server = field('server', 'Server-Adresse', 'text', last.server, 'z. B. http://192.168.1.20:8096');
+          const warn = el('p', 'pg-lib-error', INSECURE_NOTE);
+          const updateWarn = () => { warn.hidden = !looksInsecure(server.value); };
+          server.addEventListener('input', updateWarn);
+          updateWarn();
+          form.append(warn);
           const user = field('user', 'Benutzername', 'text', last.user);
           const password = field('password', 'Passwort', 'password', '');
           const actions = el('div', 'pg-lib-folder-actions');
@@ -697,7 +723,9 @@
         li.append(path, button('Ändern …', () => events.emit('cmd:jellyfin-choose-dir'), 'Anderen Ordner für Downloads wählen'));
         dirRow.append(li);
         const note = el('p', 'pg-lib-note', 'Heruntergeladene Titel landen dort als Interpret/Album/Titel und spielen auch ohne Verbindung zum Server. Alles andere wird gestreamt.');
-        box.append(who, count, actions, head, dirRow, note);
+        box.append(who);
+        if (jf.insecure) box.append(el('p', 'pg-lib-error', INSECURE_NOTE));
+        box.append(count, actions, head, dirRow, note);
       }
 
       function renderStatus() {

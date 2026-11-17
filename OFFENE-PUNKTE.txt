@@ -78,3 +78,13 @@ Pakete und Updates (angelegt 2026-11-14)
     Veröffentlichung – sonst sind Einstellungen und Playlist der Nutzer weg.
 
 [ ] Später: Flatpak (Flathub) und AUR-Paket.
+
+
+Sicherheit (Prüfung 2026-11-17)
+-------------------------------
+[ ] Jellyfin-Zugangsschlüssel steht beim Streamen in der Befehlszeile von
+    ffmpeg/ffprobe (…/stream?api_key=…). Andere Benutzerkonten auf DEMSELBEN
+    Rechner könnten ihn mit "ps" sehen, solange ein Titel läuft.
+    Auf einem Einzelplatz-Rechner unkritisch. Lösung später: Adresse über eine
+    Datei mit Rechten 600 an ffmpeg geben (ffconcat) oder Pegel streamt selbst
+    und reicht die Daten an ffmpeg weiter.
