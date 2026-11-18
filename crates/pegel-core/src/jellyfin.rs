@@ -91,7 +91,7 @@ fn agent(timeout: Option<Duration>) -> ureq::Agent {
 }
 
 fn auth_header(device_id: &str, token: Option<&str>) -> String {
-    let device = std::env::var("HOSTNAME").ok().filter(|h| !h.is_empty()).unwrap_or_else(|| "Desktop".into());
+    let device = std::env::var("HOSTNAME").ok().filter(|h| !h.is_empty()).or_else(|| std::env::var("COMPUTERNAME").ok().filter(|h| !h.is_empty())).unwrap_or_else(|| "Desktop".into());
     let mut h = format!(
         "MediaBrowser Client=\"{CLIENT}\", Device=\"{}\", DeviceId=\"{device_id}\", Version=\"{}\"",
         device.replace('"', ""),

@@ -34,3 +34,7 @@ souvlaki = { version = "0.9.3", default-features = false, features = ["use_zbus"
 gtk = "0.18"
 # Andere Medienspieler beobachten (automatisch pausieren); kommt ohnehin mit souvlaki
 zbus = "5.19"
+
+# Windows: Fensterform setzen (Klick-Maske des durchsichtigen Programmfensters)
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi"] }

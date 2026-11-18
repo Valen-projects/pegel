@@ -125,7 +125,15 @@ fn playback(state: PlaybackState, progress: Option<MediaPosition>) -> MediaPlayb
 }
 
 fn create(app: &AppHandle) -> Result<MediaControls, String> {
-    let config = PlatformConfig { display_name: "Pegel", dbus_name: "pegel", hwnd: None };
+    // Windows braucht das Programmfenster, um sich beim System anzumelden.
+    #[cfg(windows)]
+    let hwnd = {
+        use tauri::Manager;
+        app.get_webview_window("main").and_then(|w| w.hwnd().ok()).map(|h| h.0 as *mut std::ffi::c_void)
+    };
+    #[cfg(not(windows))]
+    let hwnd = None;
+    let config = PlatformConfig { display_name: "Pegel", dbus_name: "pegel", hwnd };
     let mut controls = MediaControls::new(config).map_err(|e| format!("{e:?}"))?;
     let handle = app.clone();
     controls

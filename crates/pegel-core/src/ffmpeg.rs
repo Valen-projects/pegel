@@ -32,6 +32,33 @@ pub const EXTENSIONS: &[&str] = &["opus", "wma"];
 /// Hinweis, wenn FFmpeg fehlt.
 pub const MISSING: &str = "Für dieses Format wird FFmpeg benötigt (Paket „ffmpeg“ installieren).";
 
+/// FFmpeg-Programm (`ffmpeg` oder `ffprobe`) als Befehl.
+///
+/// Unter Windows liefert Pegel FFmpeg mit: Es liegt im Unterordner `ffmpeg`
+/// neben `pegel.exe`. Fehlt es dort, wird es wie unter Linux im Suchpfad
+/// gesucht. Unter Windows öffnet sich dabei kein schwarzes Konsolenfenster.
+pub fn command(program: &str) -> Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let bundled = std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(|d| d.join("ffmpeg").join(format!("{program}.exe"))))
+            .filter(|p| p.is_file());
+        let mut cmd = match bundled {
+            Some(p) => Command::new(p),
+            None => Command::new(program),
+        };
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd
+    }
+    #[cfg(not(windows))]
+    {
+        Command::new(program)
+    }
+}
+
 /// Gehört die Datei zu den FFmpeg-Formaten?
 pub fn handles(path: &Path) -> bool {
     path.extension()
@@ -76,7 +103,7 @@ pub struct StreamInfo {
 }
 
 fn probe(path: &Path) -> Result<Probe, String> {
-    let out = Command::new("ffprobe")
+    let out = command("ffprobe")
         .args(["-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-select_streams", "a:0"])
         .arg(path)
         .stdin(Stdio::null())
@@ -185,7 +212,7 @@ impl FfmpegSource {
 
     fn start(&mut self, at: Duration) -> Result<(), String> {
         self.stop();
-        let mut cmd = Command::new("ffmpeg");
+        let mut cmd = command("ffmpeg");
         cmd.args(["-nostdin", "-v", "error"]);
         if self.is_url {
             // kurze Netz-Aussetzer überbrücken

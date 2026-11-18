@@ -1,0 +1,52 @@
+# Baut das Windows-Installationsprogramm (Pegel_<Version>_x64-setup.exe).
+#
+# Start: auf GitHub unter "Actions" → "Windows-Paket" → "Run workflow"
+# (oder: gh workflow run windows.yml). Ergebnis zum Herunterladen unter
+# dem jeweiligen Lauf ("Artifacts").
+#
+# FFmpeg (für Opus, WMA und Jellyfin-Streams) wird mitgeliefert: die
+# LGPL-Ausgabe von BtbN/FFmpeg-Builds, im Unterordner "ffmpeg" neben pegel.exe.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Windows-Paket
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+env:
+  FFMPEG_ZIP: ffmpeg-n8.1-latest-win64-lgpl-shared-8.1.zip
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: FFmpeg holen
+        shell: pwsh
+        run: |
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$env:FFMPEG_ZIP"
+          Invoke-WebRequest $url -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp
+          $root = Get-ChildItem ffmpeg-tmp | Select-Object -First 1
+          New-Item -ItemType Directory -Force src-tauri/ffmpeg-win | Out-Null
+          Copy-Item "$($root.FullName)/bin/ffmpeg.exe", "$($root.FullName)/bin/ffprobe.exe" src-tauri/ffmpeg-win/
+          Copy-Item "$($root.FullName)/bin/*.dll" src-tauri/ffmpeg-win/
+          Copy-Item "$($root.FullName)/LICENSE.txt" src-tauri/ffmpeg-win/LICENSE-FFmpeg.txt
+          "FFmpeg $env:FFMPEG_ZIP von https://github.com/BtbN/FFmpeg-Builds (Quelltext: https://ffmpeg.org)" | Out-File src-tauri/ffmpeg-win/HERKUNFT.txt -Encoding utf8
+          Get-ChildItem src-tauri/ffmpeg-win
+
+      - name: Pegel bauen
+        run: npx --yes @tauri-apps/cli@2 build --bundles nsis
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pegel-windows
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error

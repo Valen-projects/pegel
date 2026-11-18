@@ -18,3 +18,6 @@ Thumbs.db
 
 # Gebaute Pakete (werkzeuge/pakete-bauen.sh)
 /pakete/
+
+# FFmpeg für das Windows-Paket (wird beim Bauen geladen)
+/src-tauri/ffmpeg-win/
