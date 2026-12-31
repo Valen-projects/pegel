@@ -151,8 +151,6 @@
   "Meine Musik": "My music",
   "Quellen": "Sources",
   "Musikordner": "Music folders",
-  "(bald)": "(soon)",
-  "Folgt in einer späteren Version": "Coming in a later version",
   "Alle Titel": "All tracks",
   "Interpreten": "Artists",
   "Alben": "Albums",

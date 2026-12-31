@@ -192,7 +192,6 @@ Les positions et la visibilité sont mémorisées.
 
 ## Prévu
 
-- une autre source de musique : Navidrome
 - une application Android avec une interface adaptée
 
 ## Pour les développeurs

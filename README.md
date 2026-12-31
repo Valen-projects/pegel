@@ -209,7 +209,6 @@ Positions and visibility are remembered.
 
 ## Planned
 
-- another music source: Navidrome
 - Android app with an adapted interface
 
 ## Technology

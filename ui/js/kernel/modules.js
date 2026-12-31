@@ -16,7 +16,7 @@
  * Module types (start order):
  *   core     heart: audio engine, playlist
  *   meta     reads track information (tags)
- *   source   music sources: local folder, later Jellyfin, Navidrome …
+ *   source   music sources: local files
  *   dsp      sound processing, e.g. an equalizer
  *   window   windows: main window, playlist, equalizer window …
  *   vis      visualisations

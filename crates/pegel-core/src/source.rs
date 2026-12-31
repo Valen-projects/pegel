@@ -1,6 +1,6 @@
 //! Interface "music source".
 //!
-//! Every source – local folder, later Jellyfin, Navidrome … – provides a list of tracks. This
+//! Every source – local folder, others may follow – provides a list of tracks. This
 //! way the user interface and the playback do not need to know where the music comes from.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later

@@ -3,7 +3,7 @@
  *
  * On the left the sections (all tracks, artists, albums, genres, recently played), below them
  * the same sections for Jellyfin (streamed; plus "Downloaded" and "Connection") and the
- * sources (music folders; Navidrome will follow). On the right search and table.
+ * sources (music folders). On the right search and table.
  *
  * Controls:
  *   Click on column header  sort (once more = reverse)
@@ -198,7 +198,6 @@
             <div class="pg-lib-group">${tr('Quellen')}</div>
             <ul>
               <li><button type="button" data-view="folders">${tr('Musikordner')}</button></li>
-              <li class="is-soon" title="${tr('Folgt in einer späteren Version')}">Navidrome <small>${tr('(bald)')}</small></li>
             </ul>
             <div class="pg-lib-cover" data-ref="cover" role="img" hidden></div>
           </nav>

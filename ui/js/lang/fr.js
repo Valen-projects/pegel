@@ -151,8 +151,6 @@
   "Meine Musik": "Ma musique",
   "Quellen": "Sources",
   "Musikordner": "Dossiers de musique",
-  "(bald)": "(bientôt)",
-  "Folgt in einer späteren Version": "Prévu dans une prochaine version",
   "Alle Titel": "Tous les titres",
   "Interpreten": "Artistes",
   "Alben": "Albums",

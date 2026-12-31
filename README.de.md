@@ -209,7 +209,6 @@ Positionen und Sichtbarkeit werden gespeichert.
 
 ## Geplant
 
-- weitere Musikquelle: Navidrome
 - Android-App mit angepasster Oberfläche
 
 ## Technik

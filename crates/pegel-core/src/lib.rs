@@ -6,7 +6,7 @@
 //!
 //! Modules:
 //! - [`track`]  – the data model "track"
-//! - [`source`] – interface "music source" (local folder, later Jellyfin, Navidrome)
+//! - [`source`] – interface "music source" (e.g. a local folder)
 //! - [`local`]  – source: local folder
 //! - [`tags`]   – read title, artist, kbps, kHz, mono/stereo
 //! - [`player`] – playback in its own audio thread

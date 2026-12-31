@@ -675,13 +675,6 @@ html.pg-overlay body { background: transparent; }
 }
 .pg-vrange:disabled { opacity: 0.55; }
 
-.pg-soon {
-  margin: 5px 0 0;
-  color: var(--pg-text-dim);
-  font-size: 11px;
-  text-align: center;
-}
-
 /* =====================================================================
    Library window
    ===================================================================== */
@@ -726,7 +719,6 @@ html.pg-overlay body { background: transparent; }
 }
 .pg-lib-nav ul { margin: 0 0 6px; padding: 0; list-style: none; }
 .pg-lib-nav li { color: var(--pg-list-text); }
-.pg-lib-nav li.is-soon { padding: 1px 8px 1px 14px; color: var(--pg-list-dim); cursor: default; }
 .pg-lib-nav button {
   display: block;
   width: 100%;

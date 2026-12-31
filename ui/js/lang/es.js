@@ -151,8 +151,6 @@
   "Meine Musik": "Mi música",
   "Quellen": "Fuentes",
   "Musikordner": "Carpetas de música",
-  "(bald)": "(pronto)",
-  "Folgt in einer späteren Version": "Llegará en una versión posterior",
   "Alle Titel": "Todas",
   "Interpreten": "Artistas",
   "Alben": "Álbumes",
