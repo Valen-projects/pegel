@@ -1,18 +1,19 @@
-# Baut alle Pakete zum Weitergeben:
-#   Linux    AppImage, .deb, .rpm  (unter Ubuntu 22.04, damit sie auch auf
-#            älteren Systemen laufen – auf Arch/CachyOS gebaute tun das nicht)
-#   Windows  Pegel_<Version>_x64-setup.exe
+# Builds all packages for distribution:
+#   Linux    AppImage, .deb, .rpm  (on Ubuntu 22.04, so that they also run on
+#            older systems – packages built on Arch/CachyOS do not)
+#   Windows  Pegel_<version>_x64-setup.exe
 #
-# Start: auf GitHub unter "Actions" → "Pakete" → "Run workflow", oder mit
-# werkzeuge/pakete-holen.sh – das startet den Bau, lädt alles in den Ordner
-# "pakete/" und unterschreibt das AppImage. Der private Schlüssel bleibt auf
-# dem eigenen Rechner und wird GitHub nie gegeben.
+# Start: on GitHub under "Actions" → "Packages" → "Run workflow", or with
+# tools/fetch-packages.sh, which starts the build, downloads everything to the
+# folder "pakete/" and signs the AppImage. The private key stays on the
+# maintainer's computer and is never given to GitHub.
 #
-# FFmpeg (für Opus, WMA und Jellyfin-Streams) liegt dem Windows-Paket bei: die
-# LGPL-Ausgabe von BtbN/FFmpeg-Builds, im Unterordner "ffmpeg" neben pegel.exe.
+# FFmpeg (for Opus, WMA and Jellyfin streams) is included in the Windows
+# package: the LGPL build from BtbN/FFmpeg-Builds, in the subfolder "ffmpeg"
+# next to pegel.exe.
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-name: Pakete
+name: Packages
 
 on:
   workflow_dispatch:
@@ -21,7 +22,7 @@ permissions:
   contents: read
 
 env:
-  # Feste Fassung mit Prüfsumme – GitHub baut nur mit genau dieser Datei.
+  # Pinned version with checksum – the build only accepts exactly this file.
   FFMPEG_TAG: autobuild-2026-11-30-12-45
   FFMPEG_ZIP: ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip
   FFMPEG_SHA256: ee25bbe9f737686b2184ff119cada3f3db3371e73d9a5839c63feaee84537d4e
@@ -36,17 +37,17 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
-      - name: Bau-Werkzeuge
+      - name: Build tools
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libasound2-dev libxdo-dev libssl-dev patchelf file rpm ffmpeg
 
       - name: Tests
         run: |
-          ./werkzeuge/uebersetzungen-pruefen.py
+          ./tools/check-translations.py
           cargo test --locked -p pegel-core
 
-      - name: Pegel bauen
+      - name: Build Pegel
         run: npx --yes @tauri-apps/cli@2.12.4 build --bundles appimage,deb,rpm --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -67,22 +68,22 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
-      - name: FFmpeg holen
+      - name: Fetch FFmpeg
         shell: pwsh
         run: |
           $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/$env:FFMPEG_TAG/$env:FFMPEG_ZIP"
           Invoke-WebRequest $url -OutFile ffmpeg.zip
-          if ((Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash -ne $env:FFMPEG_SHA256) { throw "FFmpeg: falsche Prüfsumme" }
+          if ((Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash -ne $env:FFMPEG_SHA256) { throw "FFmpeg: wrong checksum" }
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp
           $root = Get-ChildItem ffmpeg-tmp | Select-Object -First 1
           New-Item -ItemType Directory -Force src-tauri/ffmpeg-win | Out-Null
           Copy-Item "$($root.FullName)/bin/ffmpeg.exe", "$($root.FullName)/bin/ffprobe.exe" src-tauri/ffmpeg-win/
           Copy-Item "$($root.FullName)/bin/*.dll" src-tauri/ffmpeg-win/
           Copy-Item "$($root.FullName)/LICENSE.txt" src-tauri/ffmpeg-win/LICENSE-FFmpeg.txt
-          "FFmpeg $env:FFMPEG_ZIP von https://github.com/BtbN/FFmpeg-Builds (Quelltext: https://ffmpeg.org)" | Out-File src-tauri/ffmpeg-win/HERKUNFT.txt -Encoding utf8
+          "FFmpeg $env:FFMPEG_ZIP from https://github.com/BtbN/FFmpeg-Builds (source code: https://ffmpeg.org)" | Out-File src-tauri/ffmpeg-win/SOURCE.txt -Encoding utf8
           Get-ChildItem src-tauri/ffmpeg-win
 
-      - name: Pegel bauen
+      - name: Build Pegel
         run: npx --yes @tauri-apps/cli@2.12.4 build --bundles nsis
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

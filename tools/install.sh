@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# Installiert Pegel für den aktuellen Benutzer (ohne Administrator-Rechte):
+# Installs Pegel for the current user (no administrator rights needed):
 #
-#   Programm       ~/.local/bin/pegel
-#   Symbol         ~/.local/share/icons/hicolor/…/apps/pegel.(png|svg)
-#   Startsymbol    ~/.local/share/applications/pegel.desktop
+#   Program        ~/.local/bin/pegel
+#   Icon           ~/.local/share/icons/hicolor/…/apps/pegel.(png|svg)
+#   Menu entry     ~/.local/share/applications/pegel.desktop
 #
-# Aufruf:
-#   ./werkzeuge/installieren.sh             bauen und installieren (oder aktualisieren)
-#   ./werkzeuge/installieren.sh --entfernen Pegel wieder entfernen
+# Usage:
+#   ./tools/install.sh              build and install (or update)
+#   ./tools/install.sh --uninstall  remove Pegel again
 #
-# Deine Einstellungen (Fensterpositionen, Lautstärke, letzter Ordner) bleiben
-# in beiden Fällen erhalten.
+# Your settings (window positions, volume, last folder) are kept in both cases.
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
@@ -27,20 +26,20 @@ refresh_menus() {
   command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t "$ICONS" 2>/dev/null || true
 }
 
-if [[ "${1:-}" == "--entfernen" ]]; then
+if [[ "${1:-}" == "--uninstall" ]]; then
   rm -f "$BIN_DIR/pegel" "$DESKTOP"
   rm -f "$ICONS/32x32/apps/pegel.png" "$ICONS/128x128/apps/pegel.png" \
         "$ICONS/256x256/apps/pegel.png" "$ICONS/scalable/apps/pegel.svg"
   refresh_menus
-  echo "Pegel wurde entfernt. (Deine Einstellungen bleiben erhalten.)"
+  echo "Pegel has been removed. (Your settings are kept.)"
   exit 0
 fi
 
-echo "Baue Pegel (fertige Version) … beim ersten Mal dauert das einige Minuten."
+echo "Building Pegel (release version) … this takes a few minutes the first time."
 cd "$PROJECT"
 cargo build --release -p pegel --features custom-protocol
 
-echo "Installiere …"
+echo "Installing …"
 install -Dm755 target/release/pegel "$BIN_DIR/pegel"
 install -Dm644 src-tauri/icons/32x32.png       "$ICONS/32x32/apps/pegel.png"
 install -Dm644 src-tauri/icons/128x128.png     "$ICONS/128x128/apps/pegel.png"
@@ -69,4 +68,4 @@ StartupWMClass=pegel
 DESKTOP
 
 refresh_menus
-echo "Fertig: Pegel ist installiert ($BIN_DIR/pegel) und im Anwendungsmenü zu finden."
+echo "Done: Pegel is installed ($BIN_DIR/pegel) and available in the application menu."

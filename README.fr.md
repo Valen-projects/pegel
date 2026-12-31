@@ -7,7 +7,7 @@
 
 Un lecteur de musique open source, compact et rapide, dans l’esprit des lecteurs de bureau classiques de la fin des années 90 : un lecteur avec afficheur lumineux, titre défilant et barres de spectre, ainsi qu’une playlist, un égaliseur et une bibliothèque dans des fenêtres séparées que vous pouvez disposer librement et accrocher entre elles. Le design est original, moderne et facile à lire.
 
-![Pegel avec lecteur, égaliseur, playlist et bibliothèque](bilder/pegel-fr.png)
+![Pegel avec lecteur, égaliseur, playlist et bibliothèque](images/pegel-fr.png)
 
 > **Version 0.2.0** – la première version publiée. Développée et testée sous **Linux**. Le **paquet Windows n’a pas encore été testé** – vos retours sont les bienvenus.
 
@@ -208,6 +208,6 @@ Titulaire des droits : **Valen-Projects** (contact via les [Issues](https://gith
 - Vous pouvez utiliser, modifier et partager Pegel librement. Si vous partagez des versions modifiées, elles doivent également être sous GPL, avec le code source ouvert.
 - Seul le texte de la licence fait foi.
 
-Pegel contient des composants d’autres projets libres ; leurs licences se trouvent dans [DRITTANBIETER-LIZENZEN.txt](DRITTANBIETER-LIZENZEN.txt).
+Pegel contient des composants d’autres projets libres ; leurs licences se trouvent dans [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
 
 Pegel est un projet indépendant. Il n’a aucun lien avec d’autres lecteurs de musique et n’utilise ni noms, ni logos, ni graphismes de tiers.

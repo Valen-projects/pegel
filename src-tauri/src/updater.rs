@@ -11,7 +11,7 @@
 //! angeben – die Unterschrift wird auch dann geprüft.
 //!
 //! Updates gibt es nur für das AppImage. Andere Installationen (z. B. über
-//! `werkzeuge/installieren.sh` oder später Flatpak/AUR) aktualisiert man
+//! `tools/install.sh` oder später Flatpak/AUR) aktualisiert man
 //! auf ihrem eigenen Weg.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later

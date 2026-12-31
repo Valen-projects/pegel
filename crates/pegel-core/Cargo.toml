@@ -1,6 +1,6 @@
 [package]
 name = "pegel-core"
-description = "Herz des Musikplayers Pegel: Audio, Playlist, Musikquellen"
+description = "Core of the Pegel music player: audio, playlist, music sources"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,22 +8,22 @@ authors.workspace = true
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-# Bibliothek, Zwischenspeicher und Verlauf als JSON-Dateien sichern
+# Store library, cache and history as JSON files
 serde_json = "1"
-# Titel-Infos (ID3, Vorbis-Kommentare, MP4-Tags) und technische Daten lesen
+# Read track information (ID3, Vorbis comments, MP4 tags) and technical data
 lofty = "0.22"
-# Ordner samt Unterordnern durchsuchen
+# Search folders including subfolders
 walkdir = "2"
-# viele Dateien gleichzeitig auf allen Prozessorkernen lesen
+# Read many files at once on all processor cores
 rayon = "1"
-# Zufallszahlen für die Zufallswiedergabe (klein, ohne weitere Abhängigkeiten)
+# Random numbers for shuffle (small, no further dependencies)
 fastrand = "2"
-# Frequenz-Analyse (FFT) für die Spektrum-Anzeige
+# Frequency analysis (FFT) for the spectrum display
 rustfft = "6"
 rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-mp3", "symphonia-flac", "symphonia-vorbis", "symphonia-aac", "symphonia-isomp4", "symphonia-ogg", "symphonia-alac", "symphonia-wav", "symphonia-aiff", "symphonia-pcm"] }
-# Klassische Skins (.wsz) sind ZIP-Archive mit Bitmaps
+# Classic skins (.wsz) are ZIP archives with bitmaps
 zip = { version = "9.5.1", default-features = false, features = ["deflate"] }
-# Bilder: Skins (bmp, png) und Cover (jpeg, png)
+# Images: skins (bmp, png) and covers (jpeg, png)
 image = { version = "0.25.10", default-features = false, features = ["bmp", "png", "jpeg"] }
 rubato = "5.1.0"
 ureq = { version = "3.5.2", features = ["json"] }

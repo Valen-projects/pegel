@@ -7,7 +7,7 @@
 
 A compact, fast open-source music player in the spirit of the classic desktop players of the late 90s: a player with a glowing display, scrolling title and spectrum bars, plus playlist, equalizer and library as separate windows that you can arrange freely and snap together. The design is original, modern and easy to read.
 
-![Pegel with player, equalizer, playlist and library](bilder/pegel.png)
+![Pegel with player, equalizer, playlist and library](images/pegel.png)
 
 > **Version 0.2.0** – the first published release. Developed and tested on **Linux**. The **Windows package is still untested** – feedback is welcome.
 
@@ -52,8 +52,8 @@ sudo pacman -S --needed rust base-devel webkit2gtk-4.1 librsvg libappindicator-g
 Then in the Pegel folder:
 
 ```sh
-./werkzeuge/installieren.sh             # build and install – also for updating
-./werkzeuge/installieren.sh --entfernen # uninstall
+./tools/install.sh             # build and install – also for updating
+./tools/install.sh --uninstall # uninstall
 ```
 
 Building takes a few minutes. Afterwards you will find **Pegel** in the application menu. It is installed for your user only (`~/.local/bin/pegel`), without administrator rights. Your settings are kept when you update or uninstall.
@@ -232,26 +232,26 @@ Positions and visibility are remembered.
 | `ui/css/base.css` | layout of the interface (without colours) |
 | `ui/css/themes/` | basic design. All colours and fonts are variables. |
 | `ui/css/skins/` | included skins (only override variables) |
-| `werkzeuge/` | helper scripts |
+| `tools/` | helper scripts |
 
 The interface is modular. A small core manages modules that register themselves. The modules talk to each other through messages and can be replaced or extended individually. Code comments are in German.
 
 ## For developers
 
 ```sh
-./pegel-starten.sh      # development version: rebuilds automatically after changes and starts
+./run-dev.sh      # development version: rebuilds automatically after changes and starts
 cargo test              # tests of the Rust core
 ```
 
-`./werkzeuge/startsymbol-einrichten.sh` creates a launcher for the development version (replaces the one of the installed version).
+`./tools/create-dev-launcher.sh` creates a launcher for the development version (replaces the one of the installed version).
 
 The folder `crates/pegel-core/examples/` contains small test programs that run without the interface (e.g. `wsz_check` for classic skins), such as `cargo run -p pegel-core --example scan -- <music folder>` or `--example library_check -- <music folder>` (reading with and without the cache).
 
-**Translations:** the code contains the German text; the translations are in `ui/js/lang/` and `crates/pegel-core/src/i18n.rs`. `./werkzeuge/uebersetzungen-pruefen.py` reports missing entries. The manual in the info window is the README of the respective language.
+**Translations:** the code contains the German text; the translations are in `ui/js/lang/` and `crates/pegel-core/src/i18n.rs`. `./tools/check-translations.py` reports missing entries. The manual in the info window is the README of the respective language.
 
 If you open `ui/index.html` directly in a browser, you only see a preview of the interface. Without the Rust core it does not play any music.
 
-The packages for distribution are built by GitHub (`.github/workflows/pakete.yml`); `./werkzeuge/pakete-holen.sh` starts the build and downloads them. `./werkzeuge/pakete-bauen.sh` builds the Linux packages on your own computer, but those only run on systems that are at least as new. After changing dependencies, `./werkzeuge/lizenzen-sammeln.py` refreshes the licence texts.
+The packages for distribution are built by GitHub (`.github/workflows/packages.yml`); `./tools/fetch-packages.sh` starts the build and downloads them. `./tools/build-packages.sh` builds the Linux packages on your own computer, but those only run on systems that are at least as new. After changing dependencies, `./tools/collect-licenses.py` refreshes the licence texts.
 
 ## Licence
 
@@ -262,6 +262,6 @@ Copyright holder: **Valen-Projects** (contact through the [Issues](https://githu
 - You may use, modify and share Pegel freely. If you share modified versions, they must also be under the GPL with open source code.
 - Only the text of the licence is binding.
 
-Pegel contains components of other free projects; their licences are in [DRITTANBIETER-LIZENZEN.txt](DRITTANBIETER-LIZENZEN.txt).
+Pegel contains components of other free projects; their licences are in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
 
 Pegel is an independent project. It is not connected with any other music player and does not use any third-party names, logos or graphics.

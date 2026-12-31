@@ -1,8 +1,8 @@
-# Pegel – Rust-Sammelprojekt (Workspace).
+# Pegel – Rust workspace.
 #
-#   crates/pegel-core  Herz des Players (Audio, Playlist, Quellen) – ohne Oberfläche,
-#                      damit es später unverändert auch auf Android läuft.
-#   src-tauri          Desktop-App: verbindet den Kern mit der Oberfläche in ui/.
+#   crates/pegel-core  core of the player (audio, playlist, sources) – without a user
+#                      interface, so that it can later run unchanged on Android.
+#   src-tauri          desktop app: connects the core with the interface in ui/.
 
 [workspace]
 resolver = "2"
@@ -14,12 +14,12 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 authors = ["Valen-Projects"]
 
-# Fremde Bibliotheken auch beim Entwickeln optimiert übersetzen –
-# sonst ruckelt später das Decodieren von Musik.
+# Compile dependencies optimised during development as well –
+# otherwise decoding music would stutter.
 [profile.dev.package."*"]
 opt-level = 3
 
-# Fertige Programm-Version: klein und schnell.
+# Release version: small and fast.
 [profile.release]
 lto = true
 codegen-units = 1

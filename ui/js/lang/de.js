@@ -3,7 +3,7 @@
  *
  * Der deutsche Text steht schon im Code. Hier stehen nur die Ausnahmen (z. B. Einzahl).
  * Aufbau und Regeln stehen in js/kernel/i18n.js. Jeder Eintrag steht auf einer
- * eigenen Zeile. Prüfen: ./werkzeuge/uebersetzungen-pruefen.py
+ * eigenen Zeile. Prüfen: ./tools/check-translations.py
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */

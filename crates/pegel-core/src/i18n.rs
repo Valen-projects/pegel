@@ -6,7 +6,7 @@
 //!
 //! Die Oberfläche stellt die Sprache beim Start ein (Befehl `set_language`).
 //! Ihre eigenen Texte übersetzt sie selbst (`ui/js/kernel/i18n.js`).
-//! Ob etwas fehlt, prüft `./werkzeuge/uebersetzungen-pruefen.py`.
+//! Ob etwas fehlt, prüft `./tools/check-translations.py`.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 

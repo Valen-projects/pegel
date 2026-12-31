@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Legt ein Startsymbol für Pegel im Anwendungsmenü an
+# Creates an application menu entry for the development version of Pegel
 # (~/.local/share/applications/pegel.desktop).
-# Kann jederzeit erneut ausgeführt werden, z. B. wenn der Projektordner umzieht.
+# Can be run again at any time, e.g. after moving the project folder.
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
@@ -15,16 +15,16 @@ cat >"$TARGET" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Pegel
-GenericName=Musikplayer
-Comment=Kompakter Open-Source-Musikplayer
-Exec="$PROJECT/pegel-starten.sh"
+GenericName=Music Player
+Comment=Compact open-source music player
+Exec="$PROJECT/run-dev.sh"
 Icon=$PROJECT/src-tauri/icons/icon.png
 Terminal=false
 Categories=AudioVideo;Audio;Player;
 StartupWMClass=pegel
 EOF
 
-chmod +x "$PROJECT/pegel-starten.sh"
+chmod +x "$PROJECT/run-dev.sh"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$TARGET_DIR" || true
 
-echo "Startsymbol angelegt: $TARGET"
+echo "Launcher created: $TARGET"

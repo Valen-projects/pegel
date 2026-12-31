@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Baut alle Pakete (Linux und Windows) auf GitHub, lädt sie in den Ordner
-# "pakete/", unterschreibt das AppImage für die Update-Funktion und legt
-# latest.json an. Gebaut wird der Stand, der auf GitHub liegt (main).
+# Builds all packages (Linux and Windows) on GitHub, downloads them to the
+# folder "pakete/", signs the AppImage for the update function and writes
+# latest.json. Always builds what is on GitHub (main).
 #
-#   ./werkzeuge/pakete-holen.sh             neu bauen und holen
-#   ./werkzeuge/pakete-holen.sh <Lauf-Nr.>  einen fertigen Lauf holen
+#   ./tools/fetch-packages.sh           build and download
+#   ./tools/fetch-packages.sh <run id>  download a finished run
 #
-# Braucht: gh (angemeldet), tauri-cli und den privaten Schlüssel unter
-#   ~/.config/pegel/signatur/updater.key  (kommt NIE ins Repository)
+# Needs: gh (signed in), tauri-cli and the private key at
+#   ~/.config/pegel/signatur/updater.key  (NEVER goes into the repository)
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
@@ -18,8 +18,8 @@ VERSION="$(sed -n 's/^ *"version": *"\(.*\)",/\1/p' src-tauri/tauri.conf.json | 
 
 RUN="${1:-}"
 if [[ -z "$RUN" ]]; then
-  RUN="$(gh workflow run pakete.yml | grep -o '[0-9]*$')"
-  echo "Bau gestartet (Lauf $RUN), das dauert etwa 20 Minuten …"
+  RUN="$(gh workflow run packages.yml | grep -o '[0-9]*$')"
+  echo "Build started (run $RUN), this takes about 20 minutes …"
 fi
 gh run watch "$RUN" --exit-status --interval 30 >/dev/null
 
@@ -45,5 +45,5 @@ cat >"$OUT/latest.json" <<JSON
   }
 }
 JSON
-echo "Fertig. Die Pakete für Version $VERSION liegen in: $OUT"
+echo "Done. The packages for version $VERSION are in: $OUT"
 ls -lh "$OUT"

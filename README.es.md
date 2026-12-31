@@ -7,7 +7,7 @@
 
 Un reproductor de música de código abierto, compacto y rápido, con el espíritu de los reproductores de escritorio clásicos de finales de los 90: un reproductor con pantalla luminosa, título en movimiento y barras de espectro, además de lista de reproducción, ecualizador y biblioteca en ventanas independientes que puedes colocar libremente y acoplar entre sí. El diseño es propio, moderno y fácil de leer.
 
-![Pegel con reproductor, ecualizador, lista de reproducción y biblioteca](bilder/pegel-es.png)
+![Pegel con reproductor, ecualizador, lista de reproducción y biblioteca](images/pegel-es.png)
 
 > **Versión 0.2.0**: la primera versión publicada. Desarrollada y probada en **Linux**. El **paquete para Windows aún no se ha probado**; los comentarios son bienvenidos.
 
@@ -208,6 +208,6 @@ Titular de los derechos: **Valen-Projects** (contacto a través de las [Issues](
 - Puedes usar, modificar y compartir Pegel libremente. Si compartes versiones modificadas, también deben estar bajo la GPL y con el código fuente abierto.
 - Solo el texto de la licencia es vinculante.
 
-Pegel contiene componentes de otros proyectos libres; sus licencias están en [DRITTANBIETER-LIZENZEN.txt](DRITTANBIETER-LIZENZEN.txt).
+Pegel contiene componentes de otros proyectos libres; sus licencias están en [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
 
 Pegel es un proyecto independiente. No tiene relación con otros reproductores de música y no usa nombres, logotipos ni gráficos ajenos.

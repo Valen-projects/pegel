@@ -11,7 +11,7 @@
  * Gleiches Wort, andere Bedeutung: Zusatz hinter "|" – 'Titel|Anzahl'.
  * (Der Zusatz wird nie angezeigt.)
  *
- * Fehlt etwas, meldet es ./werkzeuge/uebersetzungen-pruefen.py.
+ * Fehlt etwas, meldet es ./tools/check-translations.py.
  * Die Meldungen des Rust-Kerns übersetzt crates/pegel-core/src/i18n.rs.
  *
  * Beim allerersten Start ist Englisch eingestellt. Die Wahl steht in den

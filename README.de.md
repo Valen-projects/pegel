@@ -7,7 +7,7 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er: ein Player mit Leuchtanzeige, Lauftext und Spektrum-Balken, dazu Playlist, Equalizer und Bibliothek als eigenständige Fenster, die sich frei anordnen und aneinander andocken lassen. Das Design ist eigenständig, modern und gut lesbar.
 
-![Pegel mit Player, Equalizer, Playlist und Bibliothek](bilder/pegel-de.png)
+![Pegel mit Player, Equalizer, Playlist und Bibliothek](images/pegel-de.png)
 
 > **Version 0.2.0** – die erste veröffentlichte Fassung. Entwickelt und getestet unter **Linux**. Das **Windows-Paket ist noch ungetestet** – Rückmeldungen sind willkommen.
 
@@ -52,8 +52,8 @@ sudo pacman -S --needed rust base-devel webkit2gtk-4.1 librsvg libappindicator-g
 Dann im Pegel-Ordner:
 
 ```sh
-./werkzeuge/installieren.sh             # bauen und installieren – auch zum Aktualisieren
-./werkzeuge/installieren.sh --entfernen # wieder entfernen
+./tools/install.sh             # bauen und installieren – auch zum Aktualisieren
+./tools/install.sh --uninstall # wieder entfernen
 ```
 
 Das Bauen dauert einige Minuten. Danach ist **Pegel** im Anwendungsmenü zu finden. Installiert wird nur für deinen Benutzer (`~/.local/bin/pegel`), ohne Administrator-Rechte. Deine Einstellungen bleiben beim Aktualisieren und Entfernen erhalten.
@@ -232,26 +232,26 @@ Positionen und Sichtbarkeit werden gespeichert.
 | `ui/css/base.css` | Aufbau der Oberfläche (ohne Farben) |
 | `ui/css/themes/` | Grund-Design. Alle Farben und Schriften sind Variablen. |
 | `ui/css/skins/` | mitgelieferte Skins (überschreiben nur Variablen) |
-| `werkzeuge/` | Hilfsskripte |
+| `tools/` | Hilfsskripte |
 
 Die Oberfläche ist modular aufgebaut. Ein kleiner Kern verwaltet Module, die sich selbst anmelden. Die Module sprechen über Nachrichten miteinander und lassen sich einzeln austauschen oder ergänzen.
 
 ## Für Entwickler
 
 ```sh
-./pegel-starten.sh      # Entwickler-Version: baut bei Änderungen automatisch neu und startet
+./run-dev.sh      # Entwickler-Version: baut bei Änderungen automatisch neu und startet
 cargo test              # Tests des Rust-Kerns
 ```
 
-`./werkzeuge/startsymbol-einrichten.sh` legt ein Startsymbol für die Entwickler-Version an (ersetzt das der installierten Version).
+`./tools/create-dev-launcher.sh` legt ein Startsymbol für die Entwickler-Version an (ersetzt das der installierten Version).
 
 Im Ordner `crates/pegel-core/examples/` liegen kleine Prüfprogramme, die ohne Oberfläche laufen (u. a. `wsz_check` für klassische Skins), z. B. `cargo run -p pegel-core --example scan -- <Musikordner>` oder `--example library_check -- <Musikordner>` (Einlesen mit und ohne Zwischenspeicher).
 
-**Übersetzungen:** Im Code steht der deutsche Text, die Übersetzungen liegen in `ui/js/lang/` und `crates/pegel-core/src/i18n.rs`. `./werkzeuge/uebersetzungen-pruefen.py` meldet fehlende Einträge. Die Anleitung im Info-Fenster ist die README der jeweiligen Sprache.
+**Übersetzungen:** Im Code steht der deutsche Text, die Übersetzungen liegen in `ui/js/lang/` und `crates/pegel-core/src/i18n.rs`. `./tools/check-translations.py` meldet fehlende Einträge. Die Anleitung im Info-Fenster ist die README der jeweiligen Sprache.
 
 Wird `ui/index.html` direkt im Browser geöffnet, sieht man nur eine Vorschau der Oberfläche. Ohne Rust-Kern spielt sie keine Musik.
 
-Die Pakete zum Weitergeben baut GitHub (`.github/workflows/pakete.yml`); `./werkzeuge/pakete-holen.sh` startet das und holt sie ab. `./werkzeuge/pakete-bauen.sh` baut die Linux-Pakete auf dem eigenen Rechner. Diese laufen aber nur auf Systemen, die mindestens so neu sind. Nach Änderungen an den Abhängigkeiten frischt `./werkzeuge/lizenzen-sammeln.py` die Lizenztexte auf.
+Die Pakete zum Weitergeben baut GitHub (`.github/workflows/packages.yml`); `./tools/fetch-packages.sh` startet das und holt sie ab. `./tools/build-packages.sh` baut die Linux-Pakete auf dem eigenen Rechner. Diese laufen aber nur auf Systemen, die mindestens so neu sind. Nach Änderungen an den Abhängigkeiten frischt `./tools/collect-licenses.py` die Lizenztexte auf.
 
 ## Lizenz
 
@@ -262,6 +262,6 @@ Rechteinhaber: **Valen-Projects** (Kontakt über die [Issues](https://github.com
 - Du darfst Pegel frei nutzen, verändern und weitergeben. Veränderte Fassungen müssen ebenfalls unter der GPL mit offenem Quellcode weitergegeben werden.
 - Verbindlich ist allein der Text der Lizenz.
 
-Pegel enthält Bausteine anderer freier Projekte, ihre Lizenzen stehen in [DRITTANBIETER-LIZENZEN.txt](DRITTANBIETER-LIZENZEN.txt).
+Pegel enthält Bausteine anderer freier Projekte, ihre Lizenzen stehen in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
 
 Pegel ist ein eigenständiges Projekt. Es steht in keiner Verbindung zu anderen Musikplayern und verwendet keine fremden Namen, Logos oder Grafiken.

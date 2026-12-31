@@ -1,23 +1,23 @@
-# Editor & System
+# Editor & system
 .vscode/
 .idea/
 *.swp
 .DS_Store
 Thumbs.db
 
-# Testmusik nie hochladen
+# Never upload test music
 *.mp3
 *.flac
 *.ogg
 *.oga
 *.m4a
 
-# Rust-Build-Ausgabe
+# Rust build output
 /target/
 /src-tauri/gen/
 
-# Gebaute Pakete (werkzeuge/pakete-holen.sh, pakete-bauen.sh)
+# Built packages (tools/fetch-packages.sh, build-packages.sh)
 /pakete/
 
-# FFmpeg für das Windows-Paket (wird beim Bauen geladen)
+# FFmpeg for the Windows package (downloaded during the build)
 /src-tauri/ffmpeg-win/

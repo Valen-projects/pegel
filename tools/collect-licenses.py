@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Sammelt die Lizenztexte aller Rust-Bausteine, die in Pegel stecken.
+"""Collects the licence texts of all Rust crates contained in Pegel.
 
-Ergebnis: DRITTANBIETER-LIZENZEN.txt (liegt jedem Paket bei).
-Aufruf nach Änderungen an den Abhängigkeiten:  ./werkzeuge/lizenzen-sammeln.py
+Result: THIRD-PARTY-LICENSES.txt (included in every package).
+Run after changing dependencies:  ./tools/collect-licenses.py
 
 SPDX-License-Identifier: GPL-3.0-or-later
 """
@@ -18,7 +18,7 @@ NAMES = re.compile(r"^(licen[sc]e|copying|copyright|notice|unlicense)", re.I)
 
 
 def packages(target):
-    """Alle Bausteine, die ins fertige Programm kommen (ohne reine Bau- und Test-Werkzeuge)."""
+    """All crates that end up in the finished program (without pure build and test tools)."""
     meta = json.loads(subprocess.check_output(
         ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", target], cwd=ROOT))
     by_id = {p["id"]: p for p in meta["packages"]}
@@ -54,28 +54,27 @@ for p in pkgs:
 
 line = "=" * 78
 out = [
-    "PEGEL – LIZENZEN DER VERWENDETEN BAUSTEINE", line, "",
-    "Pegel selbst steht unter der GPL-3.0-or-later. Es enthält die folgenden",
-    "Bausteine anderer Autoren. Vielen Dank an alle!", "",
-    "(Third-party components included in Pegel, with their licences.)", "",
-    "Den Quelltext jedes Rust-Bausteins gibt es unter https://crates.io/crates/<Name>.", "",
-    "Zusätzlich im Windows-Paket: FFmpeg (LGPL, Ausgabe von",
-    "https://github.com/BtbN/FFmpeg-Builds, Quelltext https://ffmpeg.org), Lizenztext",
-    "im Unterordner \"ffmpeg\". Zusätzlich im AppImage: unveränderte",
-    "Systembibliotheken aus Ubuntu (u. a. WebKitGTK und GTK, LGPL), Lizenztexte im",
-    "AppImage unter usr/share/doc, Quelltext https://packages.ubuntu.com.", "", "",
-    "ÜBERSICHT", line, "",
+    "PEGEL – THIRD-PARTY LICENCES", line, "",
+    "Pegel itself is licensed under GPL-3.0-or-later. It contains the following",
+    "components by other authors. Many thanks to all of them!", "",
+    "The source code of every Rust crate is available at https://crates.io/crates/<name>.", "",
+    "Additionally in the Windows package: FFmpeg (LGPL, build from",
+    "https://github.com/BtbN/FFmpeg-Builds, source code https://ffmpeg.org), licence",
+    "text in the subfolder \"ffmpeg\". Additionally in the AppImage: unmodified system",
+    "libraries from Ubuntu (including WebKitGTK and GTK, LGPL), licence texts in the",
+    "AppImage under usr/share/doc, source code https://packages.ubuntu.com.", "", "",
+    "OVERVIEW", line, "",
 ]
-out += [f"{p['name']} {p['version']} – {p['license'] or 'siehe Lizenztext'}"
+out += [f"{p['name']} {p['version']} – {p['license'] or 'see licence text'}"
         + (f" – {p['repository']}" if p["repository"] else "") for p in pkgs]
 if without:
-    out += ["", "", "OHNE EIGENE LIZENZDATEI", line, "",
-            "Diese Bausteine nennen ihre Lizenz nur in den Paketangaben:", ""]
-    out += [f"{p['name']} {p['version']} – {p['license']} – {', '.join(p['authors']) or 'Autoren siehe Quelle'}" for p in without]
-out += ["", "", "LIZENZTEXTE", line]
+    out += ["", "", "WITHOUT A LICENCE FILE", line, "",
+            "These crates state their licence only in the package metadata:", ""]
+    out += [f"{p['name']} {p['version']} – {p['license']} – {', '.join(p['authors']) or 'authors: see source'}" for p in without]
+out += ["", "", "LICENCE TEXTS", line]
 for text, users in texts.values():
-    out += ["", "", line, "Gilt für: " + ", ".join(sorted(set(users))), line, "", text]
-(ROOT / "DRITTANBIETER-LIZENZEN.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
-print(f"{len(pkgs)} Bausteine, {len(texts)} verschiedene Texte, {len(without)} ohne Lizenzdatei")
+    out += ["", "", line, "Applies to: " + ", ".join(sorted(set(users))), line, "", text]
+(ROOT / "THIRD-PARTY-LICENSES.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
+print(f"{len(pkgs)} crates, {len(texts)} different texts, {len(without)} without a licence file")
 for p in without:
     print("  ", p["name"], p["license"])

@@ -44,7 +44,7 @@
     "homepage": "https://github.com/Valen-projects/pegel",
     "resources": {
       "../LICENSE": "LICENSE.txt",
-      "../DRITTANBIETER-LIZENZEN.txt": "DRITTANBIETER-LIZENZEN.txt"
+      "../THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt"
     },
     "icon": [
       "icons/32x32.png",

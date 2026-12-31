@@ -53,7 +53,7 @@ Veröffentlichung
     AppImage und/oder Flatpak (Flathub), evtl. AUR-Paket für Arch.
     Dafür das Tauri-Werkzeug (tauri-cli) einrichten und "bundle.active"
     in src-tauri/tauri.conf.json einschalten. Aktuell: Installation nur
-    über werkzeuge/installieren.sh (baut aus dem Quellcode).
+    über tools/install.sh (baut aus dem Quellcode).
 
 
 Pakete und Updates (angelegt 2026-11-14)
@@ -66,7 +66,7 @@ Pakete und Updates (angelegt 2026-11-14)
 [ ] Bei der ersten Veröffentlichung Updates einschalten:
       1. src-tauri/src/updater.rs: ENABLED = true
       2. Version erhöhen (src-tauri/tauri.conf.json + Cargo.toml)
-      3. ./werkzeuge/pakete-bauen.sh
+      3. ./tools/build-packages.sh
       4. GitHub-Release "v<Version>" anlegen, hochladen: AppImage, .deb, .rpm
          und pakete/latest.json (die Update-Adresse zeigt auf
          releases/latest/download/latest.json – Repository muss öffentlich sein).

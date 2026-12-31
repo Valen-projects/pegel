@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Prüft die Übersetzungen von Pegel (Oberfläche und Rust-Kern).
+"""Checks the translations of Pegel (user interface and Rust core).
 
-Gemeldet werden: fehlende und überflüssige Einträge, Platzhalter wie {name},
-die in einer Übersetzung fehlen, und Zeichen, die im HTML stören würden.
+Reports missing and unused entries, placeholders such as {name} that are
+missing in a translation, and characters that would break the HTML.
 
-    ./werkzeuge/uebersetzungen-pruefen.py
+    ./tools/check-translations.py
 
 SPDX-License-Identifier: GPL-3.0-or-later
 """
@@ -27,31 +27,31 @@ def placeholders(text):
 def check(where, key, value, plural_ok=True):
     forms = value if isinstance(value, list) else [value]
     if isinstance(value, list) and (len(value) != 2 or not plural_ok or "{n}" not in key):
-        problems.append(f"{where}: [Einzahl, Mehrzahl] passt nicht: {key}")
+        problems.append(f"{where}: [singular, plural] does not fit: {key}")
     for form in forms:
         if not form.strip():
-            problems.append(f"{where}: leer: {key}")
+            problems.append(f"{where}: empty: {key}")
         if placeholders(form) != placeholders(key):
-            problems.append(f"{where}: Platzhalter passen nicht: {key} -> {form}")
+            problems.append(f"{where}: placeholders do not match: {key} -> {form}")
         if re.search(r'["<>]', form):
-            problems.append(f'{where}: Zeichen " < > nicht erlaubt: {form}')
+            problems.append(f'{where}: characters " < > not allowed: {form}')
 
 
 def load(language):
     text = (ROOT / f"ui/js/lang/{language}.js").read_text()
     pairs = re.findall(r'^  ("(?:[^"\\]|\\.)*"): (.+),$', text, re.M)
     if len(pairs) != len(re.findall(r'^  "', text, re.M)):
-        problems.append(f"{language}.js: Zeile nicht lesbar")
+        problems.append(f"{language}.js: unreadable line")
     table = {}
     for key, value in pairs:
         key = json.loads(key)
         if key in table:
-            problems.append(f"{language}.js: doppelt: {key}")
+            problems.append(f"{language}.js: duplicate: {key}")
         table[key] = json.loads(value)
     return table
 
 
-# --- Oberfläche ---------------------------------------------------------------
+# --- User interface ---------------------------------------------------------------
 used = {}
 for file in sorted((ROOT / "ui/js").rglob("*.js")):
     if "lang" in file.relative_to(ROOT / "ui/js").parts or file.name == "i18n.js":
@@ -63,17 +63,17 @@ for file in sorted((ROOT / "ui/js").rglob("*.js")):
 for language in LANGUAGES:
     table = load(language)
     for key in used.keys() - table.keys():
-        problems.append(f"{language}.js: fehlt ({used[key]}): {key}")
+        problems.append(f"{language}.js: missing ({used[key]}): {key}")
     for key in table.keys() - used.keys():
-        problems.append(f"{language}.js: wird nicht benutzt: {key}")
+        problems.append(f"{language}.js: unused: {key}")
     for key, value in table.items():
         check(f"{language}.js", key, value)
 for key, value in load("de").items():
     if key not in used:
-        problems.append(f"de.js: wird nicht benutzt: {key}")
+        problems.append(f"de.js: unused: {key}")
     check("de.js", key, value)
 
-# --- Rust-Kern (Lücken und Platzhalter prüft der Test in i18n.rs) --------------
+# --- Rust core (gaps and placeholders are checked by the test in i18n.rs) --------------
 i18n = (ROOT / "crates/pegel-core/src/i18n.rs").read_text()
 rows = set(re.findall(r'^    \["((?:[^"\\]|\\.)*)"', i18n, re.M))
 in_rust = set()
@@ -84,15 +84,15 @@ for folder in ("crates/pegel-core/src", "src-tauri/src"):
         for match in re.finditer(r'(?<!\w)(?:tr!|t)\(\s*"((?:[^"\\]|\\.)*)"', file.read_text()):
             in_rust.add(match[1])
             if match[1] not in rows:
-                problems.append(f"i18n.rs: fehlt ({file.name}): {match[1]}")
+                problems.append(f"i18n.rs: missing ({file.name}): {match[1]}")
 theme = (ROOT / "ui/css/themes/default.css").read_text().split(":root", 1)[1]
 comments = {c.strip() for c in re.findall(r"/\*(.*?)\*/", theme, re.S)}
 for comment in comments - rows:
-    problems.append(f"i18n.rs: fehlt (default.css): {comment}")
+    problems.append(f"i18n.rs: missing (default.css): {comment}")
 for row in rows - in_rust - comments:
-    problems.append(f"i18n.rs: wird nicht benutzt: {row}")
+    problems.append(f"i18n.rs: unused: {row}")
 
 if problems:
     print("\n".join(sorted(problems)))
-    sys.exit(f"{len(problems)} Problem(e) in den Übersetzungen")
-print(f"Übersetzungen vollständig: {len(used)} Texte der Oberfläche, {len(rows)} des Kerns, {len(LANGUAGES) + 1} Sprachen")
+    sys.exit(f"{len(problems)} problem(s) in the translations")
+print(f"Translations complete: {len(used)} interface texts, {len(rows)} core texts, {len(LANGUAGES) + 1} languages")

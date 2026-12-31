@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Baut die Linux-Pakete auf diesem Rechner.
+# Builds the Linux packages on this computer.
 #
-# ACHTUNG: Sie laufen nur auf Systemen, die mindestens so neu sind wie dieses.
-# Zum Weitergeben ./werkzeuge/pakete-holen.sh nehmen (baut auf GitHub).
+# NOTE: They only run on systems that are at least as new as this one.
+# For distribution use ./tools/fetch-packages.sh (builds on GitHub).
 #
-#   AppImage   eine Datei (mit Update-Funktion)
-#   .deb       für Debian, Ubuntu, Mint …
-#   .rpm       für Fedora, openSUSE …
+#   AppImage   a single file (with update function)
+#   .deb       for Debian, Ubuntu, Mint …
+#   .rpm       for Fedora, openSUSE …
 #
-# Ergebnis: Ordner "pakete/" im Projekt (nicht im Git).
+# Result: folder "pakete/" in the project (not in Git).
 #
-# Unterschrift für Updates: Liegt der private Schlüssel unter
+# Signature for updates: if the private key exists at
 #   ~/.config/pegel/signatur/updater.key
-# wird das AppImage damit unterschrieben (Datei .sig daneben). Ohne Schlüssel
-# wird trotzdem gebaut, nur eben ohne Unterschrift.
+# the AppImage is signed with it (.sig file next to it). Without the key the
+# packages are still built, just without a signature.
 #
-# Voraussetzung (einmalig): cargo install tauri-cli --version "^2" --locked
+# Needed once: cargo install tauri-cli --version "^2" --locked
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
@@ -26,7 +26,7 @@ OUT="$PROJECT/pakete"
 cd "$PROJECT"
 
 if ! cargo tauri --version >/dev/null 2>&1; then
-  echo "Es fehlt das Bau-Werkzeug. Einmalig installieren mit:"
+  echo "The build tool is missing. Install it once with:"
   echo "  cargo install tauri-cli --version \"^2\" --locked"
   exit 1
 fi
@@ -35,16 +35,16 @@ EXTRA=()
 if [[ -f "$KEY" ]]; then
   export TAURI_SIGNING_PRIVATE_KEY="$(cat "$KEY")"
   export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""
-  echo "Unterschreibe mit $KEY"
+  echo "Signing with $KEY"
 else
-  echo "Kein Schlüssel gefunden ($KEY) – baue ohne Unterschrift."
+  echo "No key found ($KEY) – building without a signature."
   EXTRA=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
 fi
 
-# Auf Arch/CachyOS scheitert das mitgelieferte "strip" an neueren Programmdateien.
+# On Arch/CachyOS the bundled "strip" fails on newer binaries.
 export NO_STRIP=true
 
-echo "Baue Pakete … das dauert einige Minuten."
+echo "Building packages … this takes a few minutes."
 cargo tauri build --bundles appimage,deb,rpm "${EXTRA[@]}"
 
 VERSION="$(sed -n 's/^ *"version": *"\(.*\)",/\1/p' src-tauri/tauri.conf.json | head -1)"
@@ -54,7 +54,7 @@ cp -f "$B"/appimage/*.AppImage "$OUT"/
 cp -f "$B"/appimage/*.AppImage.sig "$OUT"/ 2>/dev/null || true
 cp -f "$B"/deb/*.deb "$B"/rpm/*.rpm "$OUT"/
 
-# Für Updates: latest.json (wird bei einer Veröffentlichung mit hochgeladen)
+# For updates: latest.json (uploaded together with a release)
 APPIMAGE="$(cd "$OUT" && ls -t ./*"$VERSION"*.AppImage | head -1 | sed 's#^\./##')"
 if [[ -f "$OUT/$APPIMAGE.sig" ]]; then
   SIG="$(cat "$OUT/$APPIMAGE.sig")"
@@ -74,5 +74,5 @@ JSON
 fi
 
 echo
-echo "Fertig. Die Pakete liegen in: $OUT"
+echo "Done. The packages are in: $OUT"
 ls -lh "$OUT"
