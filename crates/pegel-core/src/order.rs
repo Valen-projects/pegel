@@ -1,24 +1,24 @@
-//! Abspiel-Reihenfolge: normal oder zufällig, mit oder ohne Wiederholen.
+//! Play order: normal or shuffled, with or without repeat.
 //!
-//! Zufall funktioniert wie ein gemischter Kartenstapel: Die Playlist wird
-//! einmal durchgemischt und dann der Reihe nach gespielt. So kommt jeder Titel
-//! genau einmal dran, und "Zurück" führt zum wirklich vorher gespielten Titel.
-//! Bei "Wiederholen: alle" wird nach dem letzten Titel neu gemischt.
+//! Shuffle works like a shuffled deck of cards: the playlist is shuffled once and then played
+//! in that order. This way every track is played exactly once, and "Previous" leads to the
+//! track that was really played before. With "Repeat: all" the deck is reshuffled after the
+//! last track.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 use serde::{Deserialize, Serialize};
 
-/// Wiederholen-Modus.
+/// Repeat mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum RepeatMode {
-    /// Am Ende der Playlist anhalten.
+    /// Stop at the end of the playlist.
     #[default]
     Off,
-    /// Nach dem letzten Titel wieder von vorn.
+    /// Start over after the last track.
     All,
-    /// Den aktuellen Titel immer wieder spielen.
+    /// Keep playing the current track.
     One,
 }
 
@@ -50,7 +50,7 @@ impl PlayOrder {
         self.shuffle
     }
 
-    /// Neue Playlist mit `len` Titeln.
+    /// New playlist with `len` tracks.
     pub fn reset(&mut self, len: usize) {
         self.order = (0..len).collect();
         if self.shuffle {
@@ -58,8 +58,8 @@ impl PlayOrder {
         }
     }
 
-    /// Zufall ein/aus. Der laufende Titel wird an den Anfang gestellt, damit
-    /// danach alle anderen in neuer Reihenfolge folgen.
+    /// Shuffle on/off. The current track is moved to the front so that all others follow it in
+    /// a new order.
     pub fn set_shuffle(&mut self, on: bool, current: Option<usize>) {
         self.shuffle = on;
         let len = self.order.len();
@@ -72,17 +72,16 @@ impl PlayOrder {
         }
     }
 
-    /// Bei Zufall: einen von Hand gewählten Titel nach vorn legen, damit danach
-    /// alle anderen noch drankommen.
+    /// With shuffle: move a track chosen by hand to the front so that all others still get
+    /// their turn afterwards.
     pub fn chosen(&mut self, index: usize) {
         if self.shuffle {
             self.move_to_front(index);
         }
     }
 
-    /// Die Playlist wurde bearbeitet. `mapping` übersetzt alte in neue
-    /// Positionen (None = entfernt). Die bisherige Zufallsreihenfolge bleibt
-    /// erhalten; neue Titel werden zufällig hinter `current` einsortiert.
+    /// The playlist was edited. `mapping` translates old into new positions (None = removed).
+    /// The existing shuffle order is kept; new tracks are inserted randomly after `current`.
     pub fn remap(&mut self, mapping: impl Fn(usize) -> Option<usize>, new_len: usize, current: Option<usize>) {
         if !self.shuffle {
             self.order = (0..new_len).collect();
@@ -106,12 +105,12 @@ impl PlayOrder {
         self.order = order;
     }
 
-    /// Erster Titel der Reihenfolge.
+    /// First track of the order.
     pub fn first(&self) -> Option<usize> {
         self.order.first().copied()
     }
 
-    /// Titel nach `current`. `wrap`: am Ende wieder von vorn (bei Zufall neu gemischt).
+    /// Track after `current`. `wrap`: start over at the end (reshuffled with shuffle).
     pub fn next(&mut self, current: usize, wrap: bool) -> Option<usize> {
         let pos = self.position(current)?;
         if pos + 1 < self.order.len() {
@@ -122,7 +121,7 @@ impl PlayOrder {
         }
         if self.shuffle && self.order.len() > 1 {
             self.rng.shuffle(&mut self.order);
-            // Nicht denselben Titel direkt zweimal hintereinander.
+            // Not the same track twice in a row.
             if self.order[0] == current {
                 let last = self.order.len() - 1;
                 self.order.swap(0, last);
@@ -131,7 +130,7 @@ impl PlayOrder {
         self.first()
     }
 
-    /// Titel vor `current`. `wrap`: am Anfang zum letzten springen.
+    /// Track before `current`. `wrap`: jump to the last one at the beginning.
     pub fn previous(&self, current: usize, wrap: bool) -> Option<usize> {
         let pos = self.position(current)?;
         if pos > 0 {
@@ -196,8 +195,8 @@ mod tests {
         let mut sorted = played.clone();
         sorted.sort();
         assert_eq!(sorted, (0..20).collect::<Vec<_>>());
-        assert_ne!(played, (0..20).collect::<Vec<_>>(), "sollte gemischt sein");
-        // Zurück führt zum vorher gespielten Titel.
+        assert_ne!(played, (0..20).collect::<Vec<_>>(), "should be shuffled");
+        // Previous leads to the track played before.
         assert_eq!(o.previous(played[3], false), Some(played[2]));
     }
 
@@ -230,7 +229,7 @@ mod tests {
         o.reset(5);
         o.set_shuffle(true, Some(2));
         let before = walk(&mut o, false);
-        // Titel an alter Position 4 entfernt, zwei neue (5, 6) am Ende
+        // Track at old position 4 removed, two new ones (5, 6) at the end
         let map = |i: usize| if i == 4 { None } else { Some(i) };
         o.remap(map, 6, Some(2));
         let after = walk(&mut o, false);

@@ -1,10 +1,9 @@
 /*
- * Kern: kleiner Markdown-Übersetzer (z. B. für die README im Info-Fenster).
+ * Kernel: small Markdown converter (e.g. for the README in the info window).
  *
- * Kann genau das, was unsere Texte brauchen: Überschriften, Absätze,
- * Zitate, Listen, Tabellen, Code-Blöcke, **fett**, *kursiv*, `Code`, [Links](…).
- * Aller Text wird vorher "entschärft" (HTML-Escaping) – eingebettetes HTML
- * wird also nie ausgeführt, sondern als Text angezeigt.
+ * Supports exactly what our texts need: headings, paragraphs, quotes, lists, tables,
+ * code blocks, **bold**, *italic*, `code`, [links](…). All text is escaped first – so
+ * embedded HTML is never executed but shown as text.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -19,11 +18,11 @@
       .replace(/"/g, '&quot;');
   }
 
-  /** Formatierung innerhalb einer Zeile. */
+  /** Formatting within a line. */
   function inline(text) {
     let s = escapeHtml(text);
 
-    // Code-Stellen zuerst "parken", damit darin nichts weiter umgewandelt wird.
+    // "Park" code first so that nothing inside it is converted.
     const codes = [];
     s = s.replace(/`([^`]+)`/g, (m, code) => {
       codes.push(code);
@@ -32,8 +31,8 @@
 
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
-    // Nackte Web-Adressen klickbar machen – VOR den [Text](Link)-Verweisen,
-    // damit Adressen in Verweisen nicht doppelt umgewandelt werden.
+    // Make bare web addresses clickable – BEFORE the [text](link) references, so that addresses
+    // in references are not converted twice.
     s = s.replace(/(^|[\s>])(https?:\/\/[^\s<)]+)/g, (m, pre, url) => `${pre}<a href="${url}" data-link>${url}</a>`);
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => `<a href="${href}" data-link>${label}</a>`);
 
@@ -60,7 +59,7 @@
       RE.ul.test(line) || RE.ol.test(line) || RE.hr.test(line);
   }
 
-  /** Wandelt Markdown-Text in HTML um. */
+  /** Converts Markdown text to HTML. */
   function render(markdown) {
     const lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
     const out = [];
@@ -71,7 +70,7 @@
       let m;
 
       if (!line.trim()) { i++; continue; }
-      // Bilder (z. B. Bildschirmfotos) zeigt nur die Projektseite.
+      // Images (e.g. screenshots) are only shown on the project page.
       if (/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test(line)) { i++; continue; }
 
       if (RE.fence.test(line)) {
@@ -118,7 +117,7 @@
         const items = [];
         while (i < lines.length && re.test(lines[i])) {
           let item = lines[i++].replace(re, '');
-          // eingerückte Folgezeilen gehören zum Listenpunkt
+          // indented continuation lines belong to the list item
           while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !RE.ul.test(lines[i]) && !RE.ol.test(lines[i])) {
             item += ' ' + lines[i++].trim();
           }

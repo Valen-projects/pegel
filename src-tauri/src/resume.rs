@@ -1,10 +1,9 @@
-//! Weiterspielen, wo man aufgehört hat.
+//! Resume where you left off.
 //!
-//! Während der Wiedergabe merkt sich Pegel den Titel (Dateipfad) und die
-//! Stelle in `resume.json` im Datenordner – beim Pausieren und Titelwechsel
-//! sofort, sonst alle paar Sekunden. Nach dem Start legt die Oberfläche
-//! (nach dem Laden der Playlist) über `resume_last` diesen Titel pausiert an
-//! der Stelle bereit. Play spielt dann dort weiter.
+//! During playback, Pegel remembers the track (file path) and the position in `resume.json` in
+//! the data folder – immediately when pausing or changing tracks, otherwise every few seconds.
+//! After startup, the user interface (once the playlist is loaded) calls `resume_last` to
+//! prepare this track paused at that position. Play then continues from there.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -18,9 +17,10 @@ use tauri::State;
 
 use crate::state::AppState;
 
-/// Wie oft während der Wiedergabe gespeichert wird.
+/// How often the position is saved during playback.
 const SAVE_EVERY: Duration = Duration::from_secs(5);
-/// Kürzer als das lohnt sich das Fortsetzen nicht (dann eben von vorn).
+/// Resuming is not worth it for anything shorter than this (then simply start from the
+/// beginning).
 const MIN_POSITION: f64 = 2.0;
 
 #[derive(Serialize, Deserialize, Default, Clone, PartialEq)]
@@ -31,11 +31,11 @@ struct Point {
 
 pub struct Resume {
     file: PathBuf,
-    /// Pegel wird beendet: nichts mehr ändern. Beim Herunterfahren schließt
-    /// sich die Tonausgabe, der Titel scheint "zu Ende" und es ginge sonst mit
-    /// dem nächsten Titel an Stelle 0 weiter – das darf nicht gespeichert werden.
+    /// Pegel is quitting: do not change anything any more. When shutting down, the audio output
+    /// closes, the track seems to have "ended" and playback would move on to the next track at
+    /// position 0 – that must not be saved.
     frozen: std::sync::atomic::AtomicBool,
-    inner: Mutex<(Point, Option<Instant>, Point)>, // (aktuell, zuletzt gespeichert um, gespeicherter Stand)
+    inner: Mutex<(Point, Option<Instant>, Point)>, // (current, time of the last save, saved state)
 }
 
 pub type SharedResume = Arc<Resume>;
@@ -49,7 +49,7 @@ impl Resume {
         })
     }
 
-    /// Beim Beenden: aktuellen Stand sichern, danach nichts mehr ändern.
+    /// When quitting: save the current state, then change nothing any more.
     pub fn freeze(&self) {
         if self.frozen.swap(true, std::sync::atomic::Ordering::SeqCst) {
             return;
@@ -71,7 +71,7 @@ impl Resume {
         let now = match event {
             PlayerEvent::TrackChanged { track, resumed, .. } => {
                 g.0 = Point { path: Some(track.path.clone()), position: 0.0 };
-                // Beim Fortsetzen steht die richtige Stelle schon in der Datei.
+                // When resuming, the correct position is already in the file.
                 if *resumed {
                     g.2 = g.0.clone();
                 }
@@ -105,7 +105,7 @@ impl Resume {
             .and_then(|_| std::fs::write(&tmp, json))
             .and_then(|_| std::fs::rename(&tmp, &self.file));
         if let Err(e) = result {
-            eprintln!("[pegel] Stelle zum Fortsetzen nicht speicherbar: {e}");
+            eprintln!("[pegel] Position for resuming cannot be saved: {e}");
         }
     }
 
@@ -115,8 +115,8 @@ impl Resume {
     }
 }
 
-/// Nach dem Laden der Playlist: zuletzt gespielten Titel pausiert bereitlegen.
-/// Gibt zurück, ob etwas bereitgelegt wurde.
+/// After loading the playlist: prepare the track played last, paused. Returns whether anything
+/// was prepared.
 #[tauri::command]
 pub fn resume_last(state: State<'_, AppState>, resume: State<'_, SharedResume>) -> bool {
     let Some(point) = resume.load() else { return false };

@@ -1,32 +1,32 @@
 /*
- * Kern: Aufklapp-Menü mit Untermenüs (Dropdown).
+ * Kernel: dropdown menu with submenus.
  *
- * Das Menü liegt über allem und darf über die Pegel-Fenster hinausragen.
- * In der Desktop-App meldet das Overlay-Modul seine Fläche als klickbar
- * (Ereignis "menu:layout", Flächen über Pegel.menu.rects()).
+ * The menu lies above everything and may extend beyond the Pegel windows. In the desktop
+ * app, the overlay module reports its area as clickable (event "menu:layout", areas
+ * through Pegel.menu.rects()).
  *
- * Einträge:
- *   { label, onSelect }                 normaler Eintrag
- *   { label, checked: true|false }      mit Haken (zusammen mit onSelect)
- *   { label, submenu: [ … ] }           öffnet ein Untermenü (▸)
- *   { label, disabled: true }           ausgegraut
- *   { note: 'Text' }                    Hinweis, nicht anklickbar
- *   { heading: 'Text' }                 kleine Überschrift
+ * Entries:
+ *   { label, onSelect }                 normal entry
+ *   { label, checked: true|false }      with a check mark (together with onSelect)
+ *   { label, submenu: [ … ] }           opens a submenu (▸)
+ *   { label, disabled: true }           greyed out
+ *   { note: 'Text' }                    note, not clickable
+ *   { heading: 'Text' }                 small heading
  *   { input: { placeholder, value, button, onSubmit(text) } }
- *                                       Eingabefeld mit Knopf (z. B. Namen speichern);
- *                                       onSubmit gibt einen Fehlertext zurück oder nichts
- *   { separator: true }                 Trennlinie
+ *                                       input field with a button (e.g. save a name);
+ *                                       onSubmit returns an error text or nothing
+ *   { separator: true }                 separator line
  *
- * Bedienung: Maus (Untermenüs öffnen beim Drüberfahren oder Klicken) und
- * Tastatur (Pfeiltasten, Enter, Escape).
+ * Operation: mouse (submenus open on hover or click) and keyboard (arrow keys, Enter,
+ * Escape).
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 (function (Pegel) {
   'use strict';
 
-  const HOVER_DELAY = 160; // ms bis ein Untermenü beim Drüberfahren aufgeht
-  const MARGIN = 4; // Abstand zum Bildschirmrand
+  const HOVER_DELAY = 160; // ms until a submenu opens on hover
+  const MARGIN = 4; // Distance to the edge of the screen
 
   let levels = []; // [{ el, items, buttons, row }]
   let anchor = null;
@@ -55,7 +55,7 @@
     emitLayout();
   }
 
-  /** Untermenüs ab Tiefe `depth` schließen. */
+  /** Close submenus from depth `depth` on. */
   function closeFrom(depth) {
     while (levels.length > depth) {
       const l = levels.pop();
@@ -193,7 +193,7 @@
     return el.getBoundingClientRect();
   }
 
-  /** Unter dem Knopf (passt es nicht: darüber), nie über den Bildschirmrand. */
+  /** Below the button (above if it does not fit), never beyond the edge of the screen. */
   function placeBelow(el, a) {
     const r = fit(el);
     let x = Math.min(a.left, window.innerWidth - r.width - MARGIN);
@@ -205,7 +205,7 @@
     el.style.top = `${Math.max(MARGIN, y)}px`;
   }
 
-  /** Rechts neben dem Eintrag (passt es nicht: links davon). */
+  /** To the right of the entry (to the left if it does not fit). */
   function placeBeside(el, row) {
     const r = fit(el);
     let x = row.right - 2;
@@ -226,10 +226,10 @@
   }
 
   /**
-   * Menü öffnen.
-   * @param {Element} anchorEl  Knopf, unter dem das Menü aufgeht
-   * @param {Array} items       Einträge (siehe oben)
-   * @param {string} [id]       Wer das Menü geöffnet hat (für toggle)
+   * Open a menu.
+   * @param {Element} anchorEl  button below which the menu opens
+   * @param {Array} items       entries (see above)
+   * @param {string} [id]       who opened the menu (for toggle)
    */
   function open(anchorEl, items, id) {
     close();
@@ -248,13 +248,13 @@
     emitLayout();
   }
 
-  /** Gleicher Besitzer offen → schließen, sonst öffnen. */
+  /** Already open by the same owner → close, otherwise open. */
   function toggle(anchorEl, items, id) {
     if (isOpen() && owner === id) close();
     else open(anchorEl, typeof items === 'function' ? items() : items, id);
   }
 
-  /** Flächen der offenen Menüs (für die Klick-Maske der Desktop-App). */
+  /** Areas of the open menus (for the click mask of the desktop app). */
   function rects() {
     return levels.map(({ el }) => {
       const r = el.getBoundingClientRect();
@@ -264,25 +264,25 @@
     });
   }
 
-  // --- Schließen & Tastatur ----------------------------------------------------
+  // --- Closing & keyboard ------------------------------------------------------
   document.addEventListener(
     'pointerdown',
     (e) => {
       if (!isOpen()) return;
       if (e.target.closest('.pg-popmenu')) return;
-      if (anchor && anchor.contains(e.target)) return; // der Knopf selbst schaltet um
+      if (anchor && anchor.contains(e.target)) return; // the button itself toggles
       close();
     },
     true
   );
-  window.addEventListener('blur', close); // Klick auf den Desktop oder ein anderes Programm
+  window.addEventListener('blur', close); // Click on the desktop or another program
   window.addEventListener('resize', close);
 
   document.addEventListener(
     'keydown',
     (e) => {
       if (!isOpen()) return;
-      if (e.target instanceof HTMLInputElement && e.key !== 'Escape') return; // Tippen nicht stören
+      if (e.target instanceof HTMLInputElement && e.key !== 'Escape') return; // Do not disturb typing
       const depth = levels.findIndex((l) => l.el.contains(document.activeElement));
       const l = levels[depth];
       const cur = l ? l.buttons.filter((b) => !b.disabled).indexOf(document.activeElement) : -1;

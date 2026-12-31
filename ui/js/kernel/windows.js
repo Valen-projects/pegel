@@ -1,30 +1,30 @@
 /*
- * Kern: Fenster-Manager.
+ * Kernel: window manager.
  *
- * Jedes Fenster (Player, Equalizer, Playlist, Bibliothek …) ist eigenständig:
- *  - an der Titelleiste verschiebbar, mit Magnet-Andocken an andere Fenster
- *    und an den Bildschirmrand
- *  - das "Leit-Fenster" (der Player) nimmt angedockte Fenster beim Verschieben mit
- *  - ausblendbar (×) – außer Fenster mit closable: false (der Player)
- *  - minimierbar (zusammenrollen auf die Titelleiste)
- *  - optional in der Größe veränderbar (Griff unten rechts)
- *  - Position, Größe und Sichtbarkeit werden gespeichert
+ * Every window (player, equalizer, playlist, library …) is independent:
+ *  - can be moved by its title bar, snaps magnetically to other windows
+ *    and to the edge of the screen
+ *  - the "leader window" (the player) takes attached windows along when moved
+ *  - can be hidden (×) – except windows with closable: false (the player)
+ *  - can be minimised (rolled up to the title bar)
+ *  - optionally resizable (handle at the bottom right)
+ *  - position, size and visibility are saved
  *
- * Auf schmalen Bildschirmen (Handy) werden die Fenster einfach untereinander
- * gestapelt und lassen sich nicht verschieben.
+ * On narrow screens (phone) the windows are simply stacked below each other and cannot
+ * be moved.
  *
- * Später in einer Desktop-App kann dieser Manager durch echte Betriebssystem-
- * Fenster ersetzt werden – die Fenster-Module bleiben gleich.
+ * This manager could later be replaced by real operating system windows – the window
+ * modules stay the same.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 (function (Pegel) {
   'use strict';
 
-  const SNAP = 12;                          // Magnet-Abstand in Pixeln
-  const FREE_MEDIA = '(min-width: 700px)';  // ab dieser Breite frei verschiebbar
+  const SNAP = 12;                          // Snap distance in pixels
+  const FREE_MEDIA = '(min-width: 700px)';  // freely movable from this width on
   const STORE_KEY = 'layout';
-  const MARGIN = 16;                        // Abstand zum Rand bei der Standard-Anordnung
+  const MARGIN = 16;                        // Distance to the edge in the default layout
 
   const wins = new Map();
   let desktop = null;
@@ -43,8 +43,8 @@
     mq = window.matchMedia(FREE_MEDIA);
     mq.addEventListener('change', applyLayout);
     window.addEventListener('resize', () => {
-      // Noch nichts selbst angeordnet? Dann Standard-Anordnung neu berechnen
-      // (z. B. wenn das Programmfenster erst nach dem Start bildschirmfüllend wird).
+      // Nothing arranged by the user yet? Then recalculate the default layout (e.g. if the
+      // program window only fills the screen after startup).
       if (!userArranged()) applyLayout();
       else if (freeMode) wins.forEach(clampIntoView);
       layoutChanged();
@@ -55,25 +55,24 @@
   }
 
   // ---------------------------------------------------------------------
-  // Fenster anlegen
+  // Creating windows
   // ---------------------------------------------------------------------
 
   /**
-   * Legt ein Fenster an.
-   * Optionen:
+   * Creates a window. Options:
    *   id, title, className
-   *   closable     (true)   – darf ausgeblendet werden
-   *   minimizable  (true)   – darf minimiert werden
-   *   leader       (false)  – nimmt angedockte Fenster beim Verschieben mit
-   *   resizable    (false)  – Größe veränderbar
-   *   placement    ('stack' | 'side' | 'center') – Standard-Anordnung:
-   *                in der Spalte, daneben oder mittig über allem
-   *   visible      (true)   – beim allerersten Start sichtbar?
-   *   rememberVisible (true) – Sichtbarkeit beim nächsten Start wiederherstellen?
-   *                (false: startet immer mit "visible", z. B. das Info-Fenster)
-   *   defaultWidth, defaultHeight, minWidth, minHeight – für veränderbare Fenster.
-   *                minHeight: 'auto' = nie kleiner als der Inhalt von Natur aus ist
-   *   mini         Element, das im minimierten Zustand in der Titelleiste erscheint
+   *   closable     (true)   – may be hidden
+   *   minimizable  (true)   – may be minimised
+   *   leader       (false)  – takes attached windows along when moved
+   *   resizable    (false)  – size can be changed
+   *   placement    ('stack' | 'side' | 'center') – default layout:
+   *                in the column, next to it or centred above everything
+   *   visible      (true)   – visible at the very first start?
+   *   rememberVisible (true) – restore the visibility at the next start?
+   *                (false: always starts with "visible", e.g. the info window)
+   *   defaultWidth, defaultHeight, minWidth, minHeight – for resizable windows.
+   *                minHeight: 'auto' = never smaller than the natural size of the content
+   *   mini         element shown in the title bar while minimised
    */
   function create(options) {
     const o = Object.assign(
@@ -100,7 +99,7 @@
     if (o.resizable) root.classList.add('is-resizable');
     if (o.mini) root.classList.add('has-mini');
 
-    // Titelleiste: Rille – Titel – Rille – (Mini-Inhalt) – Knöpfe
+    // Title bar: groove – title – groove – (mini content) – buttons
     const titlebar = document.createElement('header');
     titlebar.className = 'pg-titlebar';
 
@@ -167,14 +166,14 @@
       body,
       minBtn,
       rect: { x: 0, y: 0, w: 0, h: 0 },
-      size: null, // {w, h} nur bei veränderbaren Fenstern
+      size: null, // {w, h} only for resizable windows
       visible: o.visible,
       minimized: false,
     };
     wins.set(o.id, win);
     desktop.append(root);
 
-    // Bedienung
+    // Controls
     root.addEventListener('pointerdown', () => bringToFront(win));
     titlebar.addEventListener('pointerdown', (e) => startDrag(win, e));
     titlebar.addEventListener('dblclick', (e) => {
@@ -195,10 +194,10 @@
   }
 
   // ---------------------------------------------------------------------
-  // Anordnung
+  // Layout
   // ---------------------------------------------------------------------
 
-  /** Setzt alle Fenster an ihre gespeicherte oder an die Standard-Position. */
+  /** Places all windows at their saved or default position. */
   function applyLayout() {
     freeMode = mq.matches;
     desktop.classList.toggle('is-free', freeMode);
@@ -206,17 +205,17 @@
     for (const win of wins.values()) {
       const s = saved[win.id] || {};
       const remembered = win.opts.rememberVisible && typeof s.visible === 'boolean';
-      // Wird nur neu angeordnet (z. B. weil das Programmfenster erst nach dem Start
-      // bildschirmfüllend wird), bleibt ein gerade geöffnetes Fenster offen.
+      // If the windows are only rearranged (e.g. because the program window fills the screen
+      // only after startup), a window that has just been opened stays open.
       const fallback = win.placed ? win.visible : win.opts.visible;
       win.visible = win.opts.closable ? (remembered ? s.visible : fallback) : true;
       win.placed = true;
       win.minimized = win.opts.minimizable ? Boolean(s.minimized) : false;
 
       if (win.opts.resizable) {
-        win.autoMinHeight = 0; // neu messen (Schrift/Design kann sich geändert haben)
+        win.autoMinHeight = 0; // measure again (font/design may have changed)
         win.size = {
-          // Ohne eigene Standardbreite gilt die Spaltenbreite aus dem Design.
+          // Without its own default width, the column width of the design applies.
           w: Math.max(win.opts.minWidth, s.w || win.opts.defaultWidth || designWidth(win)),
           h: Math.max(minHeightOf(win), s.h || win.opts.defaultHeight || minHeightOf(win)),
         };
@@ -243,13 +242,12 @@
   }
 
   /**
-   * Standard-Anordnung wie bei den klassischen Playern:
-   * Player, Equalizer und Playlist untereinander, die Bibliothek rechts daneben
-   * (oder darunter, wenn der Platz nicht reicht).
+   * Default layout as in the classic players: player, equalizer and playlist below each
+   * other, the library to the right (or below if there is not enough space).
    */
   function defaultPositions() {
     const all = [...wins.values()];
-    // Auch ausgeblendete Fenster kurz messen (ohne dass man es sieht).
+    // Briefly measure hidden windows as well (without anyone seeing it).
     all.forEach((w) => {
       const wasHidden = w.root.hidden;
       w.root.hidden = false;
@@ -280,7 +278,7 @@
     let sideY = sideBySide ? y0 : y;
     for (const w of side) {
       out[w.id] = { x: sideBySide ? x0 + colW : x0, y: sideY };
-      // Beim allerersten Start so hoch wie die Spalte daneben – wirkt aufgeräumt.
+      // At the very first start as high as the column next to it – looks tidy.
       if (sideBySide && w.opts.resizable && !(saved[w.id] && saved[w.id].h)) {
         w.size.h = Math.max(minHeightOf(w), stackH);
         applySize(w);
@@ -299,11 +297,10 @@
   }
 
   /**
-   * Breite, die das Design für ein Fenster vorsieht – ohne eigene Größe
-   * und auch dann, wenn das Fenster gerade ausgeblendet ist
-   * (ausgeblendete Fenster haben sonst die Breite 0).
+   * Width that the design intends for a window – without a custom size and even while
+   * the window is hidden (hidden windows otherwise have a width of 0).
    */
-  /** Natürliche Höhe des Inhalts (ohne eingestellte Höhe, ausgeklappt). */
+  /** Natural height of the content (without a set height, expanded). */
   function designHeight(win) {
     const { root } = win;
     const wasHidden = root.hidden;
@@ -319,7 +316,7 @@
     return height;
   }
 
-  /** Kleinste erlaubte Höhe eines veränderbaren Fensters. */
+  /** Smallest allowed height of a resizable window. */
   function minHeightOf(win) {
     if (win.opts.minHeight !== 'auto') return win.opts.minHeight;
     if (!win.autoMinHeight) win.autoMinHeight = designHeight(win);
@@ -338,7 +335,7 @@
     return width;
   }
 
-  /** Hat der Nutzer schon Fenster verschoben (gespeicherte Positionen)? */
+  /** Has the user already moved windows (saved positions)? */
   function userArranged() {
     return Object.values(saved).some((entry) => entry && Number.isFinite(entry.x));
   }
@@ -346,12 +343,12 @@
   function resetLayout() {
     saved = {};
     Pegel.settings.set(STORE_KEY, saved);
-    wins.forEach((win) => (win.placed = false)); // auch die Sichtbarkeit zurücksetzen
+    wins.forEach((win) => (win.placed = false)); // also reset the visibility
     applyLayout();
   }
 
   // ---------------------------------------------------------------------
-  // Sichtbarkeit & Minimieren
+  // Visibility & minimising
   // ---------------------------------------------------------------------
 
   function renderState(win) {
@@ -411,12 +408,12 @@
   }
 
   // ---------------------------------------------------------------------
-  // Position & Größe
+  // Position & size
   // ---------------------------------------------------------------------
 
   /**
-   * Meldet (höchstens einmal pro Bild), dass sich Position, Größe oder
-   * Sichtbarkeit eines Fensters geändert hat. Nutzt z. B. das Overlay-Modul.
+   * Reports (at most once per frame) that position, size or visibility of a window has
+   * changed. Used by the overlay module, for example.
    */
   let layoutPending = false;
   function layoutChanged() {
@@ -428,13 +425,13 @@
     });
   }
 
-  /** Umrisse aller sichtbaren Fenster (Pixel im Programmfenster). */
+  /** Outlines of all visible windows (pixels in the program window). */
   function visibleRects() {
     const out = [];
     for (const win of wins.values()) {
       if (!win.visible) continue;
       const r = win.root.getBoundingClientRect();
-      // Nach außen runden, damit kein Rand-Pixel "durchklickbar" wird.
+      // Round outwards so that no edge pixel can be clicked through.
       const x = Math.floor(r.left);
       const y = Math.floor(r.top);
       out.push({
@@ -467,7 +464,7 @@
     layoutChanged();
   }
 
-  /** Sorgt dafür, dass jedes Fenster greifbar bleibt (Titelleiste sichtbar). */
+  /** Makes sure that every window can still be grabbed (title bar visible). */
   function clampIntoView(win) {
     if (!win.visible) return;
     measure(win);
@@ -479,7 +476,7 @@
   }
 
   // ---------------------------------------------------------------------
-  // Verschieben mit Magnet-Andocken
+  // Moving with magnetic snapping
   // ---------------------------------------------------------------------
 
   function startDrag(win, e) {
@@ -522,16 +519,16 @@
     win.titlebar.addEventListener('pointercancel', end);
   }
 
-  /** Maus "festhalten", damit das Ziehen auch außerhalb des Elements weiterläuft. */
+  /** Capture the mouse so that dragging continues outside the element. */
   function capture(el, pointerId) {
     try {
       el.setPointerCapture(pointerId);
     } catch {
-      /* z. B. bei simulierten Eingaben – Ziehen funktioniert trotzdem. */
+      /* e.g. with simulated input – dragging works anyway. */
     }
   }
 
-  /** Alle Fenster, die (direkt oder über andere) am Leit-Fenster kleben. */
+  /** All windows attached to the leader window (directly or through others). */
   function dockedGroup(leader) {
     const visible = [...wins.values()].filter((w) => w.visible);
     const group = [leader];
@@ -552,7 +549,7 @@
     return (vOverlap && sideBySide) || (hOverlap && stacked);
   }
 
-  /** Berechnet, wie weit ein Fenster "einrasten" soll (Magnet). */
+  /** Calculates how far a window should "snap" (magnet). */
   function snap(r, targets) {
     const vw = desktop.clientWidth;
     const vh = desktop.clientHeight;
@@ -565,13 +562,13 @@
       if (Math.abs(d) <= SNAP && (bestY === null || Math.abs(d) < Math.abs(bestY))) bestY = d;
     };
 
-    // Bildschirmrand
+    // Edge of the screen
     tryX(-r.x);
     tryX(vw - (r.x + r.w));
     tryY(-r.y);
     tryY(vh - (r.y + r.h));
 
-    // Andere Fenster: Kanten aneinander und bündig ausrichten
+    // Other windows: align edges next to each other and flush
     for (const t of targets) {
       const nearV = r.y < t.y + t.h + SNAP && t.y < r.y + r.h + SNAP;
       const nearH = r.x < t.x + t.w + SNAP && t.x < r.x + r.w + SNAP;
@@ -592,8 +589,8 @@
   }
 
   /**
-   * Magnet beim Größe-Ändern: Wie weit sollen rechte und untere Kante
-   * verschoben werden, um an einer Fensterkante oder am Rand einzurasten?
+   * Magnet when resizing: how far should the right and bottom edges be moved to snap to
+   * the edge of a window or the screen?
    */
   function snapEdges(r, targets) {
     let bestR = null;
@@ -614,8 +611,8 @@
       const nearV = r.y < t.y + t.h + SNAP && t.y < bottom + SNAP;
       const nearH = r.x < t.x + t.w + SNAP && t.x < right + SNAP;
       if (nearV) {
-        tryR(t.x - right); // an das Nachbarfenster heran
-        tryR(t.x + t.w - right); // bündig mit dessen rechter Kante
+        tryR(t.x - right); // up to the neighbouring window
+        tryR(t.x + t.w - right); // flush with its right edge
       }
       if (nearH) {
         tryB(t.y - bottom);
@@ -626,8 +623,8 @@
   }
 
   /**
-   * Fenster, die unten (axis 'y') bzw. rechts (axis 'x') an `win` andocken –
-   * auch über mehrere Ecken. Sie wandern beim Größe-Ändern mit.
+   * Windows attached below (axis 'y') or to the right (axis 'x') of `win` – also
+   * indirectly through others. They move along when resizing.
    */
   function attachedBeyond(win, axis) {
     const t = 1;
@@ -649,7 +646,7 @@
   }
 
   // ---------------------------------------------------------------------
-  // Größe ändern
+  // Resizing
   // ---------------------------------------------------------------------
 
   function startResize(win, e) {
@@ -664,13 +661,13 @@
     const sw = win.size.w;
     const sh = win.size.h;
     measure(win);
-    // Rahmen: Unterschied zwischen eingestellter und tatsächlicher Größe.
+    // Border: difference between the set and the actual size.
     const extraW = win.rect.w - sw;
     const extraH = win.rect.h - sh;
-    // Angedockte Fenster unten/rechts wandern mit und zählen nicht als Magnet.
+    // Windows attached below/to the right move along and do not act as a magnet.
     const below = attachedBeyond(win, 'y');
     const right = attachedBeyond(win, 'x');
-    // Fenster → wandert nach unten (y) und/oder nach rechts (x) mit.
+    // Window → moves down (y) and/or to the right (x).
     const followers = new Map();
     for (const f of below) followers.set(f.win, { x: f.x, y: f.y, down: true, right: false });
     for (const f of right) {
@@ -687,7 +684,7 @@
     const move = (ev) => {
       let w = Math.max(win.opts.minWidth, Math.round(sw + ev.clientX - sx));
       let h = Math.max(minHeightOf(win), Math.round(sh + ev.clientY - sy));
-      // Shift gedrückt = frei, ohne Magnet.
+      // Shift held down = free, without the magnet.
       if (!ev.shiftKey) {
         const snapped = snapEdges({ x: win.rect.x, y: win.rect.y, w: w + extraW, h: h + extraH }, others);
         w = Math.max(win.opts.minWidth, w + snapped.dw);
@@ -715,7 +712,7 @@
   }
 
   // ---------------------------------------------------------------------
-  // Speichern
+  // Saving
   // ---------------------------------------------------------------------
 
   function save() {

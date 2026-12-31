@@ -1,18 +1,15 @@
-//! Updates für das AppImage.
+//! Updates for the AppImage.
 //!
-//! Pegel fragt beim Start nach, ob es eine neuere Version gibt (Datei
-//! `latest.json` bei den Veröffentlichungen auf GitHub). Gibt es eine, zeigt
-//! die Oberfläche einen Hinweis; ein Klick lädt sie, prüft die digitale
-//! Unterschrift (öffentlicher Schlüssel in `tauri.conf.json`) und ersetzt die
-//! AppImage-Datei. Danach startet Pegel neu.
+//! At startup, Pegel asks whether there is a newer version (file `latest.json` in the releases
+//! on GitHub). If there is one, the user interface shows a notice; a click downloads it, checks
+//! the digital signature (public key in `tauri.conf.json`) and replaces the AppImage file. Then
+//! Pegel restarts.
 //!
-//! Zum Ausprobieren lässt sich mit der Umgebungsvariable
-//! `PEGEL_UPDATE_ENDPOINT=<Adresse von latest.json>` eine andere Adresse
-//! angeben – die Unterschrift wird auch dann geprüft.
+//! For testing, the environment variable `PEGEL_UPDATE_ENDPOINT=<address of latest.json>` sets
+//! a different address – the signature is checked in that case as well.
 //!
-//! Updates gibt es nur für das AppImage. Andere Installationen (z. B. über
-//! `tools/install.sh` oder später Flatpak/AUR) aktualisiert man
-//! auf ihrem eigenen Weg.
+//! Updates are only available for the AppImage. Other installations (e.g. through
+//! `tools/install.sh` or later Flatpak/AUR) are updated in their own way.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -21,7 +18,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Url};
 use tauri_plugin_updater::UpdaterExt;
 
-/// Updates ganz abschalten: auf `false` stellen.
+/// Switch updates off completely: set to `false`.
 pub const ENABLED: bool = true;
 
 #[derive(Serialize)]
@@ -32,17 +29,17 @@ pub struct UpdateInfo {
     pub notes: Option<String>,
 }
 
-/// Läuft Pegel als AppImage? (Nur das lässt sich selbst ersetzen.)
+/// Is Pegel running as an AppImage? (Only that can replace itself.)
 fn is_appimage() -> bool {
     std::env::var_os("APPIMAGE").is_some()
 }
 
-/// Zum Ausprobieren: eigene Adresse für latest.json.
+/// For testing: custom address for latest.json.
 fn test_endpoint() -> Option<Url> {
     std::env::var("PEGEL_UPDATE_ENDPOINT").ok().and_then(|s| Url::parse(&s).ok())
 }
 
-/// Sind Updates hier möglich und eingeschaltet?
+/// Are updates possible and switched on here?
 pub fn active() -> bool {
     (ENABLED || test_endpoint().is_some()) && is_appimage()
 }
@@ -55,8 +52,8 @@ fn updater(app: &AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
     builder.build().map_err(|e| e.to_string())
 }
 
-/// Nur zum Ausprobieren ohne Oberfläche: Mit `PEGEL_UPDATE_ENDPOINT` und
-/// `PEGEL_UPDATE_AUTOINSTALL=1` installiert Pegel ein gefundenes Update sofort.
+/// Only for testing without the user interface: with `PEGEL_UPDATE_ENDPOINT` and
+/// `PEGEL_UPDATE_AUTOINSTALL=1` Pegel installs an update it finds immediately.
 pub fn start(app: &AppHandle) {
     if !(active() && test_endpoint().is_some() && std::env::var_os("PEGEL_UPDATE_AUTOINSTALL").is_some()) {
         return;
@@ -65,18 +62,18 @@ pub fn start(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         let _ = tauri::async_runtime::spawn_blocking(|| std::thread::sleep(std::time::Duration::from_secs(3))).await;
         if let Err(e) = update_install(app).await {
-            eprintln!("[pegel] Update-Test: {e}");
+            eprintln!("[pegel] Update test: {e}");
         }
     });
 }
 
-/// Kann Pegel sich hier selbst aktualisieren? (Dann zeigt das Menü den Schalter.)
+/// Can Pegel update itself here? (Then the menu shows the switch.)
 #[tauri::command]
 pub fn update_supported() -> bool {
     active()
 }
 
-/// Gibt es eine neuere Version? (`None`, wenn nicht – oder Updates aus sind.)
+/// Is there a newer version? (`None` if not – or if updates are off.)
 #[tauri::command]
 pub async fn update_check(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
     if !active() {
@@ -86,7 +83,7 @@ pub async fn update_check(app: AppHandle) -> Result<Option<UpdateInfo>, String> 
     Ok(update.map(|u| UpdateInfo { version: u.version, current_version: u.current_version, notes: u.body }))
 }
 
-/// Neue Version laden, Unterschrift prüfen, einsetzen und Pegel neu starten.
+/// Download the new version, check the signature, put it in place and restart Pegel.
 #[tauri::command]
 pub async fn update_install(app: AppHandle) -> Result<(), String> {
     if !active() {

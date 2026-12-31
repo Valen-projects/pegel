@@ -1,15 +1,15 @@
 /*
- * Kern: Nachrichtenbus.
+ * Kernel: message bus.
  *
- * Module sprechen nicht direkt miteinander, sondern schicken Nachrichten
- * ("Ereignisse"). So kann man Module austauschen, ohne andere anzufassen.
+ * Modules do not talk to each other directly but send messages ("events"). This way
+ * modules can be replaced without touching others.
  *
- * Namenskonvention:
- *   cmd:…      Befehle  (z. B. "cmd:play")           – "bitte tu etwas"
- *   engine:…   Meldungen der Audio-Engine            – "ist passiert"
- *   playlist:… Meldungen der Playlist
- *   source:…   Meldungen von Musikquellen
- *   app:…      Lebenszyklus der App
+ * Naming convention:
+ *   cmd:…      commands (e.g. "cmd:play")             – "please do something"
+ *   engine:…   messages of the audio engine           – "has happened"
+ *   playlist:… messages of the playlist
+ *   source:…   messages of music sources
+ *   app:…      life cycle of the app
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -18,7 +18,7 @@
 
   const listeners = new Map();
 
-  /** Auf ein Ereignis hören. Gibt eine Funktion zum Abmelden zurück. */
+  /** Listen to an event. Returns a function to unsubscribe. */
   function on(name, fn) {
     if (!listeners.has(name)) listeners.set(name, new Set());
     listeners.get(name).add(fn);
@@ -30,7 +30,7 @@
     if (set) set.delete(fn);
   }
 
-  /** Ereignis auslösen. Ein Fehler in einem Empfänger stoppt die anderen nicht. */
+  /** Trigger an event. An error in one receiver does not stop the others. */
   function emit(name, payload) {
     const set = listeners.get(name);
     if (!set) return;
@@ -38,7 +38,7 @@
       try {
         fn(payload);
       } catch (err) {
-        console.error(`[${Pegel.config.appName}] Fehler bei Ereignis "${name}":`, err);
+        console.error(`[${Pegel.config.appName}] Error in event "${name}":`, err);
       }
     }
   }

@@ -1,15 +1,14 @@
 /*
- * Modul: Player-Fenster (Hauptfenster).
+ * Module: player window (main window).
  *
- * Zeigt Zeit, Lauftext, Technik-Anzeige (kbps, kHz, Format, Mono/Stereo),
- * Lautstärke, Fenster-Schalter, Fortschrittsbalken und die Bedienknöpfe.
- * Es spielt selbst nichts ab – es schickt nur Befehle (cmd:…) los und
- * zeigt an, was andere Module melden.
+ * Shows time, scrolling title, technical display (kbps, kHz, format, mono/stereo),
+ * volume, window switches, progress bar and the control buttons. It does not play
+ * anything itself – it only sends commands (cmd:…) and shows what other modules report.
  *
- * Der Player ist das "Leit-Fenster": Er kann nicht ausgeblendet, nur minimiert
- * werden, und nimmt angedockte Fenster beim Verschieben mit.
+ * The player is the "leader window": it cannot be hidden, only minimised, and takes
+ * attached windows along when moved.
  *
- * Die Visualisierung zeichnet in den Platz "visSlot", den dieses Fenster bereitstellt.
+ * The visualisation draws into the slot "visSlot" provided by this window.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -18,25 +17,25 @@
 
   const { t } = Pegel;
 
-  // Fenster, die man vom Player aus ein- und ausblenden kann.
+  // Windows that can be shown and hidden from the player.
   const WINDOW_TOGGLES = [
     { id: 'equalizer', label: 'EQ', title: t('Equalizer') },
     { id: 'playlist', label: 'PL', title: t('Playlist') },
     { id: 'library', label: t('BIB'), title: t('Bibliothek') },
-    // Pflicht: Info-Fenster (Anleitung, Lizenz, offizielle Quelle) muss immer erreichbar sein.
+    // Required: the info window (manual, licence, official source) must always be reachable.
     { id: 'info', label: 'INFO', title: t('Info & Anleitung') },
   ];
 
   Pegel.modules.register({
     id: 'window.main',
     type: 'window',
-    name: 'Player-Fenster',
+    name: 'Player window',
 
     start(ctx) {
       const { ui, events, config, settings, windows } = ctx;
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-      // Inhalt der Titelleiste im minimierten Zustand: Zeit + Mini-Knöpfe.
+      // Content of the title bar while minimised: time + mini buttons.
       const mini = document.createElement('span');
       mini.className = 'pg-mini';
       mini.innerHTML = `
@@ -52,9 +51,9 @@
         id: 'main',
         title: config.appName,
         className: 'pg-main',
-        closable: false, // Der Player lässt sich nur minimieren.
+        closable: false, // The player can only be minimised.
         leader: true,
-        resizable: true, // größer = größere Anzeige und längere Regler
+        resizable: true, // larger = larger display and longer sliders
         minWidth: 360,
         minHeight: 'auto',
         mini,
@@ -125,7 +124,7 @@
         </div>
       `;
 
-      // "In die Leiste" und Beenden – nur in der Desktop-App.
+      // "To the taskbar" and quit – only in the desktop app.
       if (ctx.platform && ctx.platform.available) {
         const trayBtn = document.createElement('button');
         trayBtn.type = 'button';
@@ -150,7 +149,7 @@
       let duration = NaN;
       let seeking = false;
 
-      // --- Knöpfe: schicken nur Befehle los -------------------------------
+      // --- Buttons: only send commands ------------------------------------
       win.root.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-cmd], [data-window]');
         if (!btn) return;
@@ -158,31 +157,31 @@
         else events.emit('cmd:' + btn.dataset.cmd);
       });
 
-      // Fenster-Schalter zeigen an, ob das Fenster gerade sichtbar ist.
+      // Window switches show whether the window is visible.
       events.on('window:changed', ({ id, visible }) => {
         const btn = win.body.querySelector(`[data-window="${id}"]`);
         if (btn) btn.setAttribute('aria-pressed', String(visible));
       });
 
-      // --- Fortschrittsbalken -------------------------------------------
+      // --- Progress bar -------------------------------------------------
       refs.seek.addEventListener('input', () => {
-        seeking = true; // Während des Ziehens nicht von außen überschreiben.
+        seeking = true; // Do not overwrite from outside while dragging.
         ui.setRangeFill(refs.seek);
         refs.time.textContent = ui.formatTime((refs.seek.value / 1000) * duration);
       });
       refs.seek.addEventListener('change', () => {
         seeking = false;
-        events.emit('cmd:seek', refs.seek.value / 1000); // Anteil 0 … 1
+        events.emit('cmd:seek', refs.seek.value / 1000); // fraction 0 … 1
       });
 
-      // --- Lautstärke ----------------------------------------------------
+      // --- Volume --------------------------------------------------------
       refs.volume.addEventListener('input', () => {
         ui.setRangeFill(refs.volume);
         events.emit('cmd:volume', refs.volume.value / 100);
       });
 
-      // --- Lauftext ------------------------------------------------------
-      const MARQUEE_REST_AFTER = 2; // Durchläufe ohne laufende Musik, dann ruht der Text
+      // --- Scrolling title -----------------------------------------------
+      const MARQUEE_REST_AFTER = 2; // passes without music playing before the text rests
       let stopMarquee = () => {};
       let startMarquee = () => {};
 
@@ -200,21 +199,21 @@
         track.append(first);
         refs.marquee.title = text;
 
-        // Erst nach dem Zeichnen messen, ob der Text zu lang ist.
+        // Only measure after drawing whether the text is too long.
         requestAnimationFrame(() => {
-          if (!first.isConnected) return; // inzwischen kam schon ein neuer Text
-          if (reduceMotion.matches) return; // Wer keine Bewegung möchte, bekommt "…".
+          if (!first.isConnected) return; // a new text has already arrived in the meantime
+          if (reduceMotion.matches) return; // Whoever prefers no motion gets "…".
           const textWidth = first.scrollWidth;
-          if (textWidth <= first.clientWidth) return; // passt komplett hinein
-          const copy = first.cloneNode(true); // zweite Kopie für nahtloses Endlos-Laufen
+          if (textWidth <= first.clientWidth) return; // fits completely
+          const copy = first.cloneNode(true); // second copy for seamless endless scrolling
           copy.setAttribute('aria-hidden', 'true');
           track.append(copy);
           track.classList.add('is-scrolling');
-          const loop = copy.offsetLeft - first.offsetLeft; // Abstand bis zur zweiten Kopie
+          const loop = copy.offsetLeft - first.offsetLeft; // distance to the second copy
           if (!(loop > 0)) return;
           let offset = 0;
           let rounds = 0;
-          // Ein ganzer Bildpunkt je Takt: gleichmäßig und immer scharf.
+          // One whole pixel per tick: even and always sharp.
           const step = () => {
             offset += 1;
             if (offset >= loop) {
@@ -222,7 +221,7 @@
               rounds += 1;
             }
             track.style.transform = offset ? `translateX(-${offset}px)` : '';
-            // Ohne laufende Musik nicht endlos weiterlaufen (spart Leistung).
+            // Do not keep scrolling forever if no music is playing (saves power).
             return !(offset === 0 && rounds >= MARQUEE_REST_AFTER && win.root.dataset.state !== 'playing');
           };
           startMarquee = () => {
@@ -232,10 +231,10 @@
           startMarquee();
         });
       }
-      // Ruht der Text, läuft er beim Darüberfahren mit der Maus noch einmal.
+      // If the text is resting, it scrolls once more when the mouse moves over it.
       refs.marquee.addEventListener('mouseenter', () => startMarquee());
 
-      // --- Anzeige-Funktionen für andere Module --------------------------
+      // --- Display functions for other modules ---------------------------
       const STATE_LABELS = { playing: t('Spielt'), paused: t('Pausiert'), stopped: t('Gestoppt') };
       const STATE_ICONS = { playing: 'play', paused: 'pause', stopped: 'stop' };
 
@@ -247,7 +246,7 @@
 
       function setTime(current, total) {
         duration = total;
-        // Kommt fünfmal pro Sekunde: nur anfassen, was sich wirklich geändert hat.
+        // Arrives five times per second: only touch what has really changed.
         const text = ui.formatTime(current);
         if (refs.miniTime.textContent !== text) refs.miniTime.textContent = text;
         if (seeking) return;
@@ -260,7 +259,7 @@
         ui.setRangeFill(refs.seek);
       }
 
-      /** Technik-Anzeige. channels: 1 = mono, 2+ = stereo, sonst unbekannt. */
+      /** Technical display. channels: 1 = mono, 2+ = stereo, otherwise unknown. */
       function setTrackInfo({ format, kbps, khz, channels } = {}) {
         refs.format.textContent = format || '----';
         refs.kbps.textContent = Number.isFinite(kbps) ? String(Math.round(kbps)) : '---';
@@ -279,7 +278,7 @@
         refs.shuffle.title = `${on ? t('Zufall: an') : t('Zufall: aus')} (S)`;
       }
 
-      /** mode: 'off' | 'all' | 'one' (true/false gehen auch). */
+      /** mode: 'off' | 'all' | 'one' (true/false work as well). */
       function setRepeat(mode) {
         if (mode === true) mode = 'all';
         if (!mode) mode = 'off';
@@ -295,14 +294,14 @@
         setRepeat(repeat);
       });
 
-      // --- Startzustand --------------------------------------------------
+      // --- Initial state -------------------------------------------------
       setState('stopped');
       setTime(0, NaN);
       setTrackInfo();
       setVolume(settings.get('volume', config.defaultVolume));
       setMarquee(`${config.appName} ${config.version}  ·  ${t('Starte …')}`);
 
-      // Lebenszeichen vom Rust-Kern
+      // Sign of life from the Rust core
       events.on('core:ready', () => {
         setMarquee(`${config.appName} ${config.version}  ·  ${t('Wähle einen Musikordner, um loszulegen.')}`);
       });
@@ -312,8 +311,8 @@
         if (missing) extra += `  ·  ${t('{n} Dateien nicht mehr gefunden', { n: missing })}`;
         setMarquee(`${t('{n} Titel aus „{name}“ geladen', { n: tracks.length, name })}${extra}`);
       });
-      // Hinweise beim Bearbeiten der Playlist – nur, wenn gerade nichts läuft,
-      // damit der Titel des laufenden Stücks stehen bleibt.
+      // Notices while editing the playlist – only if nothing is playing, so that the title of
+      // the current track stays visible.
       const showNotice = (text) => {
         if (win.root.dataset.state !== 'playing' && win.root.dataset.state !== 'paused') setMarquee(text);
       };
@@ -323,7 +322,7 @@
         else if (removed) showNotice(`${t('{n} Titel entfernt', { n: removed })}  ·  ${t('jetzt {n} Titel', { n: tracks.length })}`);
       });
       events.on('source:error', ({ message }) => setMarquee(message));
-      // --- Wiedergabe ----------------------------------------------------
+      // --- Playback ------------------------------------------------------
       let lastTrackText = '';
       events.on('engine:state', ({ state }) => {
         setState(state);
@@ -331,12 +330,12 @@
         if (state === 'stopped') setTime(0, duration);
       });
       events.on('engine:time', ({ position, duration: total }) => setTime(position, total));
-      // Cover (kommt kurz nach dem Titelwechsel)
+      // Cover (arrives shortly after the track change)
       let coverIndex = -1;
-      // Cover so groß wie die Anzeige hoch ist (höchstens knapp ein Drittel der Breite).
-      // Bei schmalem Player blendet das CSS es ganz aus.
+      // Cover as large as the display is high (at most just under a third of the width). In a
+      // narrow player the CSS hides it completely.
       function fitCover() {
-        const h = refs.display.clientHeight - 10; // ohne Innenabstand oben/unten
+        const h = refs.display.clientHeight - 10; // without the padding at the top/bottom
         const w = refs.display.clientWidth * 0.3;
         const size = Math.max(40, Math.floor(Math.min(h, w)));
         refs.display.style.setProperty('--pg-cover-size', `${size}px`);

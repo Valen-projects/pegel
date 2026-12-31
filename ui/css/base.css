@@ -1,9 +1,9 @@
 /*
- * Grundaufbau der Oberfläche.
+ * Basic structure of the user interface.
  *
- * Diese Datei enthält NUR Aufbau und Abstände – keine festen Farben.
- * Alle Farben, Schriften und Größen kommen als Variablen (--pg-…)
- * aus dem Theme in css/themes/. Ein späterer Skin ersetzt nur das Theme.
+ * This file contains ONLY structure and spacing – no fixed colours. All colours, fonts
+ * and sizes come as variables (--pg-…) from the theme in css/themes/. A skin only
+ * replaces the theme.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -19,8 +19,8 @@ body {
   font-size: 13px;
   line-height: 1.35;
   -webkit-font-smoothing: antialiased;
-  /* Wie ein echtes Programm: Klicken und Ziehen markiert keinen Text.
-     Ausnahmen: Eingabefelder und der Info-Text (.pg-doc). */
+  /* Like a real program: clicking and dragging does not select text.
+       Exceptions: input fields and the info text (.pg-doc). */
   -webkit-user-select: none;
   user-select: none;
 }
@@ -28,17 +28,17 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 button, input { font: inherit; color: inherit; }
 
-/* Desktop-App: Programmfenster ist durchsichtig, nur die Pegel-Fenster sind zu sehen. */
+/* Desktop app: the program window is transparent, only the Pegel windows are visible. */
 html.pg-overlay,
 html.pg-overlay body { background: transparent; }
 
 [hidden] { display: none !important; }
 
 /* =====================================================================
-   Arbeitsfläche
+   Desktop area
    ===================================================================== */
 
-/* Schmale Bildschirme: Fenster einfach untereinander. */
+/* Narrow screens: windows simply below each other. */
 .pg-desktop {
   display: flex;
   flex-direction: column;
@@ -47,7 +47,7 @@ html.pg-overlay body { background: transparent; }
   padding: 16px;
 }
 
-/* Breite Bildschirme: Fenster frei verschiebbar. */
+/* Wide screens: windows can be moved freely. */
 .pg-desktop.is-free {
   display: block;
   position: fixed;
@@ -63,7 +63,7 @@ html.pg-overlay body { background: transparent; }
 .pg-desktop.is-resizing * { cursor: nwse-resize !important; user-select: none; }
 
 /* =====================================================================
-   Fenster
+   Windows
    ===================================================================== */
 
 .pg-window {
@@ -84,7 +84,7 @@ html.pg-overlay body { background: transparent; }
 .pg-window.is-minimized > .pg-window-body,
 .pg-window.is-minimized > .pg-resize { display: none; }
 
-/* ---------- Titelleiste ---------- */
+/* ---------- Title bar ---------- */
 
 .pg-titlebar {
   flex: none;
@@ -150,7 +150,7 @@ html.pg-overlay body { background: transparent; }
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Inhalt & Größen-Griff ---------- */
+/* ---------- Content & resize handle ---------- */
 
 .pg-window-body {
   flex: 1;
@@ -173,7 +173,7 @@ html.pg-overlay body { background: transparent; }
 .pg-desktop:not(.is-free) .pg-resize { display: none; }
 
 /* =====================================================================
-   Bedienelemente
+   Controls
    ===================================================================== */
 
 .pg-icon { display: block; width: 14px; height: 14px; flex: none; }
@@ -201,7 +201,7 @@ html.pg-overlay body { background: transparent; }
   border-color: var(--pg-bevel-dark) var(--pg-bevel-light) var(--pg-bevel-light) var(--pg-bevel-dark);
 }
 .pg-btn[aria-pressed="true"] { color: var(--pg-accent); }
-/* Wiederholen "nur dieser Titel": kleine 1 am Knopf */
+/* Repeat "this track only": small 1 on the button */
 .pg-btn[data-repeat="one"] { position: relative; }
 .pg-btn[data-repeat="one"]::after {
   content: '1';
@@ -214,7 +214,7 @@ html.pg-overlay body { background: transparent; }
 }
 .pg-btn:disabled { opacity: 0.5; cursor: default; background: var(--pg-button-bg); }
 
-/* kleine Schalter (EQ / PL / BIB …) */
+/* small switches (EQ / PL / LIB …) */
 .pg-btn-mini {
   height: 16px;
   min-width: 0;
@@ -232,7 +232,7 @@ html.pg-overlay body { background: transparent; }
   outline-offset: 1px;
 }
 
-/* ---------- Schieberegler (Spulen & Lautstärke) ---------- */
+/* ---------- Sliders (seeking & volume) ---------- */
 
 .pg-range {
   -webkit-appearance: none;
@@ -274,7 +274,7 @@ html.pg-overlay body { background: transparent; }
   border-radius: 1px;
 }
 
-/* ---------- Eingabefeld ---------- */
+/* ---------- Input field ---------- */
 
 .pg-input {
   height: 20px;
@@ -288,10 +288,10 @@ html.pg-overlay body { background: transparent; }
 .pg-input:disabled { opacity: 0.6; }
 
 /* =====================================================================
-   Player-Fenster
+   Player window
    ===================================================================== */
 
-/* Wird das Fenster größer, wächst die Anzeige mit (Spektrum, Lauftext). */
+/* If the window grows, the display grows with it (spectrum, scrolling title). */
 .pg-main .pg-display { flex: 1; min-height: 0; }
 
 .pg-display {
@@ -305,11 +305,11 @@ html.pg-overlay body { background: transparent; }
   border-color: var(--pg-bevel-dark) var(--pg-bevel-light) var(--pg-bevel-light) var(--pg-bevel-dark);
   box-shadow: var(--pg-display-shadow);
   font-family: var(--pg-font-display);
-  overflow: hidden; /* nichts ragt je über die Anzeige hinaus */
+  overflow: hidden; /* nothing ever sticks out of the display */
 }
 
-/* Cover links in der Anzeige – nur wenn eins da ist und der Player breit genug ist
-   (Größe setzt main-window.js passend zur Höhe der Anzeige; bei schmalem Player ausgeblendet). */
+/* Cover on the left of the display – only if there is one and the player is wide enough
+   (main-window.js sets the size to match the height of the display; hidden in a narrow player). */
 .pg-main > .pg-window-body { container: pg-main / inline-size; }
 .pg-display.has-cover { grid-template-columns: auto minmax(112px, 30%) minmax(0, 1fr); }
 @container pg-main (max-width: 439px) {
@@ -352,7 +352,7 @@ html.pg-overlay body { background: transparent; }
 .pg-vis-slot canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
 .pg-display-right {
-  container: pg-right / inline-size; /* Technik-Zeile passt sich der Spaltenbreite an */
+  container: pg-right / inline-size; /* The technical line adapts to the column width */
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -370,8 +370,8 @@ html.pg-overlay body { background: transparent; }
 }
 .pg-marquee-track { display: inline-flex; max-width: 100%; }
 .pg-marquee-text { overflow: hidden; text-overflow: ellipsis; }
-/* Bewegt wird der Text im gemeinsamen Takt (js/kernel/ticker.js), nicht per CSS-Animation:
-   Die würde das bildschirmgroße Fenster bei jedem Monitorbild neu zeichnen lassen. */
+/* The text is moved by the shared ticker (js/kernel/ticker.js), not by a CSS animation,
+   which would redraw the screen-sized window with every frame of the monitor. */
 .pg-marquee-track.is-scrolling { max-width: none; }
 .pg-marquee-track.is-scrolling .pg-marquee-text { overflow: visible; padding-right: 4em; }
 
@@ -379,7 +379,7 @@ html.pg-overlay body { background: transparent; }
   display: flex;
   align-items: center;
   gap: 8px;
-  overflow: hidden; /* nie über den Rand der Anzeige hinaus */
+  overflow: hidden; /* never beyond the edge of the display */
   font-size: 10px;
   color: var(--pg-display-dim);
   font-variant-numeric: tabular-nums;
@@ -404,7 +404,7 @@ html.pg-overlay body { background: transparent; }
 .pg-lamps { display: flex; gap: 6px; margin-left: auto; }
 .pg-lamp { color: var(--pg-display-off); }
 .pg-lamp.is-on { color: var(--pg-display-text); text-shadow: 0 0 4px var(--pg-display-glow); }
-/* Wenig Platz (z. B. mit Cover): erst nur die leuchtende Lampe zeigen, dann die Einheiten weglassen. */
+/* Little space (e.g. with a cover): first show only the lamp that is lit, then leave out the units. */
 @container pg-right (max-width: 235px) {
   .pg-info { gap: 5px; }
   .pg-lamp:not(.is-on) { display: none; }
@@ -434,10 +434,10 @@ html.pg-overlay body { background: transparent; }
 
 .pg-controls { display: flex; align-items: center; gap: 4px; }
 .pg-transport { display: flex; gap: 1px; }
-.pg-modes { display: flex; gap: 1px; margin-left: auto; margin-right: 10px; } /* Platz für den Größen-Griff */
+.pg-modes { display: flex; gap: 1px; margin-left: auto; margin-right: 10px; } /* Space for the resize handle */
 
 /* =====================================================================
-   Playlist-Fenster
+   Playlist window
    ===================================================================== */
 
 .pg-playlist .pg-window-body { position: relative; }
@@ -489,7 +489,7 @@ html.pg-overlay body { background: transparent; }
 .pg-track.is-unplayable { opacity: 0.45; text-decoration: line-through; }
 .pg-track[hidden] { display: none; }
 
-/* Einfügemarke beim Verschieben und beim Hineinziehen von Dateien */
+/* Insertion mark when moving tracks and dragging files in */
 .pg-track.is-drop-before { box-shadow: inset 0 2px 0 var(--pg-accent); }
 .pg-tracklist.is-drop-end { box-shadow: inset 0 -2px 0 var(--pg-accent); }
 .pg-playlist.is-reordering .pg-tracklist,
@@ -516,7 +516,7 @@ html.pg-overlay body { background: transparent; }
   align-items: center;
   gap: 2px;
   margin-top: 5px;
-  padding-right: 10px; /* Platz für den Größen-Griff */
+  padding-right: 10px; /* Space for the resize handle */
 }
 .pg-playlist-footer .pg-btn { flex: none; white-space: nowrap; }
 .pg-playlist-footer .pg-btn-text { padding: 0 5px; }
@@ -539,7 +539,7 @@ html.pg-overlay body { background: transparent; }
   font-variant-numeric: tabular-nums;
 }
 
-/* Aufklapp-Menü mit Untermenüs (kernel/menu.js) – darf über die Fenster hinausragen */
+/* Dropdown menu with submenus (kernel/menu.js) – may extend beyond the windows */
 .pg-popmenu {
   position: fixed;
   z-index: 100000;
@@ -612,7 +612,7 @@ html.pg-overlay body { background: transparent; }
 }
 
 /* =====================================================================
-   Equalizer-Fenster
+   Equalizer window
    ===================================================================== */
 
 .pg-equalizer .pg-window-body { position: relative; }
@@ -658,7 +658,7 @@ html.pg-overlay body { background: transparent; }
   flex-direction: column;
   justify-content: space-between;
   min-height: 64px;
-  margin-bottom: 14px; /* Höhe der Beschriftung unter den Reglern */
+  margin-bottom: 14px; /* Height of the labels below the sliders */
   padding-right: 4px;
   border-right: 1px solid var(--pg-display-off);
   text-align: right;
@@ -683,12 +683,12 @@ html.pg-overlay body { background: transparent; }
 }
 
 /* =====================================================================
-   Bibliothek-Fenster
+   Library window
    ===================================================================== */
 
 .pg-library .pg-window-body { display: flex; flex-direction: column; }
 
-/* Spanisch und Französisch haben längere Wörter in der Seitenleiste. */
+/* Spanish and French have longer words in the sidebar. */
 :root:lang(es),
 :root:lang(fr) { --pg-lib-side: 152px; }
 
@@ -719,7 +719,7 @@ html.pg-overlay body { background: transparent; }
 .pg-lib-nav { display: flex; flex-direction: column; }
 .pg-lib-cover {
   flex: none;
-  margin: auto 8px 6px; /* unten in der linken Spalte */
+  margin: auto 8px 6px; /* at the bottom of the left column */
   aspect-ratio: 1;
   background: var(--pg-list-alt) center / cover no-repeat;
   border: 1px solid var(--pg-bevel-dark);
@@ -883,7 +883,7 @@ html.pg-overlay body { background: transparent; }
 }
 .pg-lib-folder-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .pg-lib-folders .pg-lib-group { padding-left: 0; margin-top: 10px; }
-/* Anmeldung bei Jellyfin */
+/* Signing in to Jellyfin */
 .pg-lib-form { display: flex; flex-direction: column; gap: 6px; max-width: 26em; }
 .pg-lib-field { display: flex; flex-direction: column; gap: 2px; color: var(--pg-list-dim); }
 .pg-lib-field .pg-lib-search { flex: none; width: 100%; margin-left: 0; box-sizing: border-box; }
@@ -893,7 +893,7 @@ html.pg-overlay body { background: transparent; }
 .pg-lib-footer { margin-top: 0; }
 
 /* =====================================================================
-   Info-Fenster (Anleitung, Lizenz, offizielle Quelle)
+   Info window (manual, licence, official source)
    ===================================================================== */
 
 .pg-free-note {
@@ -909,7 +909,7 @@ html.pg-overlay body { background: transparent; }
 .pg-free-note strong { color: var(--pg-accent); }
 .pg-free-note a { color: var(--pg-display-text); }
 
-/* Sprach-Auswahl */
+/* Language selection */
 .pg-lang { display: flex; flex-wrap: wrap; flex: none; gap: 4px; margin-bottom: 5px; }
 
 .pg-doc {
@@ -967,13 +967,13 @@ html.pg-overlay body { background: transparent; }
 .pg-info-footer {
   flex: none;
   margin-top: 5px;
-  padding-right: 12px; /* Platz für den Größen-Griff */
+  padding-right: 12px; /* Space for the resize handle */
   color: var(--pg-text-dim);
   font-size: 11px;
 }
 
 /* =====================================================================
-   Kleine Bildschirme & weniger Bewegung
+   Small screens & reduced motion
    ===================================================================== */
 
 @media (max-width: 420px) {

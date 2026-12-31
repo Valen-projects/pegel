@@ -1,17 +1,17 @@
 /*
- * Modul: Equalizer-Fenster.
+ * Module: equalizer window.
  *
- * Vorverstärkung + 10 Bänder (31 Hz … 16 kHz), je −12 … +12 dB.
- * Der Klangfilter selbst läuft im Rust-Kern; dieses Fenster schickt nur die
- * Einstellungen los ("cmd:equalizer") und speichert sie.
+ * Preamp + 10 bands (31 Hz … 16 kHz), −12 … +12 dB each. The sound filter itself runs
+ * in the Rust core; this window only sends the settings ("cmd:equalizer") and saves
+ * them.
  *
- * Bedienung:
- *   AN                Equalizer ein/aus
- *   Voreinstellungen  fertige Klangbilder, eigene speichern/löschen
- *   Regler            ziehen, Mausrad (±1 dB), Doppelklick = 0 dB
+ * Controls:
+ *   ON       equalizer on/off
+ *   Presets  ready-made sounds, save/delete your own
+ *   Sliders  drag, mouse wheel (±1 dB), double-click = 0 dB
  *
- * Gespeichert unter "eq" ({ enabled, preamp, bands, preset }) und
- * "eqPresets" (eigene Voreinstellungen).
+ * Stored under "eq" ({ enabled, preamp, bands, preset }) and "eqPresets" (the user's
+ * own presets).
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -20,17 +20,16 @@
 
   const { t } = Pegel;
 
-  // Standard-Frequenzen nach ISO, wie bei vielen 10-Band-Equalizern.
+  // Standard ISO frequencies, as in many 10-band equalizers.
   const BANDS = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
   const BAND_NAMES = ['31 Hz', '62 Hz', '125 Hz', '250 Hz', '500 Hz', '1 kHz', '2 kHz', '4 kHz', '8 kHz', '16 kHz'];
   const MAX_DB = 12;
-  // Gespeichert wird immer der deutsche Name, angezeigt der übersetzte (label).
-  // So bleibt die Wahl erhalten, wenn man die Sprache wechselt.
+  // The German name is always what is stored, the translated one (label) is shown. This way the
+  // choice is kept when the language changes.
   const FLAT = 'Flach';
   const CUSTOM = 'Eigene Einstellung';
 
-  // Fertige Klangbilder. Die Vorverstärkung ist jeweils so gesenkt, dass
-  // starke Anhebungen nicht übersteuern.
+  // Ready-made sounds. The preamp is lowered in each so that strong boosts do not clip.
   const PRESETS = [
     { name: FLAT, label: t('Flach'), preamp: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
     { name: 'Rock', label: t('Rock'), preamp: -4, bands: [5, 4, 3, 1, -1, -1, 1, 3, 4, 5] },
@@ -53,7 +52,7 @@
   };
   const DECIMAL = (0.5).toLocaleString(Pegel.i18n.language).charAt(1);
   const formatDb = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${String(Math.abs(v)).replace('.', DECIMAL)} dB`;
-  /** Anzeigename einer Voreinstellung (eigene heißen, wie der Nutzer sie nennt). */
+  /** Display name of a preset (the user's own are called what the user named them). */
   const presetLabel = (name) => {
     if (name === CUSTOM) return t('Eigene Einstellung');
     const p = PRESETS.find((x) => x.name === name);
@@ -64,7 +63,7 @@
   Pegel.modules.register({
     id: 'window.equalizer',
     type: 'window',
-    name: 'Equalizer-Fenster',
+    name: 'Equalizer window',
 
     start(ctx) {
       const { windows, events, settings, ui } = ctx;
@@ -73,7 +72,7 @@
         id: 'equalizer',
         title: t('Equalizer'),
         className: 'pg-equalizer',
-        resizable: true, // größer = längere Regler
+        resizable: true, // larger = longer sliders
         minWidth: 360,
         minHeight: 'auto',
       });
@@ -106,7 +105,7 @@
       const preSlider = sliders.find((s) => s.dataset.band === 'pre');
       const bandSliders = sliders.filter((s) => s.dataset.band !== 'pre');
 
-      // --- Zustand -------------------------------------------------------
+      // --- State ---------------------------------------------------------
       const saved = settings.get('eq', null) || {};
       const state = {
         enabled: saved.enabled === true,
@@ -149,7 +148,7 @@
         if (!readoutTimer) refs.name.textContent = presetLabel(state.preset);
       }
 
-      /** Zeigt kurz den Wert des gerade bewegten Reglers an. */
+      /** Briefly shows the value of the slider being moved. */
       function readout(text) {
         refs.name.textContent = text;
         clearTimeout(readoutTimer);
@@ -159,7 +158,7 @@
         }, 1200);
       }
 
-      /** Welche Voreinstellung passt zu den aktuellen Werten? */
+      /** Which preset matches the current values? */
       function matchPreset() {
         const all = [...PRESETS, ...customPresets];
         const hit = all.find((p) => p.name === state.preset && sameValues(p, state)) || all.find((p) => sameValues(p, state));
@@ -175,7 +174,7 @@
         apply();
       }
 
-      // --- Regler ----------------------------------------------------------
+      // --- Sliders ---------------------------------------------------------
       refs.panel.addEventListener('input', (e) => {
         if (e.target.classList.contains('pg-vrange')) setSlider(e.target, e.target.value);
       });
@@ -198,7 +197,7 @@
         apply();
       });
 
-      // --- Voreinstellungen ------------------------------------------------
+      // --- Presets ---------------------------------------------------------
       function clearReadout() {
         clearTimeout(readoutTimer);
         readoutTimer = 0;
@@ -209,11 +208,11 @@
         state.preamp = p.preamp;
         state.bands = p.bands.slice();
         state.preset = p.name;
-        state.enabled = true; // Wer ein Klangbild wählt, will es auch hören.
+        state.enabled = true; // Whoever chooses a preset also wants to hear it.
         apply();
       }
 
-      /** Einträge für das Aufklapp-Menü "Voreinstellungen". */
+      /** Entries for the dropdown menu "Presets". */
       function menuItems() {
         const pick = (p) => ({ label: p.label || p.name, checked: state.preset === p.name, onSelect: () => choosePreset(p) });
         const items = [
@@ -249,14 +248,14 @@
         return items;
       }
 
-      /** Speichern unter einem Namen. Gibt bei Problemen einen Hinweis zurück. */
+      /** Save under a name. Returns a message if there is a problem. */
       function savePreset(text) {
         const name = text.trim().slice(0, 40);
         const taken = [CUSTOM, ...PRESETS.flatMap((p) => [p.name, p.label])];
         if (taken.some((n) => n.toLowerCase() === name.toLowerCase())) return t('Diesen Namen hat schon ein fertiges Klangbild.');
         const entry = { name, preamp: state.preamp, bands: state.bands.slice() };
         const idx = customPresets.findIndex((c) => c.name.toLowerCase() === name.toLowerCase());
-        if (idx >= 0) customPresets[idx] = entry; // gleicher Name = überschreiben
+        if (idx >= 0) customPresets[idx] = entry; // same name = overwrite
         else customPresets.push(entry);
         settings.set('eqPresets', customPresets);
         clearReadout();
@@ -265,7 +264,7 @@
         return null;
       }
 
-      /** Menü an einem Knopf öffnen (auch vom klassischen Equalizer aus). */
+      /** Open the menu at a button (also from the classic equalizer). */
       function togglePresets(anchorEl) {
         Pegel.menu.toggle(anchorEl || refs.presetBtn, menuItems, 'eq-presets');
       }
@@ -281,7 +280,7 @@
 
       return {
         getSettings: () => ({ enabled: state.enabled, preamp: state.preamp, bands: state.bands.slice() }),
-        /** Regler setzen: key = 'pre' oder 0 … 9, Wert in dB. */
+        /** Set a slider: key = 'pre' or 0 … 9, value in dB. */
         setBand: (key, db) => setSlider(key === 'pre' ? preSlider : bandSliders[key], db),
         togglePower: () => refs.power.click(),
         togglePresets,

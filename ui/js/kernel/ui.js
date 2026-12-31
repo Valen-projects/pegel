@@ -1,17 +1,17 @@
 /*
- * Kern: kleine Helfer für die Oberfläche.
+ * Kernel: small helpers for the user interface.
  *
- * - icon(name):        eigene, schlichte SVG-Symbole
- * - refs(root):        sammelt alle Elemente mit data-ref="…"
+ * - icon(name):        original, simple SVG icons
+ * - refs(root):        collects all elements with data-ref="…"
  * - formatTime(sec):   123 → "02:03"
- * - setRangeFill(el):  färbt den gefüllten Teil eines Schiebereglers
+ * - setRangeFill(el):  colours the filled part of a slider
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 (function (Pegel) {
   'use strict';
 
-  // Eigene Symbole (24×24). "fill" = gefüllte Fläche, "stroke" = Linie.
+  // Original icons (24×24). "fill" = filled area, "stroke" = line.
   const ICONS = {
     play:    { fill: 'M7 5v14l12-7z' },
     pause:   { fill: 'M6 5h4v14H6zM14 5h4v14h-4z' },
@@ -32,11 +32,11 @@
     reset:   {
       stroke: 'M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5',
     },
-    minimize: { fill: 'M5 5h14v3H5z' },       // Fenster einklappen (nur Titelleiste)
-    taskbar:  { fill: 'M5 16h14v3H5z' },      // ganz Pegel in die Taskleiste
+    minimize: { fill: 'M5 5h14v3H5z' },       // Collapse a window (title bar only)
+    taskbar:  { fill: 'M5 16h14v3H5z' },      // all of Pegel to the taskbar
     close:    { stroke: 'M6.5 6.5l11 11M17.5 6.5l-11 11' },
     power:    { stroke: 'M12 3.5v8M7 6.5a7.5 7.5 0 1 0 10 0' },
-    palette:  {                                 // Skin wählen
+    palette:  {                                 // Choose a skin
       stroke: 'M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.4-.7 1.4-1.4 0-.9-.7-1.2-.7-2 0-.9.7-1.5 1.5-1.5h1.9a4.4 4.4 0 0 0 4.4-4.4C20.5 6.9 16.7 3.5 12 3.5z',
       fill: 'M8.9 11a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 0 1 2.8 0zM12.4 7.6a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 0 1 2.8 0zM17 9.2a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 0 1 2.8 0z',
     },

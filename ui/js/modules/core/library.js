@@ -1,19 +1,19 @@
 /*
- * Modul: Bibliothek (Brücke zur Bibliothek im Rust-Kern).
+ * Module: library (bridge to the library in the Rust core).
  *
- * Der Rust-Kern kennt die Musikordner, liest sie im Hintergrund ein und
- * merkt sich die Titel-Infos. Dieses Modul hält eine Kopie für die
- * Oberfläche und übersetzt Befehle.
+ * The Rust core knows the music folders, scans them in the background and remembers the
+ * track information. This module keeps a copy for the user interface and translates
+ * commands.
  *
- * Befehle:
- *   cmd:library-add-folder              Ordner-Dialog, dann hinzufügen
+ * Commands:
+ *   cmd:library-add-folder              folder dialog, then add
  *   cmd:library-remove-folder  path
  *   cmd:library-rescan
  *   cmd:library-play  { ids, replace?, start?, name? }
- *       Titel in die Playlist; replace = Liste ersetzen. start = Position
- *       innerhalb von ids, ab der gleich gespielt wird (oder weglassen).
+ *       Tracks into the playlist; replace = replace the list. start = position
+ *       within ids from which to play immediately (or leave it out).
  *
- * Meldungen:
+ * Messages:
  *   library:changed   { version, folders, tracks, recent, scanning }
  *   library:progress  { done, total }
  *   library:scanned   { total, added, updated, removed, unreadable, offline }
@@ -30,7 +30,7 @@
   Pegel.modules.register({
     id: 'core.library',
     type: 'core',
-    name: 'Bibliothek',
+    name: 'Library',
 
     start(ctx) {
       const { platform, events, config } = ctx;
@@ -44,7 +44,7 @@
       }
 
       function fail(err) {
-        console.error(`[${config.appName}] Bibliothek:`, err);
+        console.error(`[${config.appName}] Library:`, err);
         notice(String(err));
       }
 
@@ -105,7 +105,7 @@
           if (!replace && start == null) notice(t('{n} Titel an die Playlist angehängt.', { n: view.added }));
         } catch (err) {
           fail(err);
-          refresh(); // z. B. wurde die Bibliothek gerade neu eingelesen
+          refresh(); // e.g. the library has just been rescanned
         }
       });
 

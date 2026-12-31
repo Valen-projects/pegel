@@ -1,12 +1,12 @@
-//! Sprache der Meldungen aus dem Rust-Kern (Fehler, Datei-Dialoge).
+//! Language of the messages from the Rust core (errors, file dialogs).
 //!
-//! Im Code steht der deutsche Text in [`tr!`](crate::tr). Die Übersetzungen
-//! stehen in der Tabelle [`TEXTS`]; der deutsche Text ist der Schlüssel.
-//! Platzhalter wie `{e}` müssen in allen Sprachen vorkommen.
+//! The code contains the German text in [`tr!`](crate::tr). The translations are in the table
+//! [`TEXTS`]; the German text is the key. Placeholders such as `{e}` must appear in all
+//! languages.
 //!
-//! Die Oberfläche stellt die Sprache beim Start ein (Befehl `set_language`).
-//! Ihre eigenen Texte übersetzt sie selbst (`ui/js/kernel/i18n.js`).
-//! Ob etwas fehlt, prüft `./tools/check-translations.py`.
+//! The user interface sets the language at startup (command `set_language`). It translates its
+//! own texts itself (`ui/js/kernel/i18n.js`). `./tools/check-translations.py` reports anything
+//! that is missing.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -23,10 +23,10 @@ pub enum Language {
 
 const ALL: [Language; 4] = [Language::English, Language::German, Language::Spanish, Language::French];
 
-/// Eingestellte Sprache (Stelle in [`ALL`]). Ohne Einstellung: Englisch.
+/// Selected language (index in [`ALL`]). Without a setting: English.
 static CURRENT: AtomicU8 = AtomicU8::new(0);
 
-/// Sprache einstellen ("en", "de", "es", "fr"). Unbekanntes wird Englisch.
+/// Set the language ("en", "de", "es", "fr"). Anything unknown becomes English.
 pub fn set_language(id: &str) {
     let n = match id {
         "de" => 1,
@@ -42,7 +42,10 @@ pub fn language() -> Language {
 }
 
 fn lookup(de: &str, language: Language) -> &str {
-    let Some(row) = TEXTS.iter().find(|row| row[0] == de) else { return de };
+    TEXTS.iter().find(|row| row[0] == de).map_or(de, |row| pick(row, language))
+}
+
+fn pick(row: &[&'static str; 4], language: Language) -> &'static str {
     match language {
         Language::German => row[0],
         Language::English => row[1],
@@ -51,16 +54,22 @@ fn lookup(de: &str, language: Language) -> &str {
     }
 }
 
-/// Übersetzung eines festen Textes. Unbekanntes bleibt, wie es ist.
+/// Translation of a fixed text. Unknown texts stay as they are.
 pub fn t(de: &str) -> &str {
     lookup(de, language())
 }
 
-/// Wie [`t`], füllt danach die Platzhalter `{name}`.
+/// Translation of a text that is in English in the source (the comments in
+/// ui/css/themes/default.css).
+pub fn from_english(en: &str) -> &str {
+    TEXTS.iter().find(|row| row[1] == en).map_or(en, |row| pick(row, language()))
+}
+
+/// Like [`t`], then fills in the placeholders `{name}`.
 pub fn fill(de: &str, args: &[(&str, &dyn Display)]) -> String {
     let mut rest = t(de);
     let mut out = String::with_capacity(rest.len() + 32);
-    // Von links nach rechts – Eingesetztes wird nicht noch einmal durchsucht.
+    // From left to right – inserted text is not searched again.
     while let Some(start) = rest.find('{') {
         let Some(len) = rest[start..].find('}') else { break };
         let name = &rest[start + 1..start + len];
@@ -75,7 +84,7 @@ pub fn fill(de: &str, args: &[(&str, &dyn Display)]) -> String {
     out
 }
 
-/// Übersetzter Text: `tr!("Nicht gefunden.")` oder `tr!("Fehler ({e}).", e = err)`.
+/// Translated text: `tr!("Nicht gefunden.")` or `tr!("Fehler ({e}).", e = err)`.
 #[macro_export]
 macro_rules! tr {
     ($de:literal) => { $crate::i18n::t($de).to_string() };
@@ -84,10 +93,10 @@ macro_rules! tr {
     };
 }
 
-/// [Deutsch, Englisch, Spanisch, Französisch]
+/// [German, English, Spanish, French]
 #[rustfmt::skip]
 const TEXTS: &[[&str; 4]] = &[
-    // --- Wiedergabe -----------------------------------------------------------
+    // --- Playback -------------------------------------------------------------
     ["Diese Quelle ist nicht verbunden.", "This source is not connected.", "Esta fuente no está conectada.", "Cette source n’est pas connectée."],
     ["Kein Audio-Ausgabegerät gefunden ({e}).", "No audio output device found ({e}).", "No se encontró ningún dispositivo de audio ({e}).", "Aucun périphérique de sortie audio trouvé ({e})."],
     ["Spulen nicht möglich ({e}).", "Seeking is not possible ({e}).", "No se puede avanzar ni retroceder ({e}).", "Impossible de se déplacer dans le titre ({e})."],
@@ -136,7 +145,7 @@ const TEXTS: &[[&str; 4]] = &[
     ["„{title}“: {e}", "“{title}”: {e}", "«{title}»: {e}", "« {title} » : {e}"],
     ["Jellyfin-Titel", "Jellyfin track", "Canción de Jellyfin", "Titre Jellyfin"],
 
-    // --- Bibliothek, Playlist, Dialoge ----------------------------------------
+    // --- Library, playlist, dialogs -------------------------------------------
     ["Die Bibliothek wurde gerade neu eingelesen – bitte noch einmal versuchen.", "The library has just been rescanned – please try again.", "La biblioteca se acaba de actualizar. Inténtalo de nuevo.", "La bibliothèque vient d’être relue – veuillez réessayer."],
     ["In der Datei stehen keine Titel.", "The file contains no tracks.", "El archivo no contiene canciones.", "Le fichier ne contient aucun titre."],
     ["Speichern nicht möglich ({e})", "Could not save ({e})", "No se pudo guardar ({e})", "Enregistrement impossible ({e})"],
@@ -226,7 +235,7 @@ const TEXTS: &[[&str; 4]] = &[
  *
  * N’utilisez que vos propres idées, pas de graphismes ni de designs d’autres programmes.
  */"],
-    // Kommentare aus ui/css/themes/default.css (für die Vorlage)
+    // Comments from ui/css/themes/default.css (for the template)
     ["Schriften – nur Systemschriften, damit alles offline funktioniert.", "Fonts – system fonts only, so that everything works offline.", "Tipos de letra: solo los del sistema, para que todo funcione sin conexión.", "Polices – uniquement celles du système, pour que tout fonctionne hors ligne."],
     ["Maße", "Sizes", "Medidas", "Dimensions"],
     ["Breite von Player, Equalizer und Playlist", "width of player, equalizer and playlist", "ancho del reproductor, el ecualizador y la lista", "largeur du lecteur, de l’égaliseur et de la playlist"],
@@ -258,9 +267,9 @@ mod tests {
     #[test]
     fn table_is_complete() {
         for (i, row) in TEXTS.iter().enumerate() {
-            assert!(row.iter().all(|t| !t.trim().is_empty()), "Lücke bei: {}", row[0]);
-            assert!(row.iter().all(|t| placeholders(t) == placeholders(row[0])), "Platzhalter passen nicht: {}", row[0]);
-            assert!(TEXTS[..i].iter().all(|other| other[0] != row[0]), "doppelt: {}", row[0]);
+            assert!(row.iter().all(|t| !t.trim().is_empty()), "gap at: {}", row[0]);
+            assert!(row.iter().all(|t| placeholders(t) == placeholders(row[0])), "placeholders do not match: {}", row[0]);
+            assert!(TEXTS[..i].iter().all(|other| other[0] != row[0]), "duplicate: {}", row[0]);
         }
     }
 
@@ -269,12 +278,12 @@ mod tests {
         assert_eq!(lookup("Nicht angemeldet.", Language::English), "Not signed in.");
         assert_eq!(lookup("Nicht angemeldet.", Language::German), "Nicht angemeldet.");
         assert_eq!(lookup("Nicht angemeldet.", Language::French), "Non connecté.");
-        assert_eq!(lookup("steht nicht drin", Language::Spanish), "steht nicht drin");
+        assert_eq!(lookup("not in the table", Language::Spanish), "not in the table");
     }
 
     #[test]
     fn fills_placeholders_once() {
-        // Klammern in eingesetzten Werten bleiben unberührt.
+        // Braces in inserted values are left untouched.
         assert_eq!(fill("x {a} y {b} {c}", &[("a", &"{b}"), ("b", &2)]), "x {b} y 2 {c}");
     }
 }

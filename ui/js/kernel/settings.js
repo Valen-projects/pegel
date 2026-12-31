@@ -1,8 +1,8 @@
 /*
- * Kern: Einstellungen speichern (z. B. Lautstärke, Zufall, Wiederholen).
+ * Kernel: store settings (e.g. volume, shuffle, repeat).
  *
- * Im Browser landet das im localStorage. In einer späteren Desktop-App
- * wird nur diese Datei ausgetauscht, z. B. gegen eine Konfigurationsdatei.
+ * They are kept in localStorage. To store them elsewhere, e.g. in a configuration file,
+ * only this file has to be replaced.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -16,7 +16,7 @@
       const raw = localStorage.getItem(prefix + key);
       return raw === null ? fallback : JSON.parse(raw);
     } catch {
-      return fallback; // z. B. privater Modus: dann eben Standardwerte.
+      return fallback; // e.g. private mode: then simply use default values.
     }
   }
 
@@ -24,7 +24,7 @@
     try {
       localStorage.setItem(prefix + key, JSON.stringify(value));
     } catch {
-      /* Speichern nicht möglich – der Player funktioniert trotzdem. */
+      /* Saving is not possible – the player works anyway. */
     }
   }
 
@@ -32,7 +32,7 @@
     try {
       localStorage.removeItem(prefix + key);
     } catch {
-      /* egal */
+      /* does not matter */
     }
   }
 

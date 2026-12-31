@@ -1,18 +1,18 @@
 /*
- * Pegel – zentrale Konfiguration.
+ * Pegel – central configuration.
  *
- * Hier steht ALLES, was sich an einer Stelle ändern lassen soll:
- * Name der App, Version, Urheber, unterstützte Formate, Standardwerte.
- * Andere Dateien lesen diese Werte, statt sie selbst festzuschreiben.
+ * This file contains EVERYTHING that should be changeable in one place: name of the
+ * app, version, author, supported formats, default values. Other files read these
+ * values instead of hard-coding them.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 (function () {
   'use strict';
 
-  // Name der App für die Oberfläche.
-  // Bei einer Umbenennung zusätzlich anpassen: src-tauri/tauri.conf.json
-  // (productName, title) und APP_NAME in crates/pegel-core/src/lib.rs.
+  // Name of the app for the user interface. When renaming it, also change:
+  // src-tauri/tauri.conf.json (productName, title) and APP_NAME in
+  // crates/pegel-core/src/lib.rs.
   const appName = 'Pegel';
 
   window.Pegel = window.Pegel || {};
@@ -23,22 +23,22 @@
     author: 'Valen-Projects',
     license: 'GPL-3.0-or-later',
 
-    // Offizielle, kostenlose Quelle von Pegel (steht ganz oben im Info-Fenster).
+    // Official, free source of Pegel (shown at the very top of the info window).
     officialSource: 'https://github.com/Valen-projects/pegel',
 
-    // Schlüssel für gespeicherte Einstellungen im Browser.
-    // Achtung: Wird der Name geändert, beginnen die Einstellungen von vorn.
+    // Key for the settings stored in the browser. Careful: if the name is changed, the settings
+    // start from scratch.
     storageKey: appName.toLowerCase(),
 
-    // Theme-Datei aus css/themes/ (ohne .css). Grundlage für das spätere Skin-System.
+    // Theme file from css/themes/ (without .css). Basis of the skin system.
     theme: 'default',
 
-    // Welche Dateiformate erkannt werden, legt der Rust-Kern fest
-    // (crates/pegel-core/src/local.rs, SUPPORTED_EXTENSIONS).
+    // The Rust core defines which file formats are recognised (crates/pegel-core/src/local.rs,
+    // SUPPORTED_EXTENSIONS).
 
-    // Standardwerte für die Bedienung.
+    // Default values for the controls.
     defaultVolume: 0.8, // 0 … 1
-    seekStep: 5,        // Sekunden pro Pfeiltaste ← →
-    volumeStep: 0.05,   // Lautstärke-Schritt pro Pfeiltaste ↑ ↓
+    seekStep: 5,        // Seconds per arrow key ← →
+    volumeStep: 0.05,   // Volume step per arrow key ↑ ↓
   });
 })();

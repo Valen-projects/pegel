@@ -1,13 +1,12 @@
-//! Formate über FFmpeg: Opus und WMA.
+//! Formats through FFmpeg: Opus and WMA.
 //!
-//! Symphonia (der eingebaute Decoder) kann Opus und WMA nicht. Für diese
-//! Formate nimmt Pegel das Programm FFmpeg (`ffmpeg`, `ffprobe`), das auf fast
-//! jedem Linux installiert ist: `ffprobe` liefert Kanäle, Abtastrate, Länge
-//! und Tags, `ffmpeg` entpackt die Datei und gibt die Samples (32-Bit-Float,
-//! unverändert in Rate und Kanälen) über eine Pipe an Pegel. Spulen startet
-//! FFmpeg an der neuen Stelle neu.
+//! Symphonia (the built-in decoder) cannot handle Opus and WMA. For these formats Pegel uses
+//! the program FFmpeg (`ffmpeg`, `ffprobe`), which is installed on almost every Linux:
+//! `ffprobe` provides channels, sample rate, length and tags, `ffmpeg` decodes the file and
+//! passes the samples (32-bit float, rate and channels unchanged) to Pegel through a pipe.
+//! Seeking restarts FFmpeg at the new position.
 //!
-//! Fehlt FFmpeg, meldet Pegel das verständlich, statt still zu scheitern.
+//! If FFmpeg is missing, Pegel says so clearly instead of failing silently.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -28,14 +27,14 @@ use crate::i18n::t;
 use crate::tags::TrackInfo;
 use crate::tr;
 
-/// Diese Endungen spielt Pegel über FFmpeg ab.
+/// Pegel plays these extensions through FFmpeg.
 pub const EXTENSIONS: &[&str] = &["opus", "wma"];
 
-/// FFmpeg-Programm (`ffmpeg` oder `ffprobe`) als Befehl.
+/// FFmpeg program (`ffmpeg` or `ffprobe`) as a command.
 ///
-/// Unter Windows liefert Pegel FFmpeg mit: Es liegt im Unterordner `ffmpeg`
-/// neben `pegel.exe`. Fehlt es dort, wird es wie unter Linux im Suchpfad
-/// gesucht. Unter Windows öffnet sich dabei kein schwarzes Konsolenfenster.
+/// On Windows, Pegel ships with FFmpeg: it is in the subfolder `ffmpeg` next to `pegel.exe`. If
+/// it is missing there, it is looked up in the search path as on Linux. On Windows no black
+/// console window is opened.
 pub fn command(program: &str) -> Command {
     #[cfg(windows)]
     {
@@ -58,7 +57,7 @@ pub fn command(program: &str) -> Command {
     }
 }
 
-/// Gehört die Datei zu den FFmpeg-Formaten?
+/// Is this file one of the FFmpeg formats?
 pub fn handles(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
@@ -93,7 +92,7 @@ struct ProbeFormat {
     tags: std::collections::HashMap<String, String>,
 }
 
-/// Technische Daten der ersten Tonspur.
+/// Technical data of the first audio track.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StreamInfo {
     pub channels: u16,
@@ -105,17 +104,16 @@ fn start_error(e: std::io::Error) -> String {
     if e.kind() == std::io::ErrorKind::NotFound { tr!("Für dieses Format wird FFmpeg benötigt (Paket „ffmpeg“ installieren).") } else { tr!("FFmpeg nicht startbar ({e})", e = e) }
 }
 
-// --- Netzadressen -------------------------------------------------------------
+// --- Network addresses --------------------------------------------------------
 //
-// Eine Stream-Adresse enthält den Zugangsschlüssel des Servers. Stünde sie in
-// der Befehlszeile, könnten andere Benutzer des Rechners sie in der
-// Programm-Liste lesen. FFmpeg bekommt sie deshalb über die Standard-Eingabe,
-// als kleine Abspielliste ("ffconcat") mit genau einem Eintrag.
+// A stream address contains the access key of the server. If it were on the command line, other
+// users of the computer could read it in the process list. FFmpeg therefore gets it through
+// standard input, as a small playlist ("ffconcat") with exactly one entry.
 
 const URL_INPUT: &[&str] = &["-protocol_whitelist", "pipe,fd,http,https,tcp,tls,crypto", "-f", "concat", "-safe", "0"];
 
-/// Kennt dieses FFmpeg Optionen in der Abspielliste? (Ab Version 5. Ältere
-/// spielen auch, überbrücken aber keine Netz-Aussetzer.)
+/// Does this FFmpeg support options in the playlist? (From version 5. Older ones play as well,
+/// but do not bridge network dropouts.)
 fn supports_options() -> bool {
     static CACHE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *CACHE.get_or_init(|| {
@@ -128,7 +126,7 @@ fn supports_options() -> bool {
 }
 
 fn version_supports_options(text: &str) -> bool {
-    // "ffmpeg version 4.4.2-0ubuntu…", "… n7.1", "… N-12345-g…" (Entwicklerfassung)
+    // "ffmpeg version 4.4.2-0ubuntu…", "… n7.1", "… N-12345-g…" (development build)
     let version = text.split_whitespace().nth(2).unwrap_or("");
     let digits: String = version.trim_start_matches('n').chars().take_while(|c| c.is_ascii_digit()).collect();
     digits.parse::<u32>().map_or(true, |major| major >= 5)
@@ -140,7 +138,7 @@ fn url_list(url: &str, duration: Option<f64>, options: bool) -> Result<String, S
     }
     let mut list = format!("ffconcat version 1.0\nfile '{}'\n", url.replace('\'', "'\\''"));
     if options {
-        // kurze Netz-Aussetzer überbrücken
+        // bridge short network dropouts
         list.push_str("option reconnect 1\noption reconnect_on_network_error 1\noption reconnect_delay_max 5\n");
     }
     if let Some(d) = duration.filter(|d| d.is_finite() && *d > 0.0) {
@@ -149,16 +147,16 @@ fn url_list(url: &str, duration: Option<f64>, options: bool) -> Result<String, S
     Ok(list)
 }
 
-/// Abspielliste übergeben und die Eingabe schließen.
+/// Pass the playlist and close the input.
 fn send_list(child: &mut Child, list: &str) {
     if let Some(mut stdin) = child.stdin.take() {
-        // Ist FFmpeg schon beendet, zeigt sich das an der fehlenden Ausgabe.
+        // If FFmpeg has already exited, the missing output will show it.
         let _ = stdin.write_all(list.as_bytes());
     }
 }
 
-/// Lokale Musikdateien: Eine präparierte Datei könnte in Wahrheit eine
-/// Abspielliste sein. Sie darf nichts aus dem Netz nachladen.
+/// Local music files: a crafted file could actually be a playlist. It must not load anything
+/// from the network.
 const FILE_INPUT: &[&str] = &["-protocol_whitelist", "file,crypto,data"];
 
 const PROBE_ARGS: &[&str] = &["-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-select_streams", "a:0"];
@@ -176,7 +174,7 @@ fn probe_url(url: &str, duration: Option<f64>) -> Result<Probe, String> {
         .args(["-i", "pipe:0"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        // Meldungen von FFmpeg können die Adresse samt Schlüssel enthalten.
+        // FFmpeg messages can contain the address including the key.
         .stderr(Stdio::null())
         .spawn()
         .map_err(start_error)?;
@@ -196,7 +194,7 @@ fn num<T: std::str::FromStr>(s: &Option<String>) -> Option<T> {
     s.as_deref().and_then(|v| v.trim().parse().ok())
 }
 
-/// Kanäle, Abtastrate und Länge der ersten Tonspur.
+/// Channels, sample rate and length of the first audio track.
 pub fn stream_info(path: &Path) -> Result<StreamInfo, String> {
     stream_info_of(&probe(path)?)
 }
@@ -209,11 +207,12 @@ fn stream_info_of(p: &Probe) -> Result<StreamInfo, String> {
     Ok(StreamInfo { channels, sample_rate, duration })
 }
 
-/// Tags und technische Daten (für Bibliothek und Playlist), wenn lofty das Format nicht kennt.
+/// Tags and technical data (for library and playlist) if lofty does not know the format.
 pub fn read_info(path: &Path) -> Result<TrackInfo, String> {
     let p = probe(path)?;
     let s = p.streams.first();
-    // Tags stehen je nach Format an der Datei oder an der Tonspur; Groß-/Kleinschreibung egal.
+    // Depending on the format, tags are attached to the file or to the audio track; upper/lower
+    // case does not matter.
     let tag = |keys: &[&str]| -> Option<String> {
         let maps = [Some(&p.format.tags), s.map(|s| &s.tags)];
         for map in maps.into_iter().flatten() {
@@ -245,11 +244,11 @@ pub fn read_info(path: &Path) -> Result<TrackInfo, String> {
     })
 }
 
-// --- Abspielen ----------------------------------------------------------------
+// --- Playback -----------------------------------------------------------------
 
-/// Tonquelle, die FFmpeg im Hintergrund entpacken lässt.
+/// Audio source that lets FFmpeg decode in the background.
 pub struct FfmpegSource {
-    /// Datei oder Netzadresse
+    /// File or network address
     input: OsString,
     is_url: bool,
     channels: ChannelCount,
@@ -265,8 +264,8 @@ impl FfmpegSource {
         Self::open_input(path.as_os_str().to_owned(), false, info)
     }
 
-    /// Netzadresse (z. B. Jellyfin) abspielen. Kanäle und Rate kommen vom
-    /// Server; fehlen sie, fragt Pegel ffprobe. `duration` ist die Länge laut Server.
+    /// Play a network address (e.g. Jellyfin). Channels and rate come from the server; if they
+    /// are missing, Pegel asks ffprobe. `duration` is the length according to the server.
     pub fn open_url(url: &str, known: Option<StreamInfo>, duration: Option<f64>) -> Result<Self, String> {
         let info = match known {
             Some(i) => i,
@@ -295,7 +294,7 @@ impl FfmpegSource {
         cmd.args(["-nostdin", "-v", "error"]);
         let list = if self.is_url {
             cmd.args(URL_INPUT);
-            let url = self.input.to_str().ok_or("Ungültige Server-Adresse.")?;
+            let url = self.input.to_str().ok_or_else(|| tr!("Ungültige Server-Adresse."))?;
             Some(url_list(url, self.duration.map(|d| d.as_secs_f64()), supports_options())?)
         } else {
             cmd.args(FILE_INPUT);
@@ -347,7 +346,7 @@ impl Iterator for FfmpegSource {
         match reader.read_exact(&mut b) {
             Ok(()) => Some(f32::from_le_bytes(b)),
             Err(_) => {
-                self.stop(); // Ende (oder FFmpeg abgebrochen)
+                self.stop(); // End (or FFmpeg aborted)
                 None
             }
         }
@@ -380,7 +379,7 @@ mod tests {
         Command::new("ffmpeg").arg("-version").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
     }
 
-    /// Erzeugt eine Testdatei mit FFmpeg (1 kHz-Ton, Tags).
+    /// Creates a test file with FFmpeg (1 kHz tone, tags).
     fn make(dir: &Path, name: &str, codec: &[&str], rate: u32, secs: u32) -> PathBuf {
         let path = dir.join(name);
         let status = Command::new("ffmpeg")
@@ -420,7 +419,7 @@ mod tests {
         assert!(version_supports_options("ffmpeg version N-117000-gabc Copyright"));
     }
 
-    /// Kleiner Webserver für eine Datei (mit Teilabruf, wie Jellyfin).
+    /// Small web server for one file (with range requests, like Jellyfin).
     fn serve(data: Vec<u8>) -> String {
         use std::io::BufRead;
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -458,7 +457,7 @@ mod tests {
         }
         let dir = temp_dir("stream");
         let url = serve(std::fs::read(make(&dir, "a.flac", &["-c:a", "flac"], 44100, 20)).unwrap());
-        // Kanäle und Rate unbekannt → ffprobe; Länge vom Server
+        // Channels and rate unknown → ffprobe; length from the server
         let mut s = FfmpegSource::open_url(&url, None, Some(20.0)).unwrap();
         assert_eq!((s.channels().get(), s.sample_rate().get()), (2, 44100));
         assert!(s.next().is_some());
@@ -470,13 +469,13 @@ mod tests {
         }
         s.try_seek(Duration::from_secs(12)).unwrap();
         let rest = s.by_ref().count() as f64 / 88200.0;
-        assert!((rest - 8.0).abs() < 0.05, "nach dem Spulen noch {rest} s");
-        // Auch ohne bekannte Länge
+        assert!((rest - 8.0).abs() < 0.05, "after seeking {rest} s left");
+        // Also without a known length
         let info = StreamInfo { channels: 2, sample_rate: 44100, duration: None };
         let mut s = FfmpegSource::open_url(&url, Some(info), None).unwrap();
         s.try_seek(Duration::from_secs(15)).unwrap();
         let rest = s.by_ref().count() as f64 / 88200.0;
-        assert!((rest - 5.0).abs() < 0.05, "ohne Länge: noch {rest} s");
+        assert!((rest - 5.0).abs() < 0.05, "without length: {rest} s left");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -490,7 +489,7 @@ mod tests {
     #[test]
     fn plays_and_reads_tags_of_opus_and_wma() {
         if !have_ffmpeg() {
-            eprintln!("FFmpeg fehlt – Test übersprungen");
+            eprintln!("FFmpeg is missing – test skipped");
             return;
         }
         let dir = temp_dir("play");
@@ -510,7 +509,7 @@ mod tests {
             assert!((secs - 2.0).abs() < 0.1, "{name}: {secs} s");
             assert!(samples.iter().any(|s| s.abs() > 0.05), "{name}: nur Stille");
 
-            // Spulen: ab 1,5 s bleibt etwa eine halbe Sekunde
+            // Seeking: from 1.5 s about half a second remains
             let mut src = FfmpegSource::open(&path).unwrap();
             src.try_seek(Duration::from_millis(1500)).unwrap();
             let rest = src.count() as f64 / 2.0 / rate as f64;

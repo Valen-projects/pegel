@@ -1,8 +1,7 @@
-//! Schnittstelle "Musikquelle".
+//! Interface "music source".
 //!
-//! Jede Quelle – lokaler Ordner, später Jellyfin, Navidrome … – liefert eine
-//! Liste von Titeln. Die Oberfläche und die Wiedergabe müssen dadurch nicht
-//! wissen, woher die Musik kommt.
+//! Every source – local folder, later Jellyfin, Navidrome … – provides a list of tracks. This
+//! way the user interface and the playback do not need to know where the music comes from.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -13,37 +12,37 @@ use serde::Serialize;
 
 use crate::track::Track;
 
-/// Eine Musikquelle.
+/// A music source.
 pub trait MusicSource: Send + Sync {
-    /// Kurzname, z. B. "local"
+    /// Short name, e.g. "local"
     fn id(&self) -> &'static str;
-    /// Anzeigename, z. B. "Lokaler Ordner"
+    /// Display name, e.g. "Local folder"
     fn name(&self) -> &'static str;
-    /// Liest alle Titel der Quelle.
+    /// Reads all tracks of the source.
     fn load(&self) -> Result<SourceReport, SourceError>;
 }
 
-/// Ergebnis des Einlesens einer Quelle.
+/// Result of reading a source.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceReport {
-    /// Welche Quelle (z. B. "local")
+    /// Which source (e.g. "local")
     pub source: &'static str,
-    /// Wo (z. B. der Ordnerpfad)
+    /// Where (e.g. the folder path)
     pub location: String,
-    /// Die gefundenen Titel
+    /// The tracks found
     pub tracks: Vec<Track>,
-    /// Anzahl Dateien, deren Titel-Infos nicht lesbar waren
-    /// (sie stehen trotzdem in der Liste, mit Namen aus dem Dateinamen)
+    /// Number of files whose track information was not readable (they are still in the list,
+    /// with names taken from the file name)
     pub unreadable: usize,
 }
 
-/// Fehler beim Einlesen einer Quelle.
+/// Errors when reading a source.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SourceError {
-    /// Ordner gibt es nicht (mehr)
+    /// The folder does not exist (any more)
     NotFound(PathBuf),
-    /// Pfad ist kein Ordner
+    /// The path is not a folder
     NotADirectory(PathBuf),
 }
 

@@ -234,7 +234,7 @@ Positions and visibility are remembered.
 | `ui/css/skins/` | included skins (only override variables) |
 | `tools/` | helper scripts |
 
-The interface is modular. A small core manages modules that register themselves. The modules talk to each other through messages and can be replaced or extended individually. Code comments are in German.
+The interface is modular. A small core manages modules that register themselves. The modules talk to each other through messages and can be replaced or extended individually.
 
 ## For developers
 
@@ -247,7 +247,7 @@ cargo test              # tests of the Rust core
 
 The folder `crates/pegel-core/examples/` contains small test programs that run without the interface (e.g. `wsz_check` for classic skins), such as `cargo run -p pegel-core --example scan -- <music folder>` or `--example library_check -- <music folder>` (reading with and without the cache).
 
-**Translations:** the code contains the German text; the translations are in `ui/js/lang/` and `crates/pegel-core/src/i18n.rs`. `./tools/check-translations.py` reports missing entries. The manual in the info window is the README of the respective language.
+**Translations:** the texts of the interface are in German in the code and serve as keys; the translations are in `ui/js/lang/` and `crates/pegel-core/src/i18n.rs`. `./tools/check-translations.py` reports missing entries. The manual in the info window is the README of the respective language.
 
 If you open `ui/index.html` directly in a browser, you only see a preview of the interface. Without the Rust core it does not play any music.
 

@@ -1,38 +1,37 @@
 /*
- * Modul: Bibliothek-Fenster.
+ * Module: library window.
  *
- * Links die Bereiche (Alle Titel, Interpreten, Alben, Genres, Zuletzt
- * gespielt), darunter dieselben Bereiche für Jellyfin (gestreamt; dazu
- * "Heruntergeladen" und "Verbindung") und die Quellen (Musikordner;
- * Navidrome folgt). Rechts Suche und Tabelle.
+ * On the left the sections (all tracks, artists, albums, genres, recently played), below them
+ * the same sections for Jellyfin (streamed; plus "Downloaded" and "Connection") and the
+ * sources (music folders; Navidrome will follow). On the right search and table.
  *
- * Bedienung:
- *   Klick auf Spaltenkopf   sortieren (noch einmal = andersherum)
- *   Klick / Strg / Shift    auswählen
- *   Doppelklick / Enter     Titel: ans Ende der Playlist hängen und gleich spielen
- *                           Interpret, Album, Genre: dessen Titel zeigen
- *   Rücktaste / Esc         zurück
- *   "▶ Abspielen"           Auswahl (oder alles Angezeigte) ersetzt die Playlist
- *   "+ Anhängen"            Auswahl (oder alles Angezeigte) ans Ende der Playlist
- *   "⤓ Herunterladen"       Jellyfin: Auswahl (bzw. geöffnetes Album) offline verfügbar machen
+ * Controls:
+ *   Click on column header  sort (once more = reverse)
+ *   Click / Ctrl / Shift    select
+ *   Double-click / Enter    track: add to the end of the playlist and play immediately
+ *                           artist, album, genre: show its tracks
+ *   Backspace / Esc         back
+ *   "▶ Play"                selection (or everything shown) replaces the playlist
+ *   "+ Append"              selection (or everything shown) to the end of the playlist
+ *   "⤓ Download"            Jellyfin: make the selection (or the open album) available offline
  *
- * Die Tabelle zeichnet nur die sichtbaren Zeilen – so bleibt sie auch bei
- * zehntausenden Titeln flüssig. Die Daten kommen vom Modul core.library.
+ * The table only draws the visible rows – so it stays smooth even with tens of thousands of
+ * tracks. The data comes from the module core.library.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 (function (Pegel) {
   'use strict';
 
-  const { t: tr } = Pegel; // hier heißt "t" überall: ein Titel
+  const { t: tr } = Pegel; // in this file "t" always means a track
 
-  const ROW = 18; // Zeilenhöhe in Pixeln (muss zu .pg-lib-row passen)
-  const OVERSCAN = 6; // zusätzliche Zeilen ober-/unterhalb
+  const ROW = 18; // Row height in pixels (must match .pg-lib-row)
+  const OVERSCAN = 6; // additional rows above/below
   const NOTICE_MS = 6000;
 
   const collator = new Intl.Collator(Pegel.i18n.language, { numeric: true, sensitivity: 'base' });
 
-  /** Vergleich, bei dem leere Werte immer hinten landen. */
+  /** Comparison in which empty values always end up last. */
   function cmpText(a, b) {
     if (!a) return b ? 1 : 0;
     if (!b) return -1;
@@ -55,12 +54,12 @@
     };
   }
 
-  // Bausteine für die Sortierung von Titeln
+  // Building blocks for sorting tracks
   const by = {
     artist: (a, b) => cmpText(a.artist, b.artist),
     album: (a, b) => cmpText(a.album, b.album),
     title: (a, b) => cmpText(a.title, b.title),
-    disc: (a, b) => (a.discNumber || 1) - (b.discNumber || 1), // ohne Angabe = CD 1
+    disc: (a, b) => (a.discNumber || 1) - (b.discNumber || 1), // not specified = disc 1
     track: (a, b) => cmpNum(a.trackNumber, b.trackNumber),
     year: (a, b) => cmpNum(a.year, b.year),
     duration: (a, b) => cmpNum(a.duration, b.duration),
@@ -76,7 +75,7 @@
     duration: by.duration,
   };
 
-  // „Année“ braucht mehr Platz als „Jahr“ oder „Year“.
+  // "Année" needs more space than "Jahr" or "Year".
   const yearWidth = tr('Jahr').length > 4 ? '4.6em' : '4em';
 
   const TRACK_COLUMNS = [
@@ -87,16 +86,16 @@
     { key: 'year', label: tr('Jahr'), width: yearWidth, num: true },
     { key: 'duration', label: tr('Länge'), width: '4.6em', num: true },
   ];
-  /** Jellyfin: vorne ein Häkchen für heruntergeladene Titel. */
+  /** Jellyfin: a check mark in front of downloaded tracks. */
   const OFFLINE_COLUMN = { key: 'offline', label: '⤓', width: '1.6em', name: tr('Heruntergeladen') };
 
-  /** Gruppen-Ansichten: Interpreten, Alben, Genres. */
+  /** Group views: artists, albums, genres. */
   const GROUPS = {
     artists: {
       title: tr('Interpreten'),
       unknown: tr('(Unbekannter Interpret)'),
       keyOf: (t) => t.artist,
-      // Titel eines Interpreten: nach Jahr und Album
+      // Tracks of an artist: by year and album
       order: chain(by.year, by.album, albumOrder),
       columns: [
         { key: 'name', label: tr('Interpret'), width: 'minmax(0, 1fr)' },
@@ -168,7 +167,7 @@
   Pegel.modules.register({
     id: 'window.library',
     type: 'window',
-    name: 'Bibliothek-Fenster',
+    name: 'Library window',
 
     start(ctx) {
       const { ui, events, windows, settings, platform } = ctx;
@@ -230,40 +229,40 @@
 
       const refs = ui.refs(win.root);
 
-      // --- Zustand -----------------------------------------------------------
+      // --- State -------------------------------------------------------------
       const saved = settings.get('library', {}) || {};
       let lib = { version: 0, folders: [], tracks: [], recent: [], scanning: false };
       let loadedOnce = false;
       let jf = { connected: false, version: 0, tracks: [], downloaded: [], loading: false, downloading: false, downloadDir: '' };
-      let jfDown = new Set(); // heruntergeladene Jellyfin-Titel (ids)
+      let jfDown = new Set(); // downloaded Jellyfin tracks (ids)
       let jfLoadedOnce = false;
-      let jfProgress = null; // { done, total } während die Titelliste lädt
-      let jfDownload = null; // { done, total, title } während Downloads laufen
-      let jfBusy = false; // Anmeldung läuft
-      let jfError = null; // Fehler bei der Anmeldung
+      let jfProgress = null; // { done, total } while the track list is loading
+      let jfDownload = null; // { done, total, title } while downloads are running
+      let jfBusy = false; // signing in
+      let jfError = null; // error when signing in
       const allViews = [...VIEWS, ...JF_VIEWS];
       let view = allViews.some((v) => v.id === saved.view) || PANELS.includes(saved.view) ? saved.view : 'all';
-      let drill = null; // { group, label, ids } – Titel eines Interpreten/Albums/Genres
+      let drill = null; // { group, label, ids } – tracks of an artist/album/genre
       const sorts = { ...DEFAULT_SORTS, ...(saved.sorts || {}), drill: { ...DEFAULT_SORTS.drill } };
-      let groupCache = { version: -1 }; // gebaute Gruppen je Bibliotheks-Version
-      let rows = []; // angezeigte Zeilen (Titel oder Gruppen)
+      let groupCache = { version: -1 }; // groups built per library version
+      let rows = []; // rows shown (tracks or groups)
       let mode = 'tracks'; // 'tracks' | 'groups'
-      let selected = new Set(); // Positionen in rows
+      let selected = new Set(); // positions in rows
       let anchor = -1;
       let cursor = -1;
-      let progress = null; // { done, total } während des Einlesens
+      let progress = null; // { done, total } during the scan
       let offline = new Set();
       let notice = null;
       let noticeTimer = 0;
-      const searchByView = {}; // Suchtext je Ansicht
+      const searchByView = {}; // search text per view
 
-      /** Jellyfin-Bereich? */
+      /** Jellyfin section? */
       const isJf = () => view.startsWith('jf:');
-      /** Art der Ansicht ohne Quelle ("jf:albums" → "albums"). */
+      /** Kind of view without the source ("jf:albums" → "albums"). */
       const base = () => (isJf() ? view.slice(3) : view);
-      /** Daten der gezeigten Quelle. */
+      /** Data of the source being shown. */
       const data = () => (isJf() ? jf : lib);
-      /** Einstellungs-Seite statt Tabelle? */
+      /** Settings page instead of a table? */
       const isPanel = () => PANELS.includes(view);
 
       function persist() {
@@ -271,7 +270,7 @@
         settings.set('library', { view, sorts: keep });
       }
 
-      // --- Gruppen -----------------------------------------------------------
+      // --- Groups ------------------------------------------------------------
       function groupsFor(type) {
         const src = data();
         const stamp = `${isJf() ? 'jf' : 'lib'}:${src.version}`;
@@ -303,7 +302,7 @@
         return list;
       }
 
-      // --- Zeilen zusammenstellen -------------------------------------------
+      // --- Putting the rows together ----------------------------------------
       function sortKey() {
         return drill ? 'drill' : base();
       }
@@ -358,7 +357,7 @@
         return isJf() ? [OFFLINE_COLUMN, ...TRACK_COLUMNS] : TRACK_COLUMNS;
       }
 
-      // --- Zeichnen ----------------------------------------------------------
+      // --- Drawing -----------------------------------------------------------
       function renderNav() {
         win.body.querySelectorAll('.pg-lib-nav [data-view]').forEach((b) => {
           const on = b.dataset.view === view;
@@ -436,9 +435,9 @@
         });
       }
 
-      // Gezeichnete Zeilen (Position → Element). Vorhandene Zeilen bleiben
-      // stehen und bekommen nur neue Markierungen – sonst trifft der zweite
-      // Klick eines Doppelklicks eine neue Zeile und zählt nicht als Doppelklick.
+      // Drawn rows (position → element). Existing rows stay in place and only get new markings
+      // – otherwise the second click of a double-click hits a new row and does not count as a
+      // double-click.
       let drawn = new Map();
       let drawnRows = null;
 
@@ -461,7 +460,7 @@
       function drawRows() {
         const box = refs.rows;
         if (drawnRows !== rows) {
-          // Andere Liste (Ansicht, Sortierung, Suche …): alles neu.
+          // Different list (view, sorting, search …): everything new.
           drawn.forEach((el) => el.remove());
           drawn = new Map();
           drawnRows = rows;
@@ -491,7 +490,8 @@
           el.classList.toggle('is-cursor', i === cursor);
           el.setAttribute('aria-selected', String(on));
         }
-        // Spaltenköpfe um die Breite der Scrollleiste einrücken, damit sie über den Spalten stehen.
+        // Indent the column headers by the width of the scroll bar so that they are above the
+        // columns.
         refs.head.style.paddingRight = `${Math.max(0, box.offsetWidth - box.clientWidth - 2)}px`;
       }
 
@@ -607,11 +607,11 @@
         box.append(intro, list, actions);
       }
 
-      // Die Verbindungs-Seite nur neu bauen, wenn sich etwas geändert hat –
-      // sonst gingen beim Tippen Eingabe und Cursor verloren.
+      // Only rebuild the connection page if something has changed – otherwise input and cursor
+      // would be lost while typing.
       let panelStamp = null;
 
-      // Unverschlüsselt (http://) zu einem Server außerhalb des Heimnetzes? (Gleiche Regel wie im Kern.)
+      // Unencrypted (http://) to a server outside the home network? (Same rule as in the core.)
       const INSECURE_NOTE = tr('Achtung: Die Verbindung ist unverschlüsselt (http://) und geht über das Internet. Passwort und Zugangsschlüssel könnten unterwegs mitgelesen werden – besser eine https://-Adresse verwenden.');
       function looksInsecure(address) {
         let a = String(address || '').trim().toLowerCase();
@@ -651,7 +651,7 @@
         if (stamp === panelStamp) return;
         panelStamp = stamp;
         const box = refs.folders;
-        // Bisherige Eingaben übernehmen
+        // Take over what has been entered so far
         const typed = {};
         box.querySelectorAll('input[name]').forEach((i) => { typed[i.name] = i.value; });
         box.replaceChildren();
@@ -758,7 +758,8 @@
         const what = selected.size ? tr('Auswahl') : tr('Alle angezeigten Titel');
         refs.play.title = `${what}: ${tr('Playlist ersetzen und abspielen')}`;
         refs.append.title = `${what}: ${tr('ans Ende der Playlist')}`;
-        // Herunterladen / löschen: nur Auswahl oder geöffnetes Album – nie versehentlich alles
+        // Download / delete: only the selection or the open album – never everything by
+        // accident
         const jfList = isJf() && !isPanel();
         const canPick = has && (selected.size > 0 || !!drill);
         refs.download.hidden = !jfList || b === 'offline';
@@ -771,12 +772,12 @@
         queueCover();
       }
 
-      // --- Cover des gewählten Titels / Albums ----------------------------------------
-      const coverCache = new Map(); // "version:id" → data-Adresse oder null
+      // --- Cover of the selected track / album ----------------------------------------
+      const coverCache = new Map(); // "version:id" → data URL or null
       let coverTimer = 0;
       let coverWant = null;
 
-      /** Welcher Titel bestimmt das Cover? Der zuletzt angeklickte, sonst der erste im Album. */
+      /** Which track determines the cover? The one clicked last, otherwise the first in the album. */
       function coverTrackId() {
         if (isPanel()) return null;
         const pos = selected.has(cursor) ? cursor : selected.size ? Math.min(...selected) : -1;
@@ -807,7 +808,7 @@
           showCover(coverCache.get(key));
           return;
         }
-        // Beim schnellen Durchblättern nicht jedes Cover laden
+        // Do not load every cover when browsing quickly
         coverTimer = setTimeout(async () => {
           let url = null;
           try {
@@ -821,7 +822,7 @@
         }, 120);
       }
 
-      /** Alles neu aufbauen. keepScroll: Position behalten (z. B. nach dem Einlesen). */
+      /** Rebuild everything. keepScroll: keep the position (e.g. after a scan). */
       function render({ keepScroll = false } = {}) {
         const scroll = refs.rows.scrollTop;
         buildRows();
@@ -847,7 +848,7 @@
         renderStatus();
       }
 
-      // --- Ansicht wechseln ----------------------------------------------------
+      // --- Changing the view ---------------------------------------------------
       function setView(id) {
         searchByView[sortKey()] = refs.search.value;
         view = id;
@@ -877,10 +878,10 @@
         refs.rows.focus();
       }
 
-      // --- Abspielen / Anhängen ------------------------------------------------
+      // --- Playing / appending -------------------------------------------------
       function trackIdsOf(positions) {
         if (mode === 'tracks') return positions.map((i) => rows[i].id);
-        // Gruppen: deren Titel in natürlicher Reihenfolge
+        // Groups: their tracks in natural order
         const order = GROUPS[base()].order;
         const tracks = data().tracks;
         return positions.flatMap((i) =>
@@ -911,14 +912,14 @@
         if (ids.length) events.emit(playCmd(), { ids, replace: false });
       }
 
-      /** Auswahl bzw. geöffnetes Album – für Herunterladen und Löschen. */
+      /** Selection or open album – for downloading and deleting. */
       function pickedIds() {
         if (selected.size) return trackIdsOf([...selected].sort((a, b) => a - b));
         if (drill) return trackIdsOf(rows.map((_, i) => i));
         return [];
       }
 
-      /** Doppelklick/Enter auf eine Zeile. */
+      /** Double-click/Enter on a row. */
       function activate(pos) {
         const item = rows[pos];
         if (!item) return;
@@ -926,7 +927,7 @@
           openGroup(item);
           return;
         }
-        // Nur diesen Titel ans Ende der Playlist hängen und gleich spielen.
+        // Only add this track to the end of the playlist and play it immediately.
         events.emit(playCmd(), { ids: [item.id], replace: false, start: 0 });
       }
 
@@ -942,7 +943,7 @@
       });
       refs.back.addEventListener('click', back);
 
-      // --- Auswahl ---------------------------------------------------------------
+      // --- Selection -------------------------------------------------------------
       function scrollToRow(pos) {
         const box = refs.rows;
         const top = pos * ROW;
@@ -983,8 +984,8 @@
         return row ? Number(row.dataset.pos) : -1;
       }
 
-      // Doppelklick: über "dblclick" und zur Sicherheit über den Klickzähler
-      // (e.detail) – je nachdem, was das System meldet. Nur einmal auslösen.
+      // Double-click: through "dblclick" and, to be safe, through the click counter (e.detail)
+      // – depending on what the system reports. Only trigger once.
       let lastActivate = -Infinity;
       function activateOnce(pos) {
         const now = performance.now();
@@ -1023,11 +1024,11 @@
         if (c && !c.disabled) events.emit('cmd:' + c.dataset.cmd);
       });
 
-      // --- Suche ---------------------------------------------------------------
+      // --- Search --------------------------------------------------------------
       let searchTimer = 0;
       refs.search.addEventListener('input', () => {
         clearTimeout(searchTimer);
-        // Bei großen Bibliotheken nicht bei jedem Buchstaben neu filtern.
+        // With large libraries, do not filter again at every letter.
         if (data().tracks.length > 5000) searchTimer = setTimeout(() => render(), 150);
         else render();
       });
@@ -1050,7 +1051,7 @@
         }
       });
 
-      // --- Tastatur --------------------------------------------------------------
+      // --- Keyboard --------------------------------------------------------------
       refs.rows.addEventListener('keydown', (e) => {
         let handled = true;
         const page = Math.max(1, Math.floor(refs.rows.clientHeight / ROW) - 1);
@@ -1068,11 +1069,11 @@
         else handled = false;
         if (handled) {
           e.preventDefault();
-          e.stopPropagation(); // nicht als Lautstärke-/Spul-Taste weitergeben
+          e.stopPropagation(); // do not pass on as a volume/seek key
         }
       });
 
-      // Strg+F sucht in der Bibliothek, wenn sie gerade bedient wird.
+      // Ctrl+F searches the library while it is being used.
       document.addEventListener('keydown', (e) => {
         if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'f') return;
         if (!windows.isVisible('library') || !win.root.contains(e.target) || isPanel()) return;
@@ -1081,8 +1082,8 @@
         refs.search.select();
       });
 
-      // --- Meldungen -----------------------------------------------------------------
-      /** Gezeigte Gruppe nach dem Neuladen neu zuordnen (die ids ändern sich). */
+      // --- Messages ------------------------------------------------------------------
+      /** Reassign the group shown after reloading (the ids change). */
       function regroup() {
         if (!drill) return;
         const g = groupsFor(drill.group.type).find((x) => x.key === drill.group.key);
@@ -1096,7 +1097,7 @@
         loadedOnce = true;
         if (!lib.scanning) progress = null;
         if (isJf()) {
-          renderStatus(); // betrifft die gezeigte Jellyfin-Ansicht nicht
+          renderStatus(); // does not affect the Jellyfin view being shown
           return;
         }
         regroup();
@@ -1104,7 +1105,7 @@
       });
       events.on('jellyfin:changed', (fresh) => {
         const first = !jfLoadedOnce;
-        // Gleiche Liste (nur Downloads geändert)? Dann Auswahl und Stelle behalten.
+        // Same list (only downloads changed)? Then keep selection and position.
         const sameList = jfLoadedOnce && fresh.version === jf.version;
         jf = fresh;
         jfDown = new Set(jf.downloaded || []);
@@ -1113,7 +1114,7 @@
         if (!jf.connected) jfBusy = false;
         if (!isJf()) return;
         if (sameList && view !== 'jf:offline') {
-          // Nur Häkchen und Knöpfe auffrischen
+          // Only refresh check marks and buttons
           drawn.forEach((row) => row.remove());
           drawn = new Map();
           drawRows();
@@ -1162,7 +1163,7 @@
       });
       events.on('library:notice', ({ message }) => setNotice(message));
 
-      // --- Startzustand ----------------------------------------------------------------
+      // --- Initial state ---------------------------------------------------------------
       render();
 
       return {

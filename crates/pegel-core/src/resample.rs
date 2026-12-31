@@ -1,17 +1,15 @@
-//! Hochwertige Umrechnung der Abtastrate.
+//! High-quality sample rate conversion.
 //!
-//! Die meisten Musikdateien haben 44 100 Hz, Soundkarten und das System
-//! (PipeWire, Windows) laufen oft fest mit 48 000 Hz. Rodio würde dann selbst
-//! umrechnen – aber nur mit einfacher linearer Interpolation, die die Höhen
-//! dämpft und feine Störanteile (Aliasing) erzeugt.
+//! Most music files have 44,100 Hz, while sound cards and the system (PipeWire, Windows) often
+//! run at a fixed 48,000 Hz. Rodio would then convert by itself – but only with simple linear
+//! interpolation, which dampens the treble and creates fine artefacts (aliasing).
 //!
-//! Dieser Baustein rechnet stattdessen mit einem FFT-Resampler (Bibliothek
-//! "rubato", MIT/Apache-2.0) um: steilflankiges Anti-Aliasing-Filter, sauber
-//! bis knapp unter die halbe Abtastrate. Haben Datei und Ausgabe dieselbe
-//! Rate, werden die Samples unverändert durchgereicht (bit-genau).
+//! This module uses an FFT resampler instead (library "rubato", MIT/Apache-2.0): steep
+//! anti-aliasing filter, clean up to just below half the sample rate. If file and output have
+//! the same rate, the samples are passed through unchanged (bit-exact).
 //!
-//! Die Verzögerung des Resamplers wird abgeschnitten und das Ende passend
-//! gekürzt – so stimmen Position, Länge und Spulen genau.
+//! The delay of the resampler is cut off and the end is trimmed accordingly – so position,
+//! length and seeking are exact.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -22,31 +20,31 @@ use rodio::{ChannelCount, SampleRate, Source};
 use rubato::audioadapter_buffers::direct::InterleavedSlice;
 use rubato::{Fft, FixedSync, Indexing, Resampler};
 
-/// Eingangsblock in Frames (ein Frame = ein Sample je Kanal).
+/// Input block in frames (one frame = one sample per channel).
 const CHUNK: usize = 1024;
 
 pub struct Resample<S: Source> {
     inner: S,
     channels: usize,
     rate_out: SampleRate,
-    /// `None`: gleiche Rate (oder Umrechnung unmöglich) → durchreichen.
+    /// `None`: same rate (or conversion impossible) → pass through.
     fft: Option<Fft<f32>>,
     input: Vec<f32>,
     output: Vec<f32>,
-    /// Gültige Samples in `output` und Leseposition.
+    /// Valid samples in `output` and read position.
     out_len: usize,
     out_pos: usize,
-    /// So viele Ausgabe-Frames noch verwerfen (Verzögerung des Resamplers).
+    /// Number of output frames still to be discarded (delay of the resampler).
     skip: usize,
-    /// Gelesene Eingabe-Frames, ausgegebene Frames (nach dem Verwerfen).
+    /// Input frames read, frames output (after discarding).
     frames_in: u64,
     frames_out: u64,
-    /// Eingang ist zu Ende (es wird noch nachgespült).
+    /// The input has ended (the rest is still being flushed).
     ended: bool,
 }
 
 impl<S: Source> Resample<S> {
-    /// `source` auf die Abtastrate `rate_out` bringen.
+    /// Bring `source` to the sample rate `rate_out`.
     pub fn new(inner: S, rate_out: SampleRate) -> Self {
         let channels = inner.channels().get() as usize;
         let rate_in = inner.sample_rate();
@@ -65,16 +63,16 @@ impl<S: Source> Resample<S> {
         Self { inner, channels, rate_out, fft, input, output, out_len: 0, out_pos: 0, skip, frames_in: 0, frames_out: 0, ended: false }
     }
 
-    /// Wird umgerechnet? (Sonst wird durchgereicht.)
+    /// Is it being converted? (Otherwise it is passed through.)
     pub fn is_converting(&self) -> bool {
         self.fft.is_some()
     }
 
-    /// Nächsten Block umrechnen. `false`, wenn nichts mehr kommt.
+    /// Convert the next block. `false` if there is nothing left.
     fn refill(&mut self) -> bool {
         let ch = self.channels;
         let (rate_in, rate_out) = (self.inner.sample_rate().get() as u64, self.rate_out.get() as u64);
-        // So viele Frames gehören insgesamt in die Ausgabe (bekannt, sobald der Eingang zu Ende ist).
+        // Total number of frames that belong in the output (known once the input has ended).
         let target = |frames_in: u64| (frames_in * rate_out).div_ceil(rate_in.max(1));
         let Some(fft) = self.fft.as_mut() else { return false };
         loop {
@@ -91,7 +89,7 @@ impl<S: Source> Resample<S> {
                             Some(s) => self.input[got * ch + c] = s,
                             None => {
                                 frame_ok = false;
-                                // angefangenen Frame mit Stille auffüllen
+                                // fill up an incomplete frame with silence
                                 for rest in c..ch {
                                     self.input[got * ch + rest] = 0.0;
                                 }
@@ -123,11 +121,11 @@ impl<S: Source> Resample<S> {
             let Ok((_, produced)) = fft.process_into_buffer(&input, &mut output, indexing) else {
                 return false;
             };
-            // Verzögerung vorn verwerfen
+            // Discard the delay at the beginning
             let drop = self.skip.min(produced);
             self.skip -= drop;
             let mut usable = produced - drop;
-            // Ende: nicht mehr ausgeben als dem Eingang entspricht
+            // End: do not output more than corresponds to the input
             if self.ended {
                 let left = target(self.frames_in).saturating_sub(self.frames_out);
                 usable = usable.min(left as usize);
@@ -208,9 +206,9 @@ mod tests {
         SamplesBuffer::new(NonZero::new(channels).unwrap(), NonZero::new(rate).unwrap(), data)
     }
 
-    /// Größte Abweichung vom idealen Sinus bei der Zielrate (Mitte, ohne Ränder).
+    /// Largest deviation from the ideal sine at the target rate (middle, without the edges).
     fn max_error(freq: f32, rate_in: u32, rate_out: u32) -> (f32, usize, usize) {
-        let frames = rate_in as usize; // 1 Sekunde
+        let frames = rate_in as usize; // 1 second
         let out: Vec<f32> = Resample::new(sine(freq, rate_in, 2, frames), NonZero::new(rate_out).unwrap()).collect();
         let out_frames = out.len() / 2;
         let mut err = 0f32;
@@ -234,8 +232,8 @@ mod tests {
     fn converts_44k_to_48k_cleanly() {
         for freq in [1000.0, 10_000.0, 18_000.0] {
             let (err, got, expected) = max_error(freq, 44_100, 48_000);
-            assert_eq!(got, expected, "Länge bei {freq} Hz");
-            // Lineare Interpolation läge bei 18 kHz um ein Vielfaches darüber.
+            assert_eq!(got, expected, "length at {freq} Hz");
+            // Linear interpolation would be many times higher at 18 kHz.
             assert!(err < 0.002, "{freq} Hz: Abweichung {err}");
         }
     }
@@ -249,7 +247,8 @@ mod tests {
 
     #[test]
     fn linear_interpolation_would_be_worse() {
-        // Vergleich: so groß wäre der Fehler mit einfacher linearer Interpolation bei 18 kHz.
+        // Comparison: this is how large the error would be with simple linear interpolation at
+        // 18 kHz.
         let (freq, rate_in, rate_out) = (18_000.0f32, 44_100u32, 48_000u32);
         let input: Vec<f32> = (0..rate_in).map(|n| (0.5 * (TAU * freq as f64 * n as f64 / rate_in as f64).sin()) as f32).collect();
         let mut err = 0f32;
@@ -272,7 +271,7 @@ mod tests {
         let _: Vec<f32> = r.by_ref().take(20_000).collect();
         r.try_seek(Duration::from_millis(500)).unwrap();
         let rest: Vec<f32> = r.collect();
-        // Ab 0,5 s bleiben 0,5 s → 24 000 Frames
+        // From 0.5 s on, 0.5 s remain → 24,000 frames
         assert_eq!(rest.len() / 2, 24_000);
     }
 }

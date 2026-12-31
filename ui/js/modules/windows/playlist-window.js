@@ -1,19 +1,19 @@
 /*
- * Modul: Playlist-Fenster.
+ * Module: playlist window.
  *
- * Bedienung:
- *   Klick              auswählen (Strg = dazu/weg, Shift = Bereich)
- *   Doppelklick/Enter  abspielen
- *   Ziehen             ausgewählte Titel verschieben
- *   Entf               ausgewählte Titel entfernen
- *   Strg+A / Strg+F    alles auswählen / suchen
- *   Dateien/Ordner aus dem Dateimanager hineinziehen = an dieser Stelle einfügen
+ * Controls:
+ *   Click               select (Ctrl = add/remove, Shift = range)
+ *   Double-click/Enter  play
+ *   Drag                move selected tracks
+ *   Del                 remove selected tracks
+ *   Ctrl+A / Ctrl+F     select all / search
+ *   Drag files/folders in from the file manager = insert at that position
  *
- * Unten: "+ Hinzufügen", "− Entfernen", "Liste" (Speichern, Sortieren …),
- * Zufall, Wiederholen und eine Zusammenfassung.
+ * At the bottom: "+ Add", "− Remove", "List" (save, sort …), shuffle, repeat and a
+ * summary.
  *
- * Die Liste selbst verwaltet der Rust-Kern (Modul core.playlist); dieses
- * Fenster zeigt sie nur an und schickt Befehle (cmd:playlist-…).
+ * The Rust core manages the list itself (module core.playlist); this window only shows
+ * it and sends commands (cmd:playlist-…).
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -22,13 +22,13 @@
 
   const { t } = Pegel;
 
-  const DRAG_THRESHOLD = 5; // Pixel, ab denen ein Klick zum Ziehen wird
+  const DRAG_THRESHOLD = 5; // Pixels from which a click becomes a drag
   const AUTOSCROLL_EDGE = 28;
 
   Pegel.modules.register({
     id: 'window.playlist',
     type: 'window',
-    name: 'Playlist-Fenster',
+    name: 'Playlist window',
 
     start(ctx) {
       const { ui, events, windows, platform } = ctx;
@@ -60,15 +60,15 @@
 
       const refs = ui.refs(win.root);
       let tracks = [];
-      let selected = new Set(); // Positionen in der Liste
-      let anchor = -1; // Ausgangspunkt für Shift-Auswahl
-      let cursor = -1; // zuletzt angesteuerter Titel (Pfeiltasten)
+      let selected = new Set(); // positions in the list
+      let anchor = -1; // starting point for Shift selection
+      let cursor = -1; // track visited last (arrow keys)
       let currentIndex = -1;
       let filterWords = [];
-      const unplayable = new Set(); // ids, die sich nicht abspielen ließen
+      const unplayable = new Set(); // ids that could not be played
       let dropMarker = null; // { el, where: 'before' | 'end' }
 
-      // --- Anzeige ---------------------------------------------------------
+      // --- Display ---------------------------------------------------------
       function displayName(track) {
         return track.artist ? `${track.artist} – ${track.title}` : track.title;
       }
@@ -176,7 +176,7 @@
         refs.summary.title = total > 0 ? t('{n} Titel, Gesamtlänge {time}', { n: tracks.length, time: ui.formatTime(total) }) : '';
       }
 
-      // --- Suche -----------------------------------------------------------
+      // --- Search ----------------------------------------------------------
       function applyFilter() {
         filterWords = refs.search.value.toLowerCase().split(/\s+/).filter(Boolean);
         items().forEach((el) => {
@@ -196,7 +196,7 @@
           applyFilter();
           refs.list.focus();
         } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
-          // In die Treffer springen (Enter spielt den ersten gleich ab).
+          // Jump to the matches (Enter plays the first one right away).
           const first = visibleItems()[0];
           if (first) {
             select(Number(first.dataset.index));
@@ -207,7 +207,7 @@
         }
       });
 
-      // --- Auswahl ---------------------------------------------------------
+      // --- Selection -------------------------------------------------------
       function select(index, { add = false, range = false } = {}) {
         if (index === undefined || index < 0) return;
         if (range && anchor >= 0) {
@@ -247,7 +247,7 @@
         if (ids.length) events.emit('cmd:playlist-remove', ids);
       }
 
-      // --- Maus: Klick, Doppelklick, Ziehen ---------------------------------
+      // --- Mouse: click, double-click, drag ---------------------------------
       let drag = null;
       let suppressClick = false;
 
@@ -282,7 +282,7 @@
           try {
             refs.list.setPointerCapture(e.pointerId);
           } catch {
-            /* z. B. bei simulierten Eingaben – Ziehen funktioniert trotzdem. */
+            /* e.g. with simulated input – dragging works anyway. */
           }
           win.root.classList.add('is-reordering');
         }
@@ -302,7 +302,7 @@
         clearDropMarker();
         if (cancelled || !target) return;
         let beforeIndex = target.where === 'end' ? -1 : Number(target.el.dataset.index);
-        // Liegt das Ziel innerhalb der Auswahl: vor den nächsten nicht gewählten Titel.
+        // If the target is inside the selection: before the next track that is not selected.
         while (beforeIndex >= 0 && selected.has(beforeIndex)) beforeIndex += 1;
         if (beforeIndex >= tracks.length) beforeIndex = -1;
         const before = beforeIndex >= 0 ? tracks[beforeIndex].id : null;
@@ -311,7 +311,7 @@
       refs.list.addEventListener('pointerup', (e) => endDrag(e, false));
       refs.list.addEventListener('pointercancel', (e) => endDrag(e, true));
 
-      /** Einfügemarke an der Stelle (x, y) anzeigen und zurückgeben. */
+      /** Show the insertion mark at (x, y) and return it. */
       function showDropMarker(x, y) {
         clearDropMarker();
         const rect = refs.list.getBoundingClientRect();
@@ -346,7 +346,7 @@
         else if (y > r.bottom - AUTOSCROLL_EDGE) refs.list.scrollTop += 12;
       }
 
-      // --- Tastatur ----------------------------------------------------------
+      // --- Keyboard ----------------------------------------------------------
       refs.list.addEventListener('keydown', (e) => {
         if (!tracks.length) return;
         const vis = visibleItems().map((el) => Number(el.dataset.index));
@@ -360,7 +360,7 @@
           const from = vis.indexOf(cursor);
           let pos;
           if (from >= 0) pos = from + step;
-          else pos = Math.max(0, vis.indexOf(currentIndex)); // Start: beim laufenden Titel
+          else pos = Math.max(0, vis.indexOf(currentIndex)); // Start: at the current track
           pos = Math.min(vis.length - 1, Math.max(0, pos));
           select(vis[pos], { range: e.shiftKey });
         } else if (e.key === 'Home' || e.key === 'End') {
@@ -374,14 +374,14 @@
         }
         if (handled) {
           e.preventDefault();
-          e.stopPropagation(); // nicht als Lautstärke-/Spul-Taste weitergeben
+          e.stopPropagation(); // do not pass on as a volume/seek key
         }
       });
 
-      // Auch ohne Fokus in der Liste: Entf entfernt die Auswahl, Strg+F sucht.
+      // Also without focus in the list: Del removes the selection, Ctrl+F searches.
       document.addEventListener('keydown', (e) => {
         if (!windows.isVisible('playlist')) return;
-        // Wird gerade ein anderes Fenster bedient (z. B. die Bibliothek)? Dann nicht.
+        // Is another window being used (e.g. the library)? Then do not.
         const other = e.target && e.target.closest && e.target.closest('.pg-window');
         if (other && other !== win.root) return;
         const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
@@ -395,7 +395,7 @@
         }
       });
 
-      // --- Menüs (Aufklapp-Menüs, kernel/menu.js) ------------------------------------
+      // --- Menus (dropdown menus, kernel/menu.js) ------------------------------------
       function menuItems(name) {
         const hasSel = selected.size > 0;
         const hasTracks = tracks.length > 0;
@@ -455,9 +455,9 @@
               { label: t('Sortieren'), submenu: sortItems },
               { label: t('Auswahl'), submenu: selectItems },
             ];
-          case 'sort': // klassischer Skin: Knopf "MISC"
+          case 'sort': // classic skin: button "MISC"
             return sortItems;
-          case 'select': // klassischer Skin: Knopf "SEL"
+          case 'select': // classic skin: button "SEL"
             return selectItems;
           default:
             return [];
@@ -479,8 +479,8 @@
         if (btn) events.emit('cmd:' + btn.dataset.cmd);
       });
 
-      // --- Dateien aus dem Dateimanager -----------------------------------------
-      // Tauri meldet die Position in Geräte-Pixeln des Programmfensters.
+      // --- Files from the file manager ------------------------------------------
+      // Tauri reports the position in device pixels of the program window.
       function toCss(position) {
         const dpr = window.devicePixelRatio || 1;
         return { x: (position?.x || 0) / dpr, y: (position?.y || 0) / dpr };
@@ -494,7 +494,7 @@
         platform.listen('tauri://drag-leave', clearDropMarker);
         platform.listen('tauri://drag-drop', ({ paths: dropped, position }) => {
           if (!dropped || !dropped.length) return;
-          // Klassische Skins (.wsz) werden eingefügt statt in die Playlist gelegt.
+          // Classic skins (.wsz) are added as skins instead of being put into the playlist.
           const skins = dropped.filter((p) => /\.wsz$/i.test(p));
           if (skins.length) events.emit('cmd:skin-import', skins);
           const paths = dropped.filter((p) => !/\.wsz$/i.test(p));
@@ -507,23 +507,23 @@
           clearDropMarker();
           const wasEmpty = tracks.length === 0;
           if (target) {
-            // In die Playlist gezogen: genau dort einfügen.
+            // Dragged into the playlist: insert exactly there.
             const at = target.where === 'end' ? null : Number(target.el.dataset.index);
             events.emit('cmd:playlist-add', { paths, at, play: wasEmpty });
           } else {
-            // Auf ein anderes Pegel-Fenster: ans Ende und gleich abspielen.
+            // Onto another Pegel window: to the end and play immediately.
             events.emit('cmd:playlist-add', { paths, play: true });
           }
         });
       }
 
-      // --- Zufall & Wiederholen ----------------------------------------------
+      // --- Shuffle & repeat --------------------------------------------------
       function setShuffle(on) {
         refs.shuffle.setAttribute('aria-pressed', String(Boolean(on)));
         refs.shuffle.title = `${on ? t('Zufall: an') : t('Zufall: aus')} (S)`;
       }
 
-      /** mode: 'off' | 'all' | 'one' (true/false gehen auch). */
+      /** mode: 'off' | 'all' | 'one' (true/false work as well). */
       function setRepeat(mode) {
         if (mode === true) mode = 'all';
         if (!mode) mode = 'off';
@@ -534,7 +534,7 @@
         refs.repeat.setAttribute('aria-label', titles[mode] || titles.off);
       }
 
-      // --- Meldungen -----------------------------------------------------------
+      // --- Messages ------------------------------------------------------------
       events.on('engine:modes', ({ shuffle, repeat }) => {
         setShuffle(shuffle);
         setRepeat(repeat);
@@ -551,7 +551,7 @@
       });
       events.on('playlist:changed', ({ tracks: list, firstAdded, added }) => {
         renderTracks(list, { keepSelection: !added });
-        // Neu Hinzugefügtes auswählen und zeigen.
+        // Select and show newly added tracks.
         if (added && firstAdded != null) {
           selected = new Set(Array.from({ length: added }, (_, k) => firstAdded + k));
           anchor = cursor = firstAdded;
@@ -585,7 +585,7 @@
         if (id === 'playlist' && (!visible || minimized)) closeMenu();
       });
 
-      // --- Startzustand ----------------------------------------------------------
+      // --- Initial state ---------------------------------------------------------
       renderTracks([]);
 
       return {
@@ -594,7 +594,7 @@
         selectAll,
         setShuffle,
         setRepeat,
-        /** Erste ausgewählte Position oder -1. */
+        /** First selected position or -1. */
         getSelectedIndex: () => (selected.size ? Math.min(...selected) : -1),
         getSelectedIds: selectedIds,
       };

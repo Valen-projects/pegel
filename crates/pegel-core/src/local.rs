@@ -1,7 +1,7 @@
-//! Musikquelle "Lokaler Ordner".
+//! Music source "local folder".
 //!
-//! Durchsucht einen Ordner samt Unterordnern nach Musikdateien und liest
-//! deren Titel-Infos – auf allen Prozessorkernen gleichzeitig.
+//! Searches a folder and its subfolders for music files and reads their track information – on
+//! all processor cores at once.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -14,11 +14,11 @@ use crate::source::{MusicSource, SourceError, SourceReport};
 use crate::tags;
 use crate::track::Track;
 
-/// Dateiendungen, die als Musik erkannt werden (klein geschrieben).
-/// Abspielbare Endungen: eingebaut (Symphonia) und über FFmpeg (siehe [`crate::ffmpeg`]).
+/// File extensions recognised as music (lower case). Playable extensions: built in (Symphonia)
+/// and through FFmpeg (see [`crate::ffmpeg`]).
 pub const SUPPORTED_EXTENSIONS: &[&str] = &["mp3", "flac", "ogg", "oga", "m4a", "wav", "aif", "aiff", "opus", "wma"];
 
-/// Ein lokaler Musikordner.
+/// A local music folder.
 pub struct LocalFolder {
     root: PathBuf,
 }
@@ -28,7 +28,7 @@ impl LocalFolder {
         Self { root: root.into() }
     }
 
-    /// Alle Musikdateien im Ordner, sortiert nach Pfad (ohne Groß/klein).
+    /// All music files in the folder, sorted by path (case-insensitive).
     pub fn find_files(&self) -> Result<Vec<PathBuf>, SourceError> {
         if !self.root.exists() {
             return Err(SourceError::NotFound(self.root.clone()));
@@ -41,7 +41,7 @@ impl LocalFolder {
             .follow_links(true)
             .into_iter()
             .filter_entry(|e| e.depth() == 0 || !is_hidden(e))
-            .filter_map(Result::ok) // unlesbare Ordner überspringen
+            .filter_map(Result::ok) // skip unreadable folders
             .filter(|e| e.file_type().is_file() && is_supported(e.path()))
             .map(DirEntry::into_path)
             .collect();
@@ -81,19 +81,18 @@ impl MusicSource for LocalFolder {
     }
 }
 
-/// Ergebnis von [`load_paths`].
+/// Result of [`load_paths`].
 #[derive(Debug, Default)]
 pub struct PathsReport {
     pub tracks: Vec<Track>,
-    /// Dateien ohne lesbare Titel-Infos (trotzdem in `tracks`).
+    /// Files without readable track information (still included in `tracks`).
     pub unreadable: usize,
-    /// Pfade, die es nicht (mehr) gibt.
+    /// Paths that do not exist (any more).
     pub missing: usize,
 }
 
-/// Liest beliebige Pfade ein: Musikdateien direkt, Ordner samt Unterordnern.
-/// Andere Dateien werden still übersprungen. Die Reihenfolge bleibt erhalten
-/// (Ordnerinhalte nach Pfad sortiert).
+/// Reads arbitrary paths: music files directly, folders including subfolders. Other files are
+/// skipped silently. The order is kept (folder contents sorted by path).
 pub fn load_paths(paths: &[PathBuf]) -> PathsReport {
     let mut files = Vec::new();
     let mut missing = 0;
@@ -115,7 +114,7 @@ pub fn load_paths(paths: &[PathBuf]) -> PathsReport {
     PathsReport { tracks: results.into_iter().map(|(t, _)| t).collect(), unreadable, missing }
 }
 
-/// Baut einen Titel aus einer Datei. Der zweite Wert sagt, ob die Tags lesbar waren.
+/// Builds a track from a file. The second value tells whether the tags were readable.
 pub(crate) fn build_track(id: u32, path: &Path) -> (Track, bool) {
     let file_name = path
         .file_name()
@@ -128,7 +127,7 @@ pub(crate) fn build_track(id: u32, path: &Path) -> (Track, bool) {
 
     let (info, ok) = match tags::read_info(path) {
         Ok(info) => (info, true),
-        // Formate, die lofty nicht kennt (WMA): Angaben über FFmpeg
+        // Formats that lofty does not know (WMA): information through FFmpeg
         Err(_) if crate::ffmpeg::handles(path) => match crate::ffmpeg::read_info(path) {
             Ok(info) => (info, true),
             Err(_) => (tags::TrackInfo::default(), false),
@@ -136,7 +135,7 @@ pub(crate) fn build_track(id: u32, path: &Path) -> (Track, bool) {
         Err(_) => (tags::TrackInfo::default(), false),
     };
 
-    // Fehlende Tags aus dem Dateinamen ergänzen.
+    // Fill in missing tags from the file name.
     let (guessed_artist, guessed_title) = tags::guess_from_file_name(&stem);
     let title = info.title.clone().unwrap_or(guessed_title);
     let artist = info.artist.clone().or(if info.title.is_none() { guessed_artist } else { None });
@@ -169,7 +168,7 @@ pub fn is_supported(path: &Path) -> bool {
     extension(path).is_some_and(|e| SUPPORTED_EXTENSIONS.contains(&e.as_str()))
 }
 
-/// Versteckte Ordner/Dateien (".git", ".Trash" …) überspringen.
+/// Skip hidden folders/files (".git", ".Trash" …).
 fn is_hidden(entry: &DirEntry) -> bool {
     entry.file_name().to_string_lossy().starts_with('.')
 }

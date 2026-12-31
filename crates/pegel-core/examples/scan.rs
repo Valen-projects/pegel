@@ -1,6 +1,6 @@
-//! Hilfsprogramm zum Testen: liest einen Ordner ein und zeigt das Ergebnis.
+//! Helper program for testing: reads a folder and shows the result.
 //!
-//!     cargo run -p pegel-core --example scan -- /pfad/zum/musikordner
+//!     cargo run -p pegel-core --example scan -- /path/to/music/folder
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -11,7 +11,7 @@ use pegel_core::source::MusicSource;
 
 fn main() {
     let Some(dir) = std::env::args().nth(1) else {
-        eprintln!("Aufruf: scan <ordner>");
+        eprintln!("Usage: scan <folder>");
         std::process::exit(2);
     };
 
@@ -20,7 +20,7 @@ fn main() {
         Ok(report) => {
             for t in &report.tracks {
                 println!(
-                    "{:>3}. {} – {} | Album: {} | Nr. {} | {} | {} | {} kbps | {} Hz | {} Kanäle",
+                    "{:>3}. {} – {} | Album: {} | no. {} | {} | {} | {} kbps | {} Hz | {} channels",
                     t.id + 1,
                     t.artist.as_deref().unwrap_or("?"),
                     t.title,
@@ -41,7 +41,7 @@ fn main() {
             );
         }
         Err(e) => {
-            eprintln!("Fehler: {e}");
+            eprintln!("Error: {e}");
             std::process::exit(1);
         }
     }

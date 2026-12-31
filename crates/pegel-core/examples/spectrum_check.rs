@@ -1,5 +1,5 @@
-//! Spielt einen Titel lautlos und zeigt das Spektrum als Text-Balken.
-//! Aufruf: cargo run -p pegel-core --example spectrum_check -- <Ordner> [Nummer]
+//! Plays a track silently and shows the spectrum as text bars. Usage: cargo run -p pegel-core
+//! --example spectrum_check -- <folder> [number]
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -10,9 +10,9 @@ use pegel_core::{LocalFolder, MusicSource, Player, PlayerEvent};
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let folder = args.next().expect("Ordner angeben");
+    let folder = args.next().expect("folder missing");
     let index: u32 = args.next().and_then(|s| s.parse().ok()).unwrap_or(0);
-    let report = LocalFolder::new(folder).load().expect("Ordner lesbar");
+    let report = LocalFolder::new(folder).load().expect("folder is readable");
 
     let (tx, rx) = mpsc::channel();
     let player = Player::spawn(move |ev| {
@@ -37,7 +37,7 @@ fn main() {
             }
         }
     }
-    println!("{frames} Spektrum-Bilder in 2 s");
+    println!("{frames} spectrum frames in 2 s");
     player.set_spectrum(false);
     player.stop();
     std::thread::sleep(Duration::from_millis(200));

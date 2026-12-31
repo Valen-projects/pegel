@@ -1,15 +1,15 @@
 /*
- * Modul: Info-Fenster (Anleitung, Lizenz, offizielle Quelle).
+ * Module: info window (manual, licence, official source).
  *
- * Zeigt ganz oben den Hinweis "Pegel ist kostenlos" mit der offiziellen Quelle,
- * darunter die Sprach-Auswahl und die README in der gewählten Sprache. Die
- * README ist beim Übersetzen fest ins Programm eingebaut (Rust-Befehl
- * "readme_text") und damit immer verfügbar.
+ * Shows the notice "Pegel is free of charge" with the official source at the very top,
+ * below it the language selection and the README in the selected language. The README
+ * is built into the program at compile time (Rust command "readme_text") and is
+ * therefore always available.
  *
- * Beim allerersten Start öffnet sich das Fenster automatisch, danach nur noch
- * über den Schalter INFO im Player.
+ * The window opens automatically at the very first start, afterwards only through the
+ * INFO button in the player.
  *
- * Dieses Fenster zeigt die rechtlichen Hinweise von Pegel (GPL-3.0, Abschnitt 5 d).
+ * This window shows the legal notices of Pegel (GPL-3.0, section 5 d).
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -24,7 +24,7 @@
   Pegel.modules.register({
     id: 'window.info',
     type: 'window',
-    name: 'Info-Fenster',
+    name: 'Info window',
 
     start(ctx) {
       const { windows, events, settings, config, platform } = ctx;
@@ -38,7 +38,7 @@
         placement: 'center',
         resizable: true,
         visible: false,
-        rememberVisible: false, // startet immer geschlossen – außer beim allerersten Start
+        rememberVisible: false, // always starts closed – except at the very first start
         defaultWidth: 620,
         defaultHeight: 560,
         minWidth: 340,
@@ -64,17 +64,17 @@
 
       const doc = win.body.querySelector('[data-ref="doc"]');
 
-      // --- Links: nie im Player-Fenster öffnen, sondern im Browser ----------
+      // --- Links: never open in the player window but in the browser --------
       function openLink(href) {
         let url = href;
-        // Verweise auf Dateien im Projekt (z. B. LICENSE) → auf der offiziellen Seite zeigen.
+        // References to files in the project (e.g. LICENSE) → show them on the official page.
         if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
           url = `${config.officialSource.replace(/\/$/, '')}/blob/main/${url.replace(/^\.?\//, '')}`;
         }
-        if (!/^https?:\/\//i.test(url)) return; // alles andere (z. B. javascript:) ignorieren
+        if (!/^https?:\/\//i.test(url)) return; // ignore everything else (e.g. javascript:)
         if (platform && platform.available) {
           platform.invoke('open_link', { url }).catch((err) =>
-            console.error(`[${config.appName}] Link konnte nicht geöffnet werden:`, err)
+            console.error(`[${config.appName}] Link could not be opened:`, err)
           );
         } else {
           window.open(url, '_blank', 'noopener');
@@ -93,10 +93,10 @@
         openLink(link.getAttribute('href'));
       });
 
-      // --- README laden ----------------------------------------------------
+      // --- Loading the README ----------------------------------------------
       function showText(md) {
-        // Die Zeile mit den anderen Sprachen braucht nur die Projektseite –
-        // hier gibt es dafür die Knöpfe darüber.
+        // Only the project page needs the line with the other languages – here the buttons
+        // above serve that purpose.
         doc.innerHTML = markdown.render(md.replace(/^\[English\]\(README\.md\).*$/m, ''));
       }
 
@@ -105,20 +105,20 @@
           .invoke('readme_text')
           .then(showText)
           .catch((err) => {
-            console.error(`[${config.appName}] README konnte nicht geladen werden:`, err);
+            console.error(`[${config.appName}] README could not be loaded:`, err);
             doc.innerHTML = `<p>${esc(t('Die Anleitung konnte nicht geladen werden.'))}</p>`;
           });
       } else {
         doc.innerHTML = `<p>${esc(t('In der Vorschau ohne Rust-Kern ist die Anleitung nicht verfügbar. Du findest sie in der Datei README.md.'))}</p>`;
       }
 
-      // Wird die Sprache gewechselt, während das Fenster offen ist, soll es das
-      // nach dem Neuladen wieder sein (gilt nur bis zum Beenden).
+      // If the language is changed while the window is open, it should be open again after
+      // reloading (only until Pegel quits).
       events.on('language:changing', () => {
         if (windows.isVisible('info')) sessionStorage.setItem(REOPEN_KEY, '1');
       });
 
-      // --- Beim allerersten Start automatisch zeigen ----------------------
+      // --- Show automatically at the very first start ---------------------
       events.on('app:ready', () => {
         if (sessionStorage.getItem(REOPEN_KEY)) {
           sessionStorage.removeItem(REOPEN_KEY);

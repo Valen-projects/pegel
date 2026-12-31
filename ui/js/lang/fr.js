@@ -1,9 +1,9 @@
 /*
- * Sprache: Français
+ * Language: Français
  *
- * Links der deutsche Text aus dem Code, rechts die Übersetzung.
- * Aufbau und Regeln stehen in js/kernel/i18n.js. Jeder Eintrag steht auf einer
- * eigenen Zeile. Prüfen: ./tools/check-translations.py
+ * Left: the German text from the code, right: the translation. Structure and rules: see
+ * js/kernel/i18n.js. Every entry is on its own line. Check:
+ * ./tools/check-translations.py
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -40,7 +40,7 @@
   "Spektrum-Anzeige": "Spectre",
   "Spektrum-Anzeige – klicken zum Ein-/Ausschalten": "Spectre – cliquez pour l’activer ou le désactiver",
 
-  // --- Lauftext ---
+  // --- Scrolling title ---
   "Starte …": "Démarrage …",
   "Wähle einen Musikordner, um loszulegen.": "Choisissez un dossier de musique pour commencer.",
   "Vorschau ohne Rust-Kern – bitte Pegel über das Startsymbol öffnen.": "Aperçu sans le noyau Rust – lancez l’application Pegel.",
@@ -54,7 +54,7 @@
   "{n} nicht gefunden": ["{n} introuvable", "{n} introuvables"],
   "Titel {number} übersprungen: {message}": "Titre {number} ignoré : {message}",
 
-  // --- Fenster und Menüs ---
+  // --- Windows and menus ---
   "Fenster": "Fenêtres",
   "Ausblenden": "Masquer",
   "{name} ausblenden": "Masquer {name}",
@@ -143,7 +143,7 @@
   "Kleine Lautsprecher": "Petites enceintes",
   "Sprache & Podcast": "Voix et podcast",
 
-  // --- Bibliothek ---
+  // --- Library ---
   "Bibliothek": "Bibliothèque",
   "Bereiche der Bibliothek": "Sections de la bibliothèque",
   "Bibliothek durchsuchen": "Rechercher dans la bibliothèque",
@@ -255,7 +255,7 @@
   "Jellyfin gibt es nur in der Pegel-App.": "Jellyfin n’est disponible que dans l’application Pegel.",
   "Jellyfin gibt es nur in der Pegel-App (nicht in der Browser-Vorschau).": "Jellyfin n’est disponible que dans l’application Pegel (pas dans l’aperçu du navigateur).",
 
-  // --- Menü: Skins, Sprache, Einstellungen ---
+  // --- Menu: skins, language, settings ---
   "Pegel-Skins": "Skins Pegel",
   "Eigene Skins": "Mes skins",
   "Klassische Skins (.wsz)": "Skins classiques (.wsz)",
@@ -292,7 +292,7 @@
   "Update auf Version {version} wird geladen …": "Téléchargement de la mise à jour {version} …",
   "Update fehlgeschlagen: {e}": "Échec de la mise à jour : {e}",
 
-  // --- Info-Fenster ---
+  // --- Info window ---
   "Info": "Infos",
   "Anleitung": "Manuel",
   "{name} ist kostenlos.": "{name} est gratuit.",

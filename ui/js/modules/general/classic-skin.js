@@ -1,22 +1,22 @@
 /*
- * Modul: Klassische Skins (.wsz).
+ * Module: classic skins (.wsz).
  *
- * Zeichnet den Player mit den Bildern eines klassischen Skins (main.bmp,
- * cbuttons.bmp, numbers.bmp, text.bmp …) im ursprünglichen Aufbau von
- * 275 × 116 Bildpunkten – vergrößert um einen ganzzahligen Faktor, damit die
- * Pixel scharf bleiben. Die Farben aus pledit.txt gehen an Playlist und
- * Bibliothek, die aus viscolor.txt an das Spektrum.
+ * Draws the player with the images of a classic skin (main.bmp, cbuttons.bmp,
+ * numbers.bmp, text.bmp …) in the original layout of 275 × 116 pixels – enlarged by an
+ * integer factor so that the pixels stay sharp. The colours from pledit.txt go to
+ * playlist and library, those from viscolor.txt to the spectrum.
  *
- * Pegel liefert selbst keine solchen Skins mit. Der Nutzer fügt eigene ein
- * (Modul general.skins, Rust: skin_cmds.rs).
+ * Pegel itself does not include any such skins. Users add their own (module
+ * general.skins, Rust: skin_cmds.rs).
  *
- * Meldungen, auf die das Modul hört:
- *   classic:apply  id    Skin laden und einschalten
- *   classic:off          ausschalten (normales Pegel-Design)
- *   cmd:classic-scale n  Vergrößerung 1, 2 oder 3
+ * Messages this module listens to:
+ *   classic:apply  id    load and switch on a skin
+ *   classic:off          switch off (normal Pegel design)
+ *   cmd:classic-scale n  magnification 1, 2 or 3
  *
- * Meldet:  classic:render (Skin gezeichnet/neu gezeichnet), classic:clear
- * Equalizer, Playlist, Bibliothek und Info zeichnet general.classic-windows.
+ * Reports:  classic:render (skin drawn/redrawn), classic:clear
+ *
+ * Equalizer, playlist, library and info are drawn by general.classic-windows.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -25,16 +25,16 @@
 
   const { t: tr } = Pegel;
 
-  const W = 275; // Player-Breite im Original
-  const BODY_H = 102; // Höhe unter der Titelleiste (116 − 14)
+  const W = 275; // Original width of the player
+  const BODY_H = 102; // Height below the title bar (116 − 14)
   const TITLE_H = 14;
-  const CH_W = 5; // Zeichen in text.bmp
+  const CH_W = 5; // Characters in text.bmp
   const CH_H = 6;
-  const MARQUEE_CHARS = 31; // 154 px Lauftext
+  const MARQUEE_CHARS = 31; // 154 px scrolling title
   const VIS_W = 76;
   const VIS_H = 16;
 
-  // Zeichen in text.bmp: [Spalte, Zeile]
+  // Characters in text.bmp: [column, row]
   const FONT = (() => {
     const map = {};
     'abcdefghijklmnopqrstuvwxyz'.split('').forEach((c, i) => (map[c] = [i, 0]));
@@ -53,7 +53,7 @@
     return map;
   })();
 
-  /** Zeichen auf die Schrift des Skins abbilden (Kleinbuchstaben, ohne Akzente). */
+  /** Map characters to the font of the skin (lower case, without accents). */
   function fontChars(text) {
     const out = [];
     for (let ch of String(text).toLowerCase()) {
@@ -68,7 +68,7 @@
     return out;
   }
 
-  // Ersatzfarben, falls der Skin keine viscolor.txt hat (Verlauf rot → grün).
+  // Fallback colours if the skin has no viscolor.txt (gradient red → green).
   const FALLBACK_VIS = [
     [0, 0, 0], [40, 40, 40],
     [240, 50, 20], [230, 70, 20], [225, 95, 15], [220, 115, 10], [215, 135, 10], [210, 155, 15], [205, 175, 20], [195, 195, 25],
@@ -92,35 +92,35 @@
   Pegel.modules.register({
     id: 'general.classic-skin',
     type: 'general',
-    name: 'Klassische Skins',
+    name: 'Classic skins',
 
     start(ctx) {
       const { events, settings, windows, platform, ui } = ctx;
       const root = document.documentElement;
 
-      let skin = null; // geladener Skin { id, images, playlistColors, visColors }
+      let skin = null; // loaded skin { id, images, playlistColors, visColors }
       let active = false;
       let S = [1, 2, 3].includes(settings.get('classicScale', 2)) ? settings.get('classicScale', 2) : 2;
 
-      // Zustand der Wiedergabe (wird immer mitgeführt, auch wenn der Skin aus ist)
+      // State of the playback (always tracked, even while the skin is off)
       const st = { state: 'stopped', position: 0, duration: NaN, track: null, index: -1, volume: 0.8, balance: 0, shuffle: false, repeat: 'off' };
 
       const styleEl = document.createElement('style');
       styleEl.id = 'pg-classic-style';
       document.head.append(styleEl);
 
-      // --- Sprite-Hilfen -----------------------------------------------------------
+      // --- Sprite helpers ----------------------------------------------------------
       const img = (name) => skin && skin.images[name];
       const px = (v) => `${v * S}px`;
 
-      /** CSS für einen Ausschnitt (x, y) aus Bild `name`. */
+      /** CSS for a section (x, y) of image `name`. */
       function bg(name, x, y) {
         const i = img(name);
         if (!i) return '';
         return `background-image:url("${i.url}");background-position:-${px(x)} -${px(y)};background-size:${px(i.width)} ${px(i.height)};background-repeat:no-repeat;`;
       }
       const box = (x, y, w, h) => `left:${px(x)};top:${px(y)};width:${px(w)};height:${px(h)};`;
-      // Ohne balance.bmp nimmt man (wie früher üblich) das Lautstärke-Bild.
+      // Without balance.bmp, the volume image is used (as was common back then).
       const balImg = () => (img('balance') ? 'balance' : 'volume');
       const numbersImg = () => (img('nums_ex') ? 'nums_ex' : 'numbers');
 
@@ -130,7 +130,7 @@
         c.push(`:root.pg-classic { --pg-column-width: ${px(W)}; }`);
         c.push(`${M} { width:${px(W)} !important; height:auto !important; min-width:0 !important; padding:0 !important; border:0 !important; background:none !important; box-shadow:none !important; }`);
         c.push(`${M} > .pg-resize { display:none !important; }`);
-        // Titelleiste
+        // Title bar
         c.push(`${M} .pg-titlebar { position:relative; display:block; height:${px(TITLE_H)}; min-height:0; margin:0; padding:0; border:0; ${bg('titlebar', 27, 15)} image-rendering:pixelated; }`);
         c.push(`${M}.is-active .pg-titlebar { ${bg('titlebar', 27, 0)} }`);
         c.push(`${M} .pg-titlebar > :not(.pg-titlebar-buttons):not(.pg-cl-options) { display:none !important; }`);
@@ -139,20 +139,20 @@
         c.push(`${M} .pg-titlebar-buttons { position:absolute; inset:0; display:block; }`);
         c.push(`${M} .pg-titlebar-buttons .pg-tb-btn { position:absolute; top:${px(3)}; width:${px(9)}; height:${px(9)}; min-width:0; padding:0; border:0; background-color:transparent; }`);
         c.push(`${M} .pg-titlebar-buttons .pg-tb-btn > * { visibility:hidden; }`);
-        // Reihenfolge in Pegel: Einklappen, Taskleiste, Beenden
+        // Order in Pegel: collapse, taskbar, quit
         const tb = [[254, 0, 18, 9, 18], [244, 9, 0, 9, 9], [264, 18, 0, 18, 9]];
         tb.forEach(([left, x, y, ax, ay], i) => {
           c.push(`${M} .pg-titlebar-buttons .pg-tb-btn:nth-child(${i + 1}) { left:${px(left)}; ${bg('titlebar', x, y)} }`);
           c.push(`${M} .pg-titlebar-buttons .pg-tb-btn:nth-child(${i + 1}):active { ${bg('titlebar', ax, ay)} }`);
         });
         c.push(`${M} .pg-titlebar-buttons .pg-tb-btn:nth-child(n+4) { display:none; }`);
-        // Fensterinhalt
+        // Window content
         c.push(`${M} .pg-window-body { padding:0 !important; margin:0; gap:0; }`);
         c.push(`${M} .pg-window-body > :not(.pg-cl-main) { display:none !important; }`);
         c.push(`.pg-cl-main { position:relative; display:block; width:${px(W)}; height:${px(BODY_H)}; overflow:hidden; ${bg('main', 0, TITLE_H)} image-rendering:pixelated; }`);
         c.push(`.pg-cl-main > *, .pg-cl-main .pg-cl-abs { position:absolute; display:block; margin:0; padding:0; border:0; min-width:0; image-rendering:pixelated; }`);
         c.push(`.pg-cl-main button { cursor:default; background-color:transparent; }`);
-        // Bedienknöpfe (cbuttons.bmp)
+        // Control buttons (cbuttons.bmp)
         const cb = [['prev', 16, 0, 23], ['play', 39, 23, 23], ['pause', 62, 46, 23], ['stop', 85, 69, 23], ['next', 108, 92, 22]];
         cb.forEach(([cmd, left, x, w]) => {
           c.push(`.pg-cl-btn-${cmd} { ${box(left, 74, w, 18)} ${bg('cbuttons', x, 0)} }`);
@@ -160,7 +160,7 @@
         });
         c.push(`.pg-cl-btn-eject { ${box(136, 75, 22, 16)} ${bg('cbuttons', 114, 0)} }`);
         c.push(`.pg-cl-btn-eject:active { ${bg('cbuttons', 114, 16)} }`);
-        // Zufall / Wiederholen / EQ / PL (shufrep.bmp)
+        // Shuffle / repeat / EQ / PL (shufrep.bmp)
         const sr = [
           ['shuffle', 164, 75, 47, 15, 28, 0],
           ['repeat', 210, 75, 28, 15, 0, 0],
@@ -177,7 +177,7 @@
           c.push(`.pg-cl-${n}[aria-pressed="true"] { ${bg('shufrep', x, 73)} }`);
           c.push(`.pg-cl-${n}[aria-pressed="true"]:active { ${bg('shufrep', px2, 73)} }`);
         });
-        // Anzeigen
+        // Displays
         c.push(`.pg-cl-state { ${box(26, 14, 9, 9)} }`);
         c.push(`.pg-cl-state[data-state="playing"] { ${bg('playpaus', 0, 0)} }`);
         c.push(`.pg-cl-state[data-state="paused"] { ${bg('playpaus', 9, 0)} }`);
@@ -195,7 +195,7 @@
         c.push(`.pg-cl-strip { position:absolute; left:0; top:0; height:${px(CH_H)}; white-space:nowrap; display:flex; }`);
         c.push(`.pg-cl-ch { flex:none; width:${px(CH_W)}; height:${px(CH_H)}; image-rendering:pixelated; }`);
         c.push(`.pg-cl-vis { ${box(24, 29, VIS_W, VIS_H)} }`);
-        // Regler
+        // Sliders
         c.push(`.pg-cl-volume { ${box(107, 43, 68, 13)} touch-action:none; }`);
         c.push(`.pg-cl-balance { ${box(177, 43, 38, 13)} ${bg(balImg(), 9, 0)} touch-action:none; }`);
         c.push(`.pg-cl-thumb { top:${px(1)}; width:${px(14)}; height:${px(11)}; }`);
@@ -207,7 +207,7 @@
         c.push(`.pg-cl-pos .pg-cl-thumb { top:0; width:${px(29)}; height:${px(10)}; ${bg('posbar', 248, 0)} }`);
         c.push(`.pg-cl-pos.is-dragging .pg-cl-thumb { ${bg('posbar', 278, 0)} }`);
         c.push(`.pg-cl-pos[data-empty="true"] .pg-cl-thumb { display:none; }`);
-        // Farben aus pledit.txt für Playlist, Bibliothek & Co.
+        // Colours from pledit.txt for playlist, library & co.
         const pc = skin.playlistColors || {};
         if (pc.normal && pc.normalBg) {
           const sel = pc.selectedBg || mix(pc.normalBg, pc.normal, 0.3);
@@ -223,8 +223,8 @@
         return c.join('\n');
       }
 
-      // --- Aufbau -----------------------------------------------------------------
-      let el = null; // Elemente des klassischen Players
+      // --- Structure --------------------------------------------------------------
+      let el = null; // Elements of the classic player
 
       function textStrip(chars) {
         const strip = document.createElement('span');
@@ -298,7 +298,7 @@
           repeat: q('.pg-cl-repeat'),
         };
         setupDrag(el.volume, 68, 14, (f) => events.emit('cmd:volume', f), true);
-        // Balance: Mitte rastet ein, Doppelklick stellt auf Mitte.
+        // Balance: clicks into place in the middle, a double-click centres it.
         const toBalance = (f) => {
           const b = f * 2 - 1;
           return Math.abs(b) < 0.12 ? 0 : b;
@@ -311,7 +311,7 @@
         return main;
       }
 
-      // --- Anzeige aktualisieren ---------------------------------------------------
+      // --- Updating the display ----------------------------------------------------
       function renderTime() {
         if (!el) return;
         const n = numbersImg();
@@ -346,7 +346,7 @@
         renderMarquee();
       }
 
-      // Lauftext
+      // Scrolling title
       let marqueeTimer = 0;
       let marqueeResting = false;
       let marqueeOffset = 0;
@@ -376,7 +376,7 @@
           if (document.hidden) return;
           marqueeOffset = (marqueeOffset + 1) % width;
           strip.style.transform = `translateX(-${px(marqueeOffset)})`;
-          // Ohne laufende Musik nach zwei Durchläufen ruhen (spart Leistung).
+          // Rest after two passes if no music is playing (saves power).
           if (marqueeOffset === 0 && ++rounds >= 2 && st.state !== 'playing') {
             clearInterval(marqueeTimer);
             marqueeResting = true;
@@ -392,7 +392,7 @@
         el.volThumb.style.left = px(Math.round(v * (68 - 14)));
       }
 
-      /** Balance-Bild: Bild 0 = Mitte, 27 = ganz außen (wie bei der Lautstärke je 15 px). */
+      /** Balance image: image 0 = centre, 27 = far left/right (15 px each, as with the volume). */
       function paintBalance(b) {
         if (!el) return;
         const frame = Math.round(Math.abs(b) * 27);
@@ -436,7 +436,7 @@
         drawVis(null);
       }
 
-      /** Ziehen auf Lautstärke- oder Positionsbalken. */
+      /** Dragging the volume or position bar. */
       function setupDrag(target, width, thumb, onValue, live, paint) {
         let dragging = false;
         const frac = (e) => {
@@ -458,7 +458,7 @@
           try {
             target.setPointerCapture(e.pointerId);
           } catch {
-            /* egal */
+            /* does not matter */
           }
           const f = frac(e);
           show(f);
@@ -480,7 +480,7 @@
         target.addEventListener('pointercancel', (e) => end(e, false));
       }
 
-      // --- Visualisierung -------------------------------------------------------------
+      // --- Visualisation --------------------------------------------------------------
       const BARS = 19;
       let peaks = new Array(BARS).fill(0);
       let lastVis = 0;
@@ -507,7 +507,7 @@
         const dt = lastVis ? Math.min(0.1, (now - lastVis) / 1000) : 0;
         lastVis = now;
         for (let i = 0; i < BARS; i++) {
-          // 20 Bänder auf 19 Balken verteilen
+          // Distribute 20 bands over 19 bars
           const p = (i * (bands.length - 1)) / (BARS - 1);
           const a = bands[Math.floor(p)] || 0;
           const b = bands[Math.ceil(p)] || 0;
@@ -525,14 +525,14 @@
         }
       }
 
-      // --- Ein- und Ausschalten -------------------------------------------------------
+      // --- Switching on and off -------------------------------------------------------
       function mount() {
         const win = document.getElementById('pg-win-main');
         if (!win) return;
         const body = win.querySelector('.pg-window-body');
         if (el && el.main.isConnected) el.main.remove();
         body.prepend(build());
-        // Knopf oben links in der Titelleiste öffnet die Skin-Auswahl.
+        // The button at the top left of the title bar opens the skin selection.
         if (!win.querySelector('.pg-cl-options')) {
           const opt = document.createElement('button');
           opt.type = 'button';
@@ -550,7 +550,7 @@
         mount();
         colors = null;
         renderAll();
-        events.emit('classic:render'); // Equalizer, Playlist & Co. (general.classic-windows)
+        events.emit('classic:render'); // Equalizer, playlist & co. (general.classic-windows)
         windows.applyLayout();
         events.emit('skin:changed', { id: skin.id, classic: true });
       }
@@ -560,7 +560,7 @@
         try {
           skin = await platform.invoke('skin_classic_load', { id });
         } catch (err) {
-          console.error('[Pegel] Klassischer Skin:', err);
+          console.error('[Pegel] Classic skin:', err);
           events.emit('playlist:notice', { message: tr('Skin nicht ladbar: {e}', { e: err }) });
           events.emit('cmd:skin', 'graphit');
           return;
@@ -592,7 +592,7 @@
         if (active) render();
       });
 
-      // --- Wiedergabe mitverfolgen ------------------------------------------------------
+      // --- Tracking the playback --------------------------------------------------------
       events.on('engine:state', ({ state }) => {
         st.state = state;
         if (state === 'stopped') st.position = 0;
@@ -640,7 +640,7 @@
       return {
         isActive: () => active,
         scale: () => S,
-        // Für general.classic-windows:
+        // For general.classic-windows:
         skin: () => skin,
         bg,
         px,

@@ -1,19 +1,19 @@
 /*
- * Modul: Klassische Skins (.wsz) – Equalizer, Playlist, Bibliothek und Info.
+ * Module: classic skins (.wsz) – equalizer, playlist, library and info.
  *
- * Ergänzt general.classic-skin (das den Player zeichnet):
- *  - Equalizer: komplett aus eqmain.bmp (275 × 116): Regler, AN, Kurve, PRESETS.
- *    Die Werte gehen über das Equalizer-Fenster (window.equalizer), so bleibt
- *    alles an einer Stelle gespeichert.
- *  - Playlist, Bibliothek, Info: Rahmen aus pledit.bmp (Ecken, Kanten,
- *    Titelleiste). Die Playlist bekommt die untere Leiste mit ihren Knöpfen
- *    (+, −, SEL, MISC und LIST öffnen die Aufklapp-Menüs der Playlist).
- *    Der Inhalt bleibt der von Pegel – nur in den Farben aus pledit.txt.
+ * Complements general.classic-skin (which draws the player):
+ *  - Equalizer: entirely from eqmain.bmp (275 × 116): sliders, ON, curve, PRESETS.
+ *    The values go through the equalizer window (window.equalizer), so
+ *    everything stays stored in one place.
+ *  - Playlist, library, info: frame from pledit.bmp (corners, edges,
+ *    title bar). The playlist gets the bottom bar with its buttons
+ *    (+, −, SEL, MISC and LIST open the dropdown menus of the playlist).
+ *    The content remains Pegel's own – only in the colours from pledit.txt.
  *
- * Für Rahmen mit wiederholten Kacheln werden die Teile einmal aus den
- * Skin-Bildern ausgeschnitten (Canvas) und als eigene Bilder benutzt.
+ * For frames with repeated tiles, the parts are cut out of the skin images once
+ * (canvas) and used as separate images.
  *
- * Hört auf: classic:render, classic:clear (von general.classic-skin)
+ * Listens to: classic:render, classic:clear (from general.classic-skin)
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -27,7 +27,7 @@
   const EQ_BODY_H = 102;
   const FRAMED = ['playlist', 'library', 'info'];
   const MAX_DB = 12;
-  // Regler im Equalizer: Vorverstärkung bei x 21, Bänder ab x 78 im Abstand 18 (y 38)
+  // Sliders in the equalizer: preamp at x 21, bands from x 78 at intervals of 18 (y 38)
   const EQ_SLIDER_H = 63;
   const EQ_THUMB = 11;
 
@@ -43,7 +43,7 @@
   Pegel.modules.register({
     id: 'general.classic-windows',
     type: 'general',
-    name: 'Klassische Skins: weitere Fenster',
+    name: 'Classic skins: other windows',
 
     start(ctx) {
       const { events, windows, modules } = ctx;
@@ -55,15 +55,15 @@
       document.head.append(styleEl);
 
       let active = false;
-      let generation = 0; // verhindert, dass ein altes (langsames) Zeichnen ein neues überschreibt
-      let parts = null; // ausgeschnittene Teile: { name: url }
-      let lineColors = []; // Farben der EQ-Kurve (von oben nach unten)
+      let generation = 0; // prevents an old (slow) drawing from overwriting a new one
+      let parts = null; // parts cut out: { name: url }
+      let lineColors = []; // Colours of the EQ curve (from top to bottom)
       let titleColor = '#000';
       let eqEl = null;
       let plBar = null;
-      const titles = new Map(); // Fenster-id → Titel-Element
+      const titles = new Map(); // Window id → title element
 
-      // --- Ausschneiden ---------------------------------------------------------------
+      // --- Cutting out ----------------------------------------------------------------
       async function cut(skin) {
         const out = {};
         const sheets = {};
@@ -82,7 +82,7 @@
           c2.drawImage(im, x, y, w, h, 0, 0, w, h);
           out[key] = canvas.toDataURL('image/png');
         };
-        // pledit.bmp: oben aktiv (y 0) / inaktiv (y 21)
+        // pledit.bmp: at the top active (y 0) / inactive (y 21)
         [['', 21], ['A', 0]].forEach(([suffix, y]) => {
           crop('tl' + suffix, 'pledit', 0, y, 25, 20);
           crop('title' + suffix, 'pledit', 26, y, 100, 20);
@@ -96,7 +96,7 @@
         crop('bl', 'pledit', 0, 72, 125, 38);
         crop('br', 'pledit', 126, 72, 150, 38);
 
-        // Farbe hinter dem Titeltext (Bibliothek, Info): Mitte links im Titelbild
+        // Colour behind the title text (library, info): centre left in the title image
         titleColor = '#000';
         lineColors = [];
         if (sheets.pledit) {
@@ -140,13 +140,13 @@
           c.push(`${E} .pg-window-body > :not(.pg-cl-eqmain) { display:none !important; }`);
           c.push(`.pg-cl-eqmain { position:relative; display:block; width:${px(W)}; height:${px(EQ_BODY_H)}; overflow:hidden; ${bg('eqmain', 0, EQ_TITLE_H)} image-rendering:pixelated; }`);
           c.push(`.pg-cl-eqmain > * { position:absolute; display:block; margin:0; padding:0; border:0; min-width:0; image-rendering:pixelated; background-color:transparent; }`);
-          const y = (v) => v - EQ_TITLE_H; // Lage im Bild → Lage im Fensterinhalt
-          // AN (eqmain y 119: aus 10, gedrückt 128; an 69, gedrückt 187)
+          const y = (v) => v - EQ_TITLE_H; // Position in the image → position in the window content
+          // ON (eqmain y 119: off 10, pressed 128; on 69, pressed 187)
           c.push(`.pg-cl-eq-on { ${box(14, y(18), 26, 12)} ${bg('eqmain', 10, 119)} }`);
           c.push(`.pg-cl-eq-on:active { ${bg('eqmain', 128, 119)} }`);
           c.push(`.pg-cl-eq-on[aria-pressed="true"] { ${bg('eqmain', 69, 119)} }`);
           c.push(`.pg-cl-eq-on[aria-pressed="true"]:active { ${bg('eqmain', 187, 119)} }`);
-          // AUTO gibt es in Pegel nicht – bleibt als Bild stehen.
+          // AUTO does not exist in Pegel – it stays as an image.
           c.push(`.pg-cl-eq-auto { ${box(40, y(18), 32, 12)} ${bg('eqmain', 36, 119)} }`);
           c.push(`.pg-cl-eq-graph { ${box(86, y(17), 113, 19)} }`);
           c.push(`.pg-cl-eq-presets { ${box(217, y(18), 44, 12)} ${bg('eqmain', 224, 164)} }`);
@@ -156,7 +156,7 @@
           c.push(`.pg-cl-eq-slider.is-dragging .pg-cl-eq-thumb { ${bg('eqmain', 0, 176)} }`);
         }
 
-        // ===== Rahmen für Playlist, Bibliothek, Info =====
+        // ===== Frame for playlist, library, info =====
         if (has('pledit') && parts) {
           const P = parts;
           const url = (k) => (P[k] ? `url("${P[k]}")` : 'none');
@@ -183,10 +183,10 @@
           c.push(`${F}.is-active { ${layers(true, false)} }`);
           c.push(`.pg-classic #pg-win-playlist.pg-cl-framed { padding-bottom:${px(38)} !important; min-width:${px(W)} !important; ${layers(false, true)} }`);
           c.push(`.pg-classic #pg-win-playlist.pg-cl-framed.is-active { ${layers(true, true)} }`);
-          // Eingeklappt: nur die Titelleiste
+          // Collapsed: title bar only
           c.push(`${F}.is-minimized { padding:${px(20)} 0 0 0 !important; height:${px(20)} !important; background-image:${url('tl')},${url('tr')},${url('top')}; background-position:left top,right top,left top; background-repeat:no-repeat,no-repeat,repeat-x; background-size:${px(25)} ${px(20)},${px(25)} ${px(20)},${px(25)} ${px(20)}; }`);
           c.push(`${F}.is-minimized.is-active { background-image:${url('tlA')},${url('trA')},${url('topA')}; }`);
-          // Titelleiste
+          // Title bar
           c.push(`${F} > .pg-titlebar { position:absolute; left:0; right:0; top:0; height:${px(20)}; padding:0; margin:0; border:0; background:none; }`);
           c.push(`${F} > .pg-titlebar > :not(.pg-titlebar-buttons):not(.pg-cl-title) { display:none !important; }`);
           c.push(`${F} .pg-titlebar-buttons { position:absolute; inset:0; display:block; pointer-events:none; }`);
@@ -199,7 +199,7 @@
           c.push(`.pg-cl-title { position:absolute; top:${px(7)}; left:50%; transform:translateX(-50%); height:${px(6)}; padding:0 ${px(3)}; box-sizing:content-box; background:${titleColor}; overflow:hidden; }`);
           c.push(`.pg-cl-title > .pg-cl-strip { left:${px(3)}; }`);
           c.push(`.pg-classic #pg-win-playlist .pg-cl-title { display:none; }`);
-          // Inhalt in den Skin-Farben
+          // Content in the skin colours
           const dim = cl().mix(fg, bgCol, 0.4);
           const btnBg = cl().mix(bgCol, fg, 0.14);
           c.push(`${F} {
@@ -216,7 +216,7 @@
             const font = pc.font.replace(/["';{}<>\\]/g, '').trim();
             if (font) c.push(`.pg-classic #pg-win-playlist .pg-tracklist { font-family:"${font}", var(--pg-font-ui); }`);
           }
-          // Playlist: Pegels Fußleiste weicht der Leiste aus dem Skin
+          // Playlist: Pegel's footer makes way for the bar of the skin
           const PL = '.pg-classic #pg-win-playlist.pg-cl-framed';
           c.push(`${PL} > .pg-window-body { position:static !important; }`);
           c.push(`${PL} .pg-playlist-footer { display:none !important; }`);
@@ -262,7 +262,7 @@
         return el;
       }
 
-      const dbToFrac = (db) => (MAX_DB - db) / (2 * MAX_DB); // 0 = oben (+12), 1 = unten (−12)
+      const dbToFrac = (db) => (MAX_DB - db) / (2 * MAX_DB); // 0 = top (+12), 1 = bottom (−12)
 
       function setupEqSlider(s) {
         const key = s.dataset.key === 'pre' ? 'pre' : Number(s.dataset.key);
@@ -272,7 +272,7 @@
           const S = cl().scale();
           const f = Math.max(0, Math.min(1, (e.clientY - r.top - (EQ_THUMB * S) / 2) / (r.height - EQ_THUMB * S)));
           let db = MAX_DB - f * 2 * MAX_DB;
-          if (Math.abs(db) < 1) db = 0; // Mitte rastet ein
+          if (Math.abs(db) < 1) db = 0; // clicks into place in the middle
           return Math.round(db * 2) / 2;
         };
         const set = (db) => eqApi() && eqApi().setBand(key, db);
@@ -283,7 +283,7 @@
           try {
             s.setPointerCapture(e.pointerId);
           } catch {
-            /* egal */
+            /* does not matter */
           }
           set(value(e));
         });
@@ -320,7 +320,7 @@
         eqEl.querySelectorAll('.pg-cl-eq-slider').forEach((s) => {
           const db = s.dataset.key === 'pre' ? st.preamp : st.bands[Number(s.dataset.key)];
           const f = dbToFrac(db);
-          // 28 Bilder für den Reglerhintergrund, 14 je Reihe (ab x 13, y 164)
+          // 28 images for the slider background, 14 per row (from x 13, y 164)
           const n = Math.round((1 - f) * 27);
           s.style.cssText = `left:${s.style.left};` + bg('eqmain', 13 + (n % 14) * 15, 164 + Math.floor(n / 14) * 65);
           s.firstElementChild.style.top = px(Math.round(f * (EQ_SLIDER_H - EQ_THUMB)));
@@ -337,10 +337,10 @@
         g.clearRect(0, 0, 113, 19);
         if (sheet) g.drawImage(sheet, 0, 294, 113, 19, 0, 0, 113, 19);
         const yOf = (db) => Math.max(0, Math.min(18, Math.round(dbToFrac(db) * 18)));
-        // Vorverstärkung als waagrechte Linie (eqmain y 314)
+        // Preamp as a horizontal line (eqmain y 314)
         if (sheet && sheet.height >= 315) g.drawImage(sheet, 0, 314, 113, 1, 0, yOf(st.preamp), 113, 1);
         if (!lineColors.length) return;
-        // Weiche Kurve durch die 10 Bänder (Catmull-Rom)
+        // Smooth curve through the 10 bands (Catmull-Rom)
         const pts = st.bands.map((db, i) => [(i * 112) / 9, dbToFrac(db) * 18]);
         const at = (x) => {
           const seg = Math.min(8, Math.floor((x * 9) / 112));
@@ -364,7 +364,7 @@
       }
       let graphSheet = null;
 
-      // --- Playlist-Leiste & Titel --------------------------------------------------------
+      // --- Playlist bar & titles ----------------------------------------------------------
       function buildPlBar() {
         const bar = document.createElement('div');
         bar.className = 'pg-cl-plbar';
@@ -393,7 +393,7 @@
         target.replaceChildren(textStrip(fontChars(chars ? t.padStart(chars, ' ').slice(-chars) : t)));
       }
 
-      // Gesamtlänge (aus der Fußleiste der Playlist) und Spielzeit
+      // Total length (from the footer of the playlist) and playing time
       let playPos = 0;
       function renderPlBar() {
         if (!plBar) return;
@@ -422,7 +422,7 @@
         win.querySelector('.pg-titlebar').append(t);
       }
 
-      // --- Ein / Aus ----------------------------------------------------------------------
+      // --- On / off -----------------------------------------------------------------------
       async function render() {
         const my = ++generation;
         const skin = cl() && cl().skin();
@@ -433,7 +433,7 @@
           cutParts = await cut(skin);
           if (skin.images.eqmain) sheet = await loadImage(skin.images.eqmain.url);
         } catch (err) {
-          console.error('[Pegel] Klassischer Skin (Fenster):', err);
+          console.error('[Pegel] Classic skin (windows):', err);
           cutParts = {};
         }
         if (my !== generation || !cl().isActive()) return;
@@ -451,7 +451,7 @@
           eqWin.querySelector('.pg-window-body').prepend(eqEl);
           renderEq();
         }
-        // Rahmen
+        // Frame
         const framed = skin.images.pledit;
         for (const id of FRAMED) {
           const win = document.getElementById(`pg-win-${id}`);
@@ -496,7 +496,7 @@
         if (state === 'stopped') playPos = 0;
         if (active) renderPlBar();
       });
-      // Die Zusammenfassung der Playlist ändert sich mit der Liste.
+      // The summary of the playlist changes with the list.
       const summary = document.querySelector('#pg-win-playlist [data-ref="summary"]');
       if (summary) new MutationObserver(() => active && renderPlBar()).observe(summary, { childList: true, characterData: true, subtree: true });
 

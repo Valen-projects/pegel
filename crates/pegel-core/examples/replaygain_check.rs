@@ -1,6 +1,6 @@
-//! Liest die ReplayGain-Angaben aus Musikdateien und zeigt den Lautstärke-Faktor.
+//! Reads the ReplayGain values from music files and shows the volume factor.
 //!
-//! cargo run -p pegel-core --example replaygain_check -- datei.flac …
+//! cargo run -p pegel-core --example replaygain_check -- file.flac …
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 

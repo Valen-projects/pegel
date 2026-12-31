@@ -1,13 +1,12 @@
-//! Wiedergabe.
+//! Playback.
 //!
-//! Ein eigener Audio-Thread spielt die Titel der Playlist ab. Von außen
-//! bekommt er Befehle (Play, Pause, Vor, Spulen …) und meldet Ereignisse
-//! zurück (Zustand, Position, Titelwechsel, Fehler).
+//! A dedicated audio thread plays the tracks of the playlist. It receives commands from outside
+//! (play, pause, next, seek …) and reports events back (state, position, track change, errors).
 //!
-//! Decodieren: Symphonia (MP3, FLAC, OGG/Vorbis, M4A/AAC/ALAC, WAV, AIFF) – über Rodio;
-//!             Opus und WMA über FFmpeg (siehe ffmpeg.rs).
-//! Umrechnen: rubato (FFT), falls Datei und Ausgabegerät verschiedene Abtastraten haben.
-//! Ausgabe:    Rodio/cpal (unter Linux über ALSA bzw. PipeWire).
+//! Decoding:   Symphonia (MP3, FLAC, OGG/Vorbis, M4A/AAC/ALAC, WAV, AIFF) – through Rodio;
+//!             Opus and WMA through FFmpeg (see ffmpeg.rs).
+//! Resampling: rubato (FFT), if file and output device have different sample rates.
+//! Output:     Rodio/cpal (on Linux through ALSA or PipeWire).
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -29,16 +28,16 @@ use crate::spectrum::{self, Analyzer, SharedTap, Tap};
 use crate::tr;
 use crate::track::Track;
 
-/// "Zurück" springt an den Titelanfang, wenn schon so viele Sekunden gespielt wurden.
+/// "Previous" jumps to the beginning of the track once this many seconds have been played.
 const RESTART_THRESHOLD: f64 = 3.0;
-/// Wie oft die aktuelle Position gemeldet wird.
+/// How often the current position is reported.
 const POSITION_INTERVAL: Duration = Duration::from_millis(200);
-/// Wie oft der Audio-Thread nachschaut (Titelende, Position, Spektrum).
+/// How often the audio thread checks (end of track, position, spectrum).
 const TICK: Duration = Duration::from_millis(15);
-/// Wie oft das Spektrum gemeldet wird (≈ 30 Bilder pro Sekunde).
+/// How often the spectrum is reported (≈ 30 frames per second).
 const SPECTRUM_INTERVAL: Duration = Duration::from_millis(30);
 
-/// Zustand der Wiedergabe.
+/// State of the playback.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PlaybackState {
@@ -47,35 +46,35 @@ pub enum PlaybackState {
     Stopped,
 }
 
-/// Meldungen des Audio-Threads.
+/// Messages of the audio thread.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum PlayerEvent {
-    /// Zustand hat sich geändert.
+    /// The state has changed.
     State { state: PlaybackState, index: Option<u32> },
-    /// Ein neuer Titel läuft – oder ist beim Fortsetzen pausiert geladen (`resumed`).
+    /// A new track is playing – or has been loaded paused when resuming (`resumed`).
     TrackChanged { index: u32, track: Box<Track>, resumed: bool },
-    /// Aktuelle Position (Sekunden) und Länge des Titels.
+    /// Current position (seconds) and length of the track.
     Position { position: f64, duration: Option<f64> },
-    /// Ein Titel ließ sich nicht abspielen (wird übersprungen).
+    /// A track could not be played (it is skipped).
     TrackFailed { index: u32, message: String },
-    /// Allgemeiner Fehler, z. B. kein Audiogerät.
+    /// General error, e.g. no audio device.
     Error { message: String },
-    /// Spektrum für die Visualisierung: Balkenhöhen 0.0 … 1.0, tief → hoch.
+    /// Spectrum for the visualisation: bar heights 0.0 … 1.0, low → high.
     Spectrum { bands: Vec<f32> },
-    /// Zufall/Wiederholen wurden geändert.
+    /// Shuffle/repeat have changed.
     Modes { shuffle: bool, repeat: RepeatMode },
 }
 
-/// Wo ein Titel, der nicht als Datei vorliegt (z. B. `jellyfin://…`), tatsächlich herkommt.
+/// Where a track that does not exist as a file (e.g. `jellyfin://…`) really comes from.
 pub enum Location {
-    /// Lokale Datei (z. B. heruntergeladen)
+    /// Local file (e.g. downloaded)
     File(std::path::PathBuf),
-    /// Netzadresse der Originaldatei; `gain`: Lautstärke-Angleichung des Servers (dB)
+    /// Network address of the original file; `gain`: volume adjustment of the server (dB)
     Stream { url: String, gain: Option<f32> },
 }
 
-/// Findet zu einem Titel mit Pseudo-Pfad die tatsächliche Quelle.
+/// Finds the real source for a track with a pseudo path.
 pub type Resolver = std::sync::Arc<dyn Fn(&Track) -> Result<Location, String> + Send + Sync>;
 
 enum Command {
@@ -103,20 +102,19 @@ enum Command {
     Shutdown,
 }
 
-/// Steuerung der Wiedergabe. Billig zu benutzen – jeder Aufruf schickt
-/// nur einen Befehl an den Audio-Thread.
+/// Controls the playback. Cheap to use – every call only sends a command to the audio thread.
 pub struct Player {
     tx: Sender<Command>,
 }
 
 impl Player {
-    /// Startet den Audio-Thread. `on_event` wird für jede Meldung aufgerufen.
+    /// Starts the audio thread. `on_event` is called for every message.
     pub fn spawn(on_event: impl Fn(PlayerEvent) + Send + 'static) -> Self {
         let (tx, rx) = mpsc::channel();
         thread::Builder::new()
             .name("pegel-audio".into())
             .spawn(move || AudioThread::new(Box::new(on_event)).run(rx))
-            .expect("Audio-Thread konnte nicht gestartet werden");
+            .expect("audio thread could not be started");
         Self { tx }
     }
 
@@ -124,28 +122,28 @@ impl Player {
         let _ = self.tx.send(command);
     }
 
-    /// Neue Playlist. Eine laufende Wiedergabe wird angehalten.
+    /// New playlist. A running playback is stopped.
     pub fn set_playlist(&self, tracks: Vec<Track>) {
         self.send(Command::SetPlaylist(tracks));
     }
-    /// Bearbeitete Playlist (umsortiert, ergänzt, Titel entfernt). Die
-    /// Wiedergabe läuft weiter; der laufende Titel wird an seiner `id` erkannt.
+    /// Edited playlist (reordered, extended, tracks removed). The playback continues; the
+    /// current track is recognised by its `id`.
     pub fn update_playlist(&self, tracks: Vec<Track>) {
         self.send(Command::UpdatePlaylist(tracks));
     }
-    /// Titel Nr. `index` abspielen (unspielbare werden übersprungen).
+    /// Play track no. `index` (unplayable ones are skipped).
     pub fn play_index(&self, index: u32) {
         self.send(Command::PlayIndex(index));
     }
-    /// Play: fortsetzen, neu starten oder ersten Titel spielen.
+    /// Play: resume, restart or play the first track.
     pub fn play(&self) {
         self.send(Command::Play);
     }
-    /// Pause (nochmal drücken = weiter).
+    /// Pause (press again = continue).
     pub fn pause(&self) {
         self.send(Command::Pause);
     }
-    /// Play/Pause umschalten (z. B. Leertaste).
+    /// Toggle play/pause (e.g. space bar).
     pub fn toggle_pause(&self) {
         self.send(Command::TogglePause);
     }
@@ -158,54 +156,54 @@ impl Player {
     pub fn previous(&self) {
         self.send(Command::Previous);
     }
-    /// Spulen auf einen Anteil des Titels (0.0 … 1.0).
+    /// Seek to a fraction of the track (0.0 … 1.0).
     pub fn seek(&self, fraction: f64) {
         self.send(Command::Seek(fraction));
     }
-    /// Um einige Sekunden vor (positiv) oder zurück (negativ) spulen.
+    /// Seek forward (positive) or back (negative) by some seconds.
     pub fn seek_by(&self, seconds: f64) {
         self.send(Command::SeekBy(seconds));
     }
-    /// Lautstärke 0.0 … 1.0.
+    /// Volume 0.0 … 1.0.
     pub fn set_volume(&self, volume: f32) {
         self.send(Command::SetVolume(volume));
     }
-    /// Spektrum-Meldungen ein- oder ausschalten (aus = spart Rechenzeit,
-    /// z. B. wenn die Anzeige nicht sichtbar ist). Standard: aus.
+    /// Switch spectrum messages on or off (off = saves computing time, e.g. when the display is
+    /// not visible). Default: off.
     pub fn set_spectrum(&self, enabled: bool) {
         self.send(Command::SetSpectrum(enabled));
     }
-    /// Zufallswiedergabe ein/aus.
+    /// Shuffle on/off.
     pub fn set_shuffle(&self, enabled: bool) {
         self.send(Command::SetShuffle(enabled));
     }
-    /// Wiederholen: aus, ganze Playlist oder ein Titel.
+    /// Repeat: off, whole playlist or one track.
     pub fn set_repeat(&self, mode: RepeatMode) {
         self.send(Command::SetRepeat(mode));
     }
-    /// Equalizer einstellen – wirkt sofort, auch auf den laufenden Titel.
+    /// Set the equalizer – takes effect immediately, also on the current track.
     pub fn set_equalizer(&self, settings: EqSettings) {
         self.send(Command::SetEqualizer(settings));
     }
-    /// Balance links/rechts (-1 … 1).
+    /// Balance left/right (-1 … 1).
     pub fn set_balance(&self, balance: f32) {
         self.send(Command::SetBalance(balance));
     }
-    /// Quelle für Titel, die keine Dateien sind (Jellyfin …).
+    /// Source for tracks that are not files (Jellyfin …).
     pub fn set_resolver(&self, resolver: Resolver) {
         self.send(Command::SetResolver(resolver));
     }
-    /// Gleiche Lautstärke (ReplayGain) – wirkt sofort, auch auf den laufenden Titel.
+    /// Even volume (ReplayGain) – takes effect immediately, also on the current track.
     pub fn set_replay_gain(&self, mode: ReplayGainMode) {
         self.send(Command::SetReplayGain(mode));
     }
-    /// Titel `index` pausiert an Stelle `position` (Sekunden) bereitlegen –
-    /// zum Fortsetzen nach dem Start. Play spielt dann von dort weiter.
+    /// Prepare track `index` paused at `position` (seconds) – for resuming after startup. Play
+    /// then continues from there.
     pub fn cue(&self, index: u32, position: f64) {
         self.send(Command::Cue(index, position));
     }
-    /// Titel, Zustand und Stelle noch einmal melden – für eine Oberfläche, die
-    /// sich neu geladen hat. An der Wiedergabe ändert sich nichts.
+    /// Report track, state and position once more – for a user interface that has reloaded. The
+    /// playback itself does not change.
     pub fn announce(&self) {
         self.send(Command::Announce);
     }
@@ -218,7 +216,7 @@ impl Drop for Player {
 }
 
 // ---------------------------------------------------------------------------
-// Audio-Thread
+// Audio thread
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Copy)]
@@ -229,30 +227,30 @@ enum Direction {
 
 struct AudioThread {
     on_event: Box<dyn Fn(PlayerEvent) + Send>,
-    /// Ausgabegerät – wird erst beim ersten Abspielen geöffnet.
+    /// Output device – only opened when something is played for the first time.
     device: Option<rodio::MixerDeviceSink>,
-    /// Der aktuell spielende Titel.
+    /// The track currently playing.
     sink: Option<rodio::Player>,
     tracks: Vec<Track>,
     order: PlayOrder,
     repeat: RepeatMode,
     current: Option<usize>,
-    /// Wurde der laufende Titel aus der Liste entfernt, geht es hier weiter.
+    /// If the current track was removed from the list, playback continues here.
     resume_at: Option<usize>,
-    /// Länge des laufenden Titels (gilt auch, wenn er aus der Liste entfernt wurde).
+    /// Length of the current track (also valid if it was removed from the list).
     playing_duration: Option<f64>,
-    /// Startstelle beim Fortsetzen: Der Decoder beginnt dort, die Ausgabe zählt ab 0.
+    /// Start position when resuming: the decoder starts there, the output counts from 0.
     pos_offset: f64,
     state: PlaybackState,
     volume: f32,
     last_position: Instant,
-    /// Mithör-Puffer für die Spektrum-Anzeige.
+    /// Listening buffer for the spectrum display.
     tap: SharedTap,
-    /// Equalizer-Einstellungen (gelten für jeden Titel).
+    /// Equalizer settings (apply to every track).
     eq: SharedEq,
     analyzer: Option<Analyzer>,
     last_spectrum: Instant,
-    /// Gleiche Lautstärke: Einstellung und Angaben des laufenden Titels.
+    /// Even volume: setting and values of the current track.
     rg_mode: ReplayGainMode,
     rg_gains: Gains,
     resolver: Option<Resolver>,
@@ -286,7 +284,7 @@ impl AudioThread {
 
     fn run(mut self, rx: Receiver<Command>) {
         loop {
-            // Läuft nichts, schläft der Thread, bis ein Befehl kommt.
+            // If nothing is playing, the thread sleeps until a command arrives.
             let received = if self.state == PlaybackState::Playing {
                 rx.recv_timeout(TICK)
             } else {
@@ -324,7 +322,7 @@ impl AudioThread {
             }
             Command::Play => match self.state {
                 PlaybackState::Paused => self.resume(),
-                // Wie bei den klassischen Playern: Play während der Wiedergabe startet neu.
+                // As in the classic players: play during playback starts over.
                 PlaybackState::Playing => self.seek_to(0.0),
                 PlaybackState::Stopped => self.play_start(),
             },
@@ -379,7 +377,7 @@ impl AudioThread {
                 self.apply_volume();
             }
             Command::SetSpectrum(enabled) => {
-                // Der Analyzer wird erst gebraucht, wenn jemand zuschaut.
+                // The analyzer is only needed once somebody is watching.
                 if enabled && self.analyzer.is_none() {
                     self.analyzer = Some(Analyzer::new());
                 } else if !enabled {
@@ -390,7 +388,7 @@ impl AudioThread {
                 if on != self.order.shuffle() {
                     self.order.set_shuffle(on, self.current);
                 }
-                self.apply_volume(); // "Automatisch" hängt vom Zufall ab
+                self.apply_volume(); // "Automatic" depends on shuffle
                 self.emit_modes();
             }
             Command::SetRepeat(mode) => {
@@ -412,7 +410,7 @@ impl AudioThread {
             Command::Announce => {
                 let playing = self.sink.is_some().then_some(self.current).flatten();
                 if let Some((index, track)) = playing.and_then(|i| Some((i, self.tracks.get(i)?.clone()))) {
-                    // "resumed": derselbe Titel wie zuvor, kein neuer Eintrag im Verlauf
+                    // "resumed": the same track as before, no new history entry
                     self.emit(PlayerEvent::TrackChanged { index: index as u32, track: Box::new(track), resumed: true });
                 }
                 self.emit_state();
@@ -422,7 +420,7 @@ impl AudioThread {
         }
     }
 
-    /// Regelmäßig: Titelende erkennen, Position melden.
+    /// Regularly: detect the end of the track, report the position.
     fn tick(&mut self) {
         if self.state != PlaybackState::Playing {
             return;
@@ -448,7 +446,7 @@ impl AudioThread {
 
     fn on_track_finished(&mut self) {
         let Some(cur) = self.current else {
-            // Der Titel war aus der Liste entfernt worden: an seiner Stelle weiter.
+            // The track had been removed from the list: continue at its place.
             match self.take_resume() {
                 Some(i) => self.play_from(i, Direction::Forward),
                 None if self.repeat == RepeatMode::All && !self.tracks.is_empty() => self.play_start(),
@@ -462,7 +460,7 @@ impl AudioThread {
         }
         match self.order.next(cur, self.repeat == RepeatMode::All) {
             Some(next) => self.play_from(next, Direction::Forward),
-            None => self.stop(), // Ende der Playlist
+            None => self.stop(), // End of the playlist
         }
     }
 
@@ -477,8 +475,8 @@ impl AudioThread {
         let len = self.tracks.len();
         self.order.remap(|i| mapping.get(i).copied().flatten(), len, self.current);
         if self.current.is_none() && self.sink.is_some() {
-            // Laufender Titel wurde entfernt: Er spielt zu Ende, danach geht es
-            // mit dem Titel weiter, der jetzt an seiner Stelle steht.
+            // The current track was removed: it plays to the end, then playback continues with
+            // the track that is now in its place.
             self.resume_at = old_index.map(|i| i.min(len.saturating_sub(1))).filter(|_| len > 0);
         } else if self.current.is_some() {
             self.resume_at = None;
@@ -490,12 +488,12 @@ impl AudioThread {
         self.resume_at.take().filter(|&i| i < self.tracks.len())
     }
 
-    /// Am Ende/Anfang der Playlist weitermachen? (Vor/Zurück per Hand)
+    /// Continue at the end/beginning of the playlist? (next/previous by hand)
     fn wraps(&self) -> bool {
         self.repeat != RepeatMode::Off
     }
 
-    /// Play im gestoppten Zustand: aktuellen Titel, sonst den ersten der Reihenfolge.
+    /// Play while stopped: the current track, otherwise the first one of the order.
     fn play_start(&mut self) {
         if let Some(start) = self.current.or_else(|| self.order.first()) {
             self.play_from(start, Direction::Forward);
@@ -506,7 +504,7 @@ impl AudioThread {
         self.emit(PlayerEvent::Modes { shuffle: self.order.shuffle(), repeat: self.repeat });
     }
 
-    /// Spielt ab `start`; unspielbare Titel werden in `direction` übersprungen.
+    /// Plays from `start`; unplayable tracks are skipped in `direction`.
     fn play_from(&mut self, start: usize, direction: Direction) {
         let count = self.tracks.len();
         if count == 0 || start >= count {
@@ -519,7 +517,7 @@ impl AudioThread {
                 Err(TrackError::Output) => return,
                 Err(TrackError::Decode) => {}
             }
-            // Unspielbar → in derselben Richtung den nächsten probieren.
+            // Unplayable → try the next one in the same direction.
             let wrap = self.wraps();
             let step = match direction {
                 Direction::Forward => self.order.next(index, wrap),
@@ -533,7 +531,7 @@ impl AudioThread {
         self.stop();
     }
 
-    /// Titel starten. `start`: ab dieser Stelle (Sekunden), `paused`: nur bereitlegen.
+    /// Start a track. `start`: from this position (seconds), `paused`: only prepare it.
     fn start_track_at(&mut self, index: usize, start: Option<f64>, paused: bool) -> Result<(), TrackError> {
         self.ensure_output().map_err(|_| TrackError::Output)?;
         self.stop_sink();
@@ -552,7 +550,7 @@ impl AudioThread {
             }
         };
 
-        // Fehlt die Länge aus den Tags, die des Decoders nehmen.
+        // If the tags have no length, use the one from the decoder.
         if track.duration.is_none() {
             track.duration = source.total_duration().map(|d| d.as_secs_f64());
             self.tracks[index].duration = track.duration;
@@ -565,7 +563,8 @@ impl AudioThread {
         }
         self.tracks[index].channels = track.channels;
         self.tracks[index].sample_rate = track.sample_rate;
-        // Fortsetzen: Decoder an die Stelle setzen (klappt das nicht, eben von vorn).
+        // Resuming: move the decoder to the position (if that fails, simply start from the
+        // beginning).
         self.pos_offset = 0.0;
         if let Some(at) = start.filter(|s| s.is_finite() && *s > 0.0) {
             let at = track.duration.map_or(at, |d| at.min((d - 1.0).max(0.0)));
@@ -574,14 +573,14 @@ impl AudioThread {
             }
         }
 
-        let device = self.device.as_ref().expect("Ausgabegerät ist geöffnet");
+        let device = self.device.as_ref().expect("output device is open");
         let sink = rodio::Player::connect_new(device.mixer());
         sink.set_volume(self.output_volume());
         if let Ok(mut buf) = self.tap.lock() {
             buf.clear();
         }
-        // Decoder → hochwertige Umrechnung auf die Rate des Ausgabegeräts → Equalizer
-        // → Mithören fürs Spektrum → Ausgabe
+        // Decoder → high-quality resampling to the rate of the output device → equalizer → tap
+        // for the spectrum → output
         let resampled = Resample::new(source, device.config().sample_rate());
         let equalized = Equalizer::new(resampled, self.eq.clone());
         sink.append(Tap::new(equalized, self.tap.clone()));
@@ -600,9 +599,9 @@ impl AudioThread {
         Ok(())
     }
 
-    /// Tonquelle und ReplayGain-Angaben eines Titels – Datei, heruntergeladen oder Stream.
+    /// Audio source and ReplayGain values of a track – file, downloaded or stream.
     fn open_track(&self, track: &Track) -> Result<(TrackSource, Gains), String> {
-        // Normale Datei – alles andere hat ein Schema wie "jellyfin://"
+        // Normal file – everything else has a scheme such as "jellyfin://"
         if !track.path.to_string_lossy().contains("://") {
             return Ok((open_source(&track.path)?, replaygain::read(&track.path)));
         }
@@ -620,7 +619,7 @@ impl AudioThread {
         }
     }
 
-    /// Lautstärke-Regler × Angleichung (ReplayGain) des laufenden Titels.
+    /// Volume slider × adjustment (ReplayGain) of the current track.
     fn output_volume(&self) -> f32 {
         loudness(self.volume) * self.rg_mode.factor(&self.rg_gains, self.order.shuffle())
     }
@@ -682,7 +681,7 @@ impl AudioThread {
 
     fn seek_to(&mut self, seconds: f64) {
         if let Some(sink) = &self.sink {
-            self.pos_offset = 0.0; // Spulen setzt die Ausgabe auf die echte Stelle
+            self.pos_offset = 0.0; // Seeking sets the output to the real position
             if let Err(e) = sink.try_seek(Duration::from_secs_f64(seconds.max(0.0))) {
                 self.emit(PlayerEvent::Error { message: tr!("Spulen nicht möglich ({e}).", e = e) });
             }
@@ -723,16 +722,16 @@ impl AudioThread {
 }
 
 enum TrackError {
-    /// Kein Ausgabegerät – Weiterprobieren sinnlos.
+    /// No output device – no point in trying further.
     Output,
-    /// Datei nicht abspielbar – nächsten Titel versuchen.
+    /// File cannot be played – try the next track.
     Decode,
 }
 
-/// Tonquelle eines Titels (eingebauter Decoder oder FFmpeg).
+/// Audio source of a track (built-in decoder or FFmpeg).
 type TrackSource = Box<dyn Source + Send>;
 
-/// Öffnet eine Musikdatei zum Abspielen (mit Spul-Unterstützung).
+/// Opens a music file for playback (with seeking support).
 fn open_source(path: &Path) -> Result<TrackSource, String> {
     if crate::ffmpeg::handles(path) {
         return Ok(Box::new(crate::ffmpeg::FfmpegSource::open(path)?));
@@ -753,14 +752,14 @@ fn open_decoder(path: &Path) -> Result<Decoder<BufReader<File>>, String> {
     builder.build().map_err(|e| tr!("Format nicht abspielbar ({e})", e = e))
 }
 
-/// Regler-Stellung (0 … 1) → Verstärkung. Quadratisch, damit sich der Regler
-/// gleichmäßiger anfühlt (das Ohr hört logarithmisch).
+/// Slider position (0 … 1) → gain. Quadratic, so that the slider feels more even (the ear hears
+/// logarithmically).
 fn loudness(volume: f32) -> f32 {
     volume * volume
 }
 
-/// Prüft, ob sich eine Datei decodieren lässt, und liefert ihre Länge.
-/// (Hilfe für Tests und Beispielprogramme – spielt nichts ab.)
+/// Checks whether a file can be decoded and returns its length. (Helper for tests and example
+/// programs – does not play anything.)
 pub fn probe_decodable(path: &Path) -> Result<Option<f64>, String> {
     let decoder = open_source(path)?;
     Ok(decoder.total_duration().map(|d| d.as_secs_f64()))

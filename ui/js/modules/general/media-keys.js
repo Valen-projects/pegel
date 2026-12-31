@@ -1,13 +1,13 @@
 /*
- * Modul: Medientasten der Tastatur (Play/Pause, Vor, Zurück, Stop).
+ * Module: media keys of the keyboard (play/pause, next, previous, stop).
  *
- * Der Rust-Kern meldet sich beim System als Medienspieler an
- * (src-tauri/src/media_keys.rs) und schickt gedrückte Tasten als Ereignis
- * "media". Hier werden sie zu denselben Befehlen wie die Knöpfe im Player.
- * Die Lautstärke-Tasten bleiben beim System.
+ * The Rust core registers with the system as a media player
+ * (src-tauri/src/media_keys.rs) and sends pressed keys as the event "media". Here they
+ * become the same commands as the buttons in the player. The volume keys stay with the
+ * system.
  *
- * Außerdem: "Pausieren, wenn ein anderes Programm abspielt" (Rust:
- * auto_pause.rs) ein- und ausschalten. Gespeichert unter "autoPause".
+ * Also: switch "Pause when another program is playing" (Rust: auto_pause.rs) on and
+ * off. Stored under "autoPause".
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -21,13 +21,13 @@
     next: 'cmd:next',
     previous: 'cmd:prev',
     stop: 'cmd:stop',
-    quit: 'cmd:quit', // "Beenden" aus dem Medien-Bedienfeld des Systems
+    quit: 'cmd:quit', // "Quit" from the media controls of the system
   };
 
   Pegel.modules.register({
     id: 'general.media-keys',
     type: 'general',
-    name: 'Medientasten',
+    name: 'Media keys',
 
     start(ctx) {
       const { platform, events, settings } = ctx;
@@ -36,7 +36,7 @@
 
       function sendAutoPause() {
         if (!available) return;
-        platform.invoke('auto_pause_set', { enabled: autoPause }).catch((err) => console.error('[Pegel] Auto-Pause:', err));
+        platform.invoke('auto_pause_set', { enabled: autoPause }).catch((err) => console.error('[Pegel] Auto pause:', err));
       }
 
       if (available) {

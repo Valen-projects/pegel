@@ -1,19 +1,18 @@
-//! Durchsichtiges Programmfenster ("Trägerfenster").
+//! Transparent program window ("carrier window").
 //!
-//! Pegel öffnet ein randloses, durchsichtiges, bildschirmfüllendes Fenster.
-//! Sichtbar sind darin nur die Pegel-Fenster (Player, Playlist …).
-//! Damit man durch die leeren Stellen hindurch den Desktop und andere
-//! Programme anklicken kann, bekommt das Fenster eine "Klick-Maske":
-//! Nur die Bereiche der sichtbaren Pegel-Fenster nehmen Klicks an.
+//! Pegel opens a borderless, transparent window that fills the screen. Only the Pegel windows
+//! (player, playlist …) are visible in it. So that the desktop and other programs can be
+//! clicked through the empty areas, the window gets a "click mask": only the areas of the
+//! visible Pegel windows accept clicks.
 //!
-//! Die Oberfläche meldet diese Bereiche nach jeder Änderung (siehe
+//! The user interface reports these areas after every change (see
 //! `ui/js/modules/general/overlay.js`).
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 use serde::Deserialize;
 
-/// Ein Rechteck in Fenster-Koordinaten (logische Pixel).
+/// A rectangle in window coordinates (logical pixels).
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct HitRect {
     pub x: i32,
@@ -22,14 +21,14 @@ pub struct HitRect {
     pub height: i32,
 }
 
-/// Setzt die Klick-Maske: Nur innerhalb dieser Rechtecke nimmt das Fenster Klicks an.
-/// Eine leere Liste bedeutet: Das Fenster lässt alle Klicks durch.
+/// Sets the click mask: the window only accepts clicks inside these rectangles. An empty list
+/// means that the window lets all clicks through.
 #[cfg(target_os = "linux")]
 pub fn set_input_regions(window: &tauri::WebviewWindow, regions: &[HitRect]) -> Result<(), String> {
     let window = window.clone();
     let regions = regions.to_vec();
 
-    // GTK darf nur im Haupt-Thread angefasst werden.
+    // GTK may only be touched in the main thread.
     window
         .clone()
         .run_on_main_thread(move || {
@@ -48,15 +47,15 @@ pub fn set_input_regions(window: &tauri::WebviewWindow, regions: &[HitRect]) -> 
         .map_err(|e| e.to_string())
 }
 
-/// Windows: Das Fenster bekommt eine "Fensterform" (Region) aus den Rechtecken.
-/// Außerhalb davon existiert das Fenster für Windows gar nicht – Klicks gehen
-/// an das, was darunter liegt (Desktop, Taskleiste, andere Programme).
+/// Windows: the window gets a "window shape" (region) made of the rectangles. Outside of it,
+/// the window does not exist for Windows at all – clicks go to whatever is below (desktop,
+/// taskbar, other programs).
 #[cfg(windows)]
 pub fn set_input_regions(window: &tauri::WebviewWindow, regions: &[HitRect]) -> Result<(), String> {
     use windows_sys::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, SetWindowRgn, RGN_OR};
 
     let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
-    // Die Oberfläche rechnet in logischen Pixeln, Windows in echten.
+    // The user interface uses logical pixels, Windows uses physical ones.
     let scale = window.scale_factor().unwrap_or(1.0);
     let rects: Vec<(i32, i32, i32, i32)> = regions
         .iter()
@@ -79,13 +78,13 @@ pub fn set_input_regions(window: &tauri::WebviewWindow, regions: &[HitRect]) -> 
                     DeleteObject(part);
                 }
             }
-            // Windows übernimmt die Region (nicht selbst freigeben).
+            // Windows takes ownership of the region (do not free it).
             SetWindowRgn(hwnd as _, region, 1);
         })
         .map_err(|e| e.to_string())
 }
 
-/// Auf anderen Systemen gibt es (noch) keine Klick-Maske.
+/// There is no click mask on other systems (yet).
 #[cfg(not(any(target_os = "linux", windows)))]
 pub fn set_input_regions(_window: &tauri::WebviewWindow, _regions: &[HitRect]) -> Result<(), String> {
     Ok(())

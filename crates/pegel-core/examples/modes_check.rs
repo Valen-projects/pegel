@@ -1,5 +1,5 @@
-//! Prüft Zufall und Wiederholen lautlos.
-//! Aufruf: cargo run -p pegel-core --example modes_check -- <Ordner>
+//! Checks shuffle and repeat silently. Usage: cargo run -p pegel-core --example modes_check --
+//! <folder>
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -9,8 +9,8 @@ use std::time::Duration;
 use pegel_core::{LocalFolder, MusicSource, Player, PlayerEvent, RepeatMode};
 
 fn main() {
-    let folder = std::env::args().nth(1).expect("Ordner angeben");
-    let report = LocalFolder::new(folder).load().expect("Ordner lesbar");
+    let folder = std::env::args().nth(1).expect("folder missing");
+    let report = LocalFolder::new(folder).load().expect("folder is readable");
     let (tx, rx) = mpsc::channel();
     let player = Player::spawn(move |ev| {
         let _ = tx.send(ev);
@@ -18,14 +18,14 @@ fn main() {
     let wait_track = |label: &str| loop {
         match rx.recv_timeout(Duration::from_secs(8)) {
             Ok(PlayerEvent::TrackChanged { index, .. }) => {
-                println!("{label}: Titel {index}");
+                println!("{label}: track {index}");
                 return index;
             }
-            Ok(PlayerEvent::Modes { shuffle, repeat }) => println!("  Modi: shuffle={shuffle} repeat={repeat:?}"),
-            Ok(PlayerEvent::TrackFailed { index, .. }) => println!("  übersprungen: {index}"),
+            Ok(PlayerEvent::Modes { shuffle, repeat }) => println!("  Modes: shuffle={shuffle} repeat={repeat:?}"),
+            Ok(PlayerEvent::TrackFailed { index, .. }) => println!("  skipped: {index}"),
             Ok(_) => {}
             Err(_) => {
-                println!("{label}: (nichts mehr – gestoppt)");
+                println!("{label}: (nothing left – stopped)");
                 return u32::MAX;
             }
         }
@@ -33,7 +33,7 @@ fn main() {
     player.set_volume(0.0);
     player.set_playlist(report.tracks);
 
-    println!("--- Zufall an, Wiederholen alle: 9× Vor");
+    println!("--- Shuffle on, repeat all: 9× next");
     player.set_shuffle(true);
     player.set_repeat(RepeatMode::All);
     player.play_index(0);
@@ -42,11 +42,11 @@ fn main() {
         player.next();
         wait_track(&format!("Vor {i}"));
     }
-    println!("--- Zurück");
+    println!("--- Previous");
     player.previous();
-    wait_track("Zurück");
+    wait_track("Previous");
 
-    println!("--- Wiederholen einer: Titel 6 bis zum Ende laufen lassen");
+    println!("--- Repeat one: let track 6 play to the end");
     player.set_shuffle(false);
     player.set_repeat(RepeatMode::One);
     player.play_index(6);
@@ -54,7 +54,7 @@ fn main() {
     player.seek(0.8);
     wait_track("nach Ende");
 
-    println!("--- Wiederholen aus, kein Zufall: letzter Titel bis zum Ende");
+    println!("--- Repeat off, no shuffle: last track to the end");
     player.set_repeat(RepeatMode::Off);
     player.seek(0.8);
     wait_track("nach Ende");

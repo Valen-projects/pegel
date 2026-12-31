@@ -1,10 +1,10 @@
 /*
- * Modul: Updates (nur für das AppImage, siehe src-tauri/src/updater.rs).
+ * Module: updates (only for the AppImage, see src-tauri/src/updater.rs).
  *
- * Kurz nach dem Start fragt Pegel nach, ob es eine neuere Version gibt. Wenn
- * ja: Hinweis in der Anzeige und oben im Menü "Update auf Version … installieren".
- * Wo Pegel sich nicht selbst aktualisieren kann (alles außer dem AppImage),
- * meldet der Kern nie etwas – dann zeigt dieses Modul auch nichts an.
+ * Shortly after startup, Pegel asks whether there is a newer version. If so: a notice
+ * in the display and "Install update to version …" at the top of the menu. Where Pegel
+ * cannot update itself (everything except the AppImage), the core never reports
+ * anything – then this module does not show anything either.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -13,7 +13,7 @@
 
   const { t } = Pegel;
 
-  /** So lange nach dem Start warten (Pegel soll erst in Ruhe hochfahren). */
+  /** Wait this long after startup (Pegel should start up undisturbed first). */
   const CHECK_DELAY_MS = 5000;
 
   Pegel.modules.register({
@@ -36,7 +36,7 @@
         try {
           update = await platform.invoke('update_check');
         } catch (err) {
-          console.warn('[Pegel] Nach Updates suchen fehlgeschlagen:', err);
+          console.warn('[Pegel] Checking for updates failed:', err);
           update = null;
         }
         if (update) notice(t('Neue Version {version} verfügbar – Menü → Update installieren', { version: update.version }));
@@ -47,7 +47,7 @@
         installing = true;
         notice(t('Update auf Version {version} wird geladen …', { version: update.version }));
         try {
-          await platform.invoke('update_install'); // startet Pegel danach neu
+          await platform.invoke('update_install'); // restarts Pegel afterwards
         } catch (err) {
           installing = false;
           notice(t('Update fehlgeschlagen: {e}', { e: err }));
@@ -62,12 +62,12 @@
       }
 
       return {
-        /** Gefundenes Update oder null. */
+        /** Update that was found, or null. */
         pending: () => (installing ? null : update),
         install,
-        /** Kann sich dieses Paket selbst aktualisieren? (nur das AppImage) */
+        /** Can this package update itself? (only the AppImage) */
         supported: () => supported,
-        /** Beim Start nach neuen Versionen suchen? */
+        /** Check for new versions at startup? */
         searching,
         setSearching(on) {
           settings.set('updateCheck', Boolean(on));

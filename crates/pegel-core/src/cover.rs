@@ -1,12 +1,12 @@
-//! Cover-Bilder finden und verkleinern.
+//! Finding cover images and scaling them down.
 //!
-//! Reihenfolge:
-//! 1. ins Musikstück eingebettetes Bild (bevorzugt das Vorderseiten-Cover),
-//! 2. ein Bild im selben Ordner: `cover`, `folder`, `front`, `album`,
-//!    `albumart` … (.jpg, .jpeg, .png), sonst ein Bild mit "cover" oder "front"
-//!    im Namen.
+//! Order:
+//! 1. image embedded in the track (front cover preferred),
+//! 2. an image in the same folder: `cover`, `folder`, `front`, `album`,
+//!    `albumart` … (.jpg, .jpeg, .png), otherwise an image with "cover" or "front"
+//!    in its name.
 //!
-//! [`thumbnail`] macht daraus ein kleines JPEG für die Anzeige.
+//! [`thumbnail`] turns it into a small JPEG for display.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -18,22 +18,22 @@ use lofty::picture::PictureType;
 use lofty::prelude::*;
 use lofty::probe::Probe;
 
-/// Größer lesen wir kein Bild (schützt vor kaputten Dateien).
+/// We never read an image larger than this (protects against broken files).
 const MAX_IMAGE_BYTES: u64 = 20 * 1024 * 1024;
 const IMAGE_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png"];
-/// Übliche Namen für Cover-Dateien, in dieser Reihenfolge.
+/// Common names for cover files, in this order.
 const NAMES: &[&str] = &["cover", "folder", "front", "album", "albumart", "albumartlarge", "thumb", "albumartsmall"];
 
-/// Woher das Cover kommt.
+/// Where the cover comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CoverSource {
-    /// Im Musikstück eingebettet
+    /// Embedded in the track
     Embedded(PathBuf),
-    /// Bilddatei im Ordner
+    /// Image file in the folder
     File(PathBuf),
 }
 
-/// Cover zu einem Musikstück suchen: Quelle und Bilddaten.
+/// Find the cover for a track: source and image data.
 pub fn find(track: &Path) -> Option<(CoverSource, Vec<u8>)> {
     if let Some(bytes) = embedded(track) {
         return Some((CoverSource::Embedded(track.to_path_buf()), bytes));
@@ -43,7 +43,7 @@ pub fn find(track: &Path) -> Option<(CoverSource, Vec<u8>)> {
     Some((CoverSource::File(file), bytes))
 }
 
-/// Eingebettetes Bild (Vorderseite bevorzugt, sonst das erste).
+/// Embedded image (front cover preferred, otherwise the first one).
 pub fn embedded(track: &Path) -> Option<Vec<u8>> {
     let tagged = Probe::open(track).ok()?.options(ParseOptions::new().read_cover_art(true)).read().ok()?;
     let pictures: Vec<_> = tagged.tags().iter().flat_map(|t| t.pictures()).collect();
@@ -55,7 +55,7 @@ pub fn embedded(track: &Path) -> Option<Vec<u8>> {
     (!data.is_empty()).then(|| data.to_vec())
 }
 
-/// Bilddatei im Ordner nach den üblichen Namen.
+/// Image file in the folder, by the common names.
 pub fn folder_image(dir: &Path) -> Option<PathBuf> {
     let mut images: Vec<(String, PathBuf)> = std::fs::read_dir(dir)
         .ok()?
@@ -71,7 +71,7 @@ pub fn folder_image(dir: &Path) -> Option<PathBuf> {
             Some((stem, p))
         })
         .collect();
-    images.sort_by(|a, b| a.1.cmp(&b.1)); // feste Reihenfolge
+    images.sort_by(|a, b| a.1.cmp(&b.1)); // fixed order
     for name in NAMES {
         if let Some((_, p)) = images.iter().find(|(stem, _)| stem == name) {
             return Some(p.clone());
@@ -83,8 +83,8 @@ pub fn folder_image(dir: &Path) -> Option<PathBuf> {
         .map(|(_, p)| p)
 }
 
-/// Bild entpacken, aber nur bis zu einer festen Größe. Eine winzige Datei kann
-/// sonst ein riesiges Bild enthalten und den Arbeitsspeicher füllen.
+/// Decode the image, but only up to a fixed size. Otherwise a tiny file could contain a huge
+/// image and fill up the memory.
 pub(crate) fn decode_limited(bytes: &[u8], max_side: u32, max_memory: u64) -> Option<image::DynamicImage> {
     let mut reader = image::ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?;
     let mut limits = image::Limits::default();
@@ -103,7 +103,7 @@ fn read_limited(path: &Path) -> Option<Vec<u8>> {
     std::fs::read(path).ok()
 }
 
-/// Verkleinertes Bild (längste Seite höchstens `max` Bildpunkte) als JPEG.
+/// Scaled-down image (longest side at most `max` pixels) as JPEG.
 pub fn thumbnail(bytes: &[u8], max: u32) -> Option<Vec<u8>> {
     let img = decode_limited(bytes, 12_000, 256 * 1024 * 1024)?;
     let img = if img.width() > max || img.height() > max {
@@ -173,6 +173,6 @@ mod tests {
         let small = thumbnail(&png(50, 50), 200).unwrap();
         assert_eq!(image::load_from_memory(&small).unwrap().width(), 50);
         assert!(thumbnail(b"kaputt", 200).is_none());
-        assert!(decode_limited(&png(300, 10), 200, 1 << 20).is_none(), "zu breit");
+        assert!(decode_limited(&png(300, 10), 200, 1 << 20).is_none(), "too wide");
     }
 }

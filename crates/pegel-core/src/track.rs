@@ -1,4 +1,4 @@
-//! Ein Titel ("Track") – so, wie ihn jede Musikquelle liefert.
+//! A track – as provided by every music source.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -6,38 +6,38 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-/// Ein Musiktitel mit allen Infos, die die Oberfläche anzeigt.
+/// A track with all the information shown by the user interface.
 ///
-/// Der Dateipfad bleibt im Kern (`#[serde(skip)]`) – die Oberfläche spricht
-/// Titel nur über ihre `id` an.
+/// The file path stays in the core (`#[serde(skip)]`) – the user interface addresses tracks
+/// only by their `id`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Track {
-    /// Position in der Liste (0, 1, 2 …)
+    /// Position in the list (0, 1, 2 …)
     pub id: u32,
-    /// Speicherort – nur für den Kern
+    /// Location – only for the core
     #[serde(skip)]
     pub path: PathBuf,
-    /// Dateiname, z. B. "01 - Lied.flac"
+    /// File name, e.g. "01 - Song.flac"
     pub file_name: String,
-    /// Titel (aus den Tags oder aus dem Dateinamen)
+    /// Title (from the tags or from the file name)
     pub title: String,
     pub artist: Option<String>,
     pub album: Option<String>,
     pub track_number: Option<u32>,
-    /// CD-Nummer bei Alben mit mehreren CDs
+    /// Disc number for albums with several discs
     pub disc_number: Option<u32>,
     pub genre: Option<String>,
-    /// Erscheinungsjahr
+    /// Release year
     pub year: Option<u32>,
-    /// Länge in Sekunden
+    /// Length in seconds
     pub duration: Option<f64>,
-    /// Format, z. B. "MP3", "FLAC"
+    /// Format, e.g. "MP3", "FLAC"
     pub format: String,
     /// Bitrate in kbit/s
     pub bitrate_kbps: Option<u32>,
-    /// Abtastrate in Hz, z. B. 44100
+    /// Sample rate in Hz, e.g. 44100
     pub sample_rate: Option<u32>,
-    /// 1 = Mono, 2 = Stereo …
+    /// 1 = mono, 2 = stereo …
     pub channels: Option<u8>,
 }

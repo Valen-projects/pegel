@@ -1,15 +1,14 @@
-//! Musik von einem Jellyfin-Server.
+//! Music from a Jellyfin server.
 //!
-//! - **Anmelden** mit Server-Adresse, Benutzername und Passwort. Gemerkt wird
-//!   nur der Zugangsschlüssel (Token), den Jellyfin dafür ausstellt – nie das
-//!   Passwort.
-//! - **Titel laden:** alle Musikstücke des Benutzers, als [`Track`]s. Ihr
-//!   `path` ist eine Pseudo-Adresse `jellyfin://<id>` (siehe [`item_id`]).
-//! - **Streamen:** [`stream_url`] liefert die **Originaldatei** (z. B. FLAC
-//!   unverändert, nicht umgewandelt).
-//! - **Herunterladen:** [`download`] speichert die Originaldatei als
-//!   `<Ordner>/<Interpret>/<Album>/<Nr> - <Titel>.<endung>`.
-//! - **Cover:** [`image`] holt das Albumbild.
+//! - **Sign in** with server address, user name and password. Only the access
+//!   key (token) issued by Jellyfin is stored – never the password.
+//! - **Load tracks:** all music of the user, as [`Track`]s. Their `path` is a
+//!   pseudo address `jellyfin://<id>` (see [`item_id`]).
+//! - **Stream:** [`stream_url`] provides the **original file** (e.g. FLAC
+//!   unchanged, not converted).
+//! - **Download:** [`download`] saves the original file as
+//!   `<folder>/<artist>/<album>/<no> - <title>.<extension>`.
+//! - **Cover:** [`image`] fetches the album image.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -23,41 +22,41 @@ use crate::i18n::t;
 use crate::tr;
 use crate::track::Track;
 
-/// Anfang der Pseudo-Pfade für Jellyfin-Titel.
+/// Beginning of the pseudo paths for Jellyfin tracks.
 pub const SCHEME: &str = "jellyfin://";
-/// So viele Einträge je Anfrage.
+/// Number of entries per request.
 const PAGE: usize = 1000;
 const CLIENT: &str = "Pegel";
 
-/// Angemeldete Verbindung.
+/// Signed-in connection.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
-    /// Basis-Adresse ohne "/" am Ende, z. B. `http://192.168.1.10:8096`
+    /// Base address without a trailing "/", e.g. `http://192.168.1.10:8096`
     pub server: String,
     pub server_name: String,
     pub user_id: String,
     pub user_name: String,
     pub token: String,
-    /// Kennung dieses Geräts (bleibt gleich, Jellyfin zeigt sie unter "Geräte")
+    /// Id of this device (stays the same, Jellyfin shows it under "Devices")
     pub device_id: String,
 }
 
-/// Zusatzangaben eines Titels, die nicht in [`Track`] passen.
+/// Additional data of a track that does not fit into [`Track`].
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Extra {
     pub item_id: String,
     pub album_id: Option<String>,
-    /// Bild für das Cover: eigenes Bild des Titels, sonst das des Albums
+    /// Image for the cover: the track's own image, otherwise the one of the album
     pub image_item: Option<String>,
-    /// Dateiendung des Originals (für den Download)
+    /// File extension of the original (for the download)
     pub extension: String,
-    /// Vom Server gemessene Lautstärke-Angleichung (dB), falls vorhanden
+    /// Volume adjustment measured by the server (dB), if available
     pub normalization_gain: Option<f32>,
 }
 
-/// Fehler im Umgang mit dem Server – mit verständlicher Meldung.
+/// Errors when dealing with the server – with an understandable message.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Error(pub String);
 
@@ -105,7 +104,7 @@ fn auth_header(device_id: &str, token: Option<&str>) -> String {
     h
 }
 
-/// Adresse vereinheitlichen: Schema ergänzen, "/" am Ende weg, "/web/…" weg.
+/// Normalise the address: add the scheme, strip the trailing "/" and "/web/…".
 pub fn normalize_server(input: &str) -> Result<String, Error> {
     let mut s = input.trim().to_string();
     if s.is_empty() {
@@ -123,8 +122,8 @@ pub fn normalize_server(input: &str) -> Result<String, Error> {
     Ok(s)
 }
 
-/// Läuft die Verbindung unverschlüsselt (http://) zu einem Server außerhalb des
-/// Heimnetzes? Dann könnten Passwort und Zugangsschlüssel unterwegs mitgelesen werden.
+/// Is the connection to a server outside the home network unencrypted (http://)? Then password
+/// and access key could be read on the way.
 pub fn insecure(server: &str) -> bool {
     let Some(rest) = server.strip_prefix("http://") else { return false };
     let host_port = rest.split(['/', '?', '#']).next().unwrap_or("");
@@ -141,12 +140,12 @@ pub fn insecure(server: &str) -> bool {
             std::net::IpAddr::V6(v6) => !(v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00 || (v6.segments()[0] & 0xffc0) == 0xfe80),
         };
     }
-    // Namen im Heimnetz: ohne Punkt ("nas") oder mit typischer Heimnetz-Endung
+    // Names in the home network: without a dot ("nas") or with a typical home network suffix
     let local = ["localhost", ".local", ".lan", ".home", ".internal", ".fritz.box", ".home.arpa"];
     !(!host.contains('.') || local.iter().any(|l| host == l.trim_start_matches('.') || host.ends_with(l)))
 }
 
-/// Neue zufällige Gerätekennung.
+/// New random device id.
 pub fn new_device_id() -> String {
     use std::collections::hash_map::RandomState;
     use std::hash::{BuildHasher, Hasher};
@@ -178,7 +177,7 @@ struct PublicInfo {
     server_name: String,
 }
 
-/// Anmelden. Liefert die Verbindung (mit Token).
+/// Sign in. Returns the connection (with token).
 pub fn login(server: &str, user: &str, password: &str, device_id: &str) -> Result<Session, Error> {
     let server = normalize_server(server)?;
     let a = agent(Some(Duration::from_secs(20)));
@@ -210,7 +209,7 @@ pub fn login(server: &str, user: &str, password: &str, device_id: &str) -> Resul
     })
 }
 
-/// Abmelden (Token beim Server ungültig machen). Fehler sind egal.
+/// Sign out (invalidate the token on the server). Errors do not matter.
 pub fn logout(session: &Session) {
     let _ = agent(Some(Duration::from_secs(5)))
         .post(format!("{}/Sessions/Logout", session.server))
@@ -218,12 +217,12 @@ pub fn logout(session: &Session) {
         .send_empty();
 }
 
-/// Ist der Server gerade erreichbar? (kurze Prüfung, höchstens 3 Sekunden)
+/// Is the server reachable right now? (quick check, at most 3 seconds)
 pub fn reachable(session: &Session) -> bool {
     agent(Some(Duration::from_secs(3))).get(format!("{}/System/Ping", session.server)).call().is_ok()
 }
 
-// --- Titel laden ---------------------------------------------------------------
+// --- Loading tracks ------------------------------------------------------------
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -278,7 +277,7 @@ fn clean(s: Option<String>) -> Option<String> {
     s.map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
 }
 
-/// Dateiendung des Originals (aus dem Server-Pfad, sonst aus dem Container).
+/// File extension of the original (from the server path, otherwise from the container).
 fn extension_of(item: &Item) -> String {
     let source = item.media_sources.first();
     let from_path = source
@@ -294,7 +293,8 @@ fn extension_of(item: &Item) -> String {
                 if c.contains("m4a") { "m4a".into() } else { c.split(',').next().unwrap_or("").to_string() }
             })
         })
-        // Nur Buchstaben und Ziffern: Die Endung kommt vom Server und wird Teil des Dateinamens.
+        // Letters and digits only: the extension comes from the server and becomes part of the
+        // file name.
         .filter(|e| !e.is_empty() && e.len() <= 5 && e.chars().all(|c| c.is_ascii_alphanumeric()))
         .unwrap_or_else(|| "audio".into())
 }
@@ -333,14 +333,13 @@ fn to_track(item: Item) -> (Track, Extra) {
     (track, extra)
 }
 
-/// Sieht aus wie eine Jellyfin-Kennung? (Nur Buchstaben, Ziffern, "-".)
-/// Kennungen kommen vom Server und landen in Adressen und Dateinamen –
-/// alles andere wird abgelehnt.
+/// Does this look like a Jellyfin id? (Only letters, digits, "-".) Ids come from the server and
+/// end up in addresses and file names – anything else is rejected.
 pub fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
-/// Alle Musikstücke des Benutzers. `progress(geladen, gesamt)` wird je Seite aufgerufen.
+/// All music of the user. `progress(loaded, total)` is called for each page.
 pub fn fetch_tracks(session: &Session, mut progress: impl FnMut(usize, usize)) -> Result<Vec<(Track, Extra)>, Error> {
     let a = agent(Some(Duration::from_secs(120)));
     let mut out = Vec::new();
@@ -377,19 +376,19 @@ pub fn fetch_tracks(session: &Session, mut progress: impl FnMut(usize, usize)) -
     Ok(out)
 }
 
-// --- Streamen, Bilder, Herunterladen ---------------------------------------------
+// --- Streaming, images, downloads ------------------------------------------------
 
-/// Jellyfin-Kennung aus einem Pseudo-Pfad `jellyfin://<id>`.
+/// Jellyfin id from a pseudo path `jellyfin://<id>`.
 pub fn item_id(path: &Path) -> Option<&str> {
     path.to_str()?.strip_prefix(SCHEME).filter(|id| valid_id(id))
 }
 
-/// Adresse der Originaldatei zum Abspielen.
+/// Address of the original file for playback.
 pub fn stream_url(session: &Session, item_id: &str) -> String {
     format!("{}/Audio/{item_id}/stream?static=true&api_key={}", session.server, session.token)
 }
 
-/// Bild eines Eintrags (Titel oder Album), längste Seite `max`.
+/// Image of an entry (track or album), longest side `max`.
 pub fn image(session: &Session, item_id: &str, max: u32) -> Result<Vec<u8>, Error> {
     if !valid_id(item_id) {
         return Err(Error(tr!("Ungültige Kennung.")));
@@ -405,7 +404,7 @@ pub fn image(session: &Session, item_id: &str, max: u32) -> Result<Vec<u8>, Erro
     body.body_mut().with_config().limit(20 * 1024 * 1024).read_to_vec().map_err(|e| Error(e.to_string()))
 }
 
-/// Für Datei- und Ordnernamen ungeeignete Zeichen ersetzen.
+/// Replace characters that are unsuitable for file and folder names.
 pub fn safe_name(s: &str) -> String {
     let mut out: String = s
         .chars()
@@ -415,21 +414,21 @@ pub fn safe_name(s: &str) -> String {
     if out.is_empty() {
         out = "_".into();
     }
-    // Unter Windows verbotene Gerätenamen (CON, NUL, COM1 …) entschärfen
+    // Defuse device names that are forbidden on Windows (CON, NUL, COM1 …)
     let stem = out.split('.').next().unwrap_or("").trim().to_ascii_uppercase();
     let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
         || ((stem.starts_with("COM") || stem.starts_with("LPT")) && stem.len() == 4 && stem.as_bytes()[3].is_ascii_digit());
     if reserved {
         out.insert(0, '_');
     }
-    // Sehr lange Namen kürzen (Dateisysteme erlauben meist 255 Byte)
+    // Shorten very long names (file systems usually allow 255 bytes)
     while out.len() > 120 {
         out.pop();
     }
     out
 }
 
-/// Ziel-Datei eines Downloads: `<dir>/<Interpret>/<Album>/<Nr> - <Titel>.<endung>`.
+/// Target file of a download: `<dir>/<artist>/<album>/<no> - <title>.<extension>`.
 pub fn download_target(dir: &Path, track: &Track, extra: &Extra) -> PathBuf {
     let artist = safe_name(track.artist.as_deref().unwrap_or(t("Unbekannter Interpret")));
     let album = safe_name(track.album.as_deref().unwrap_or(t("Ohne Album")));
@@ -441,8 +440,8 @@ pub fn download_target(dir: &Path, track: &Track, extra: &Extra) -> PathBuf {
     dir.join(artist).join(album).join(format!("{number}{}.{}", safe_name(&track.title), extra.extension))
 }
 
-/// Freien Dateinamen finden: `Titel.flac`, sonst `Titel (2).flac`, `Titel (3).flac` …
-/// So wird nie eine vorhandene Datei überschrieben.
+/// Find a free file name: `Title.flac`, otherwise `Title (2).flac`, `Title (3).flac` … This way
+/// an existing file is never overwritten.
 pub fn free_target(target: &Path) -> PathBuf {
     if !target.exists() {
         return target.to_path_buf();
@@ -455,8 +454,8 @@ pub fn free_target(target: &Path) -> PathBuf {
         .unwrap_or_else(|| target.to_path_buf())
 }
 
-/// Originaldatei herunterladen. `progress(bytes, gesamt)` während des Ladens.
-/// Erst in eine Zwischendatei, dann umbenennen – so entsteht nie eine halbe Datei.
+/// Download the original file. `progress(bytes, total)` during the download. First into a
+/// temporary file, then rename – so there is never half a file.
 pub fn download(session: &Session, item_id: &str, target: &Path, mut progress: impl FnMut(u64, Option<u64>)) -> Result<(), Error> {
     if let Some(dir) = target.parent() {
         std::fs::create_dir_all(dir).map_err(|e| Error(tr!("Ordner nicht anlegbar ({e}).", e = e)))?;
@@ -466,8 +465,8 @@ pub fn download(session: &Session, item_id: &str, target: &Path, mut progress: i
     if !valid_id(item_id) {
         return Err(Error(tr!("Ungültige Kennung.")));
     }
-    // Hat der Server-Verwalter Downloads für diesen Benutzer verboten, halten wir uns daran
-    // (kein Umweg über den Stream).
+    // If the server administrator has forbidden downloads for this user, we respect that (no
+    // detour through the stream).
     let response = match a.get(format!("{}/Items/{item_id}/Download", session.server)).header("Authorization", &auth).call() {
         Ok(r) => r,
         Err(ureq::Error::StatusCode(403)) => {
@@ -495,7 +494,7 @@ pub fn download(session: &Session, item_id: &str, target: &Path, mut progress: i
             return Err(Error(tr!("Download unvollständig.")));
         }
         file.sync_all().ok();
-        // Erst jetzt den endgültigen Namen wählen (vorhandene Dateien bleiben unangetastet).
+        // Choose the final name only now (existing files are left untouched).
         if target.exists() {
             return Err(Error(tr!("Datei existiert schon.")));
         }

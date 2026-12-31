@@ -1,14 +1,13 @@
-//! Automatisch pausieren, wenn ein anderes Programm abspielt.
+//! Pause automatically when another program is playing.
 //!
-//! Pegel beobachtet die anderen Medienspieler im System (unter Linux über
-//! MPRIS / D-Bus – dieselbe Schnittstelle, über die auch die Medientasten
-//! laufen). Fängt ein anderes Programm an zu spielen (z. B. ein Video im
-//! Browser), pausiert Pegel. Hält das andere Programm an oder verschwindet
-//! es, spielt Pegel nach kurzer Zeit weiter – aber nur, wenn Pegel selbst
-//! pausiert hatte und man inzwischen nichts anderes gedrückt hat.
+//! Pegel watches the other media players in the system (on Linux through MPRIS / D-Bus – the
+//! same interface that carries the media keys). If another program starts playing (e.g. a video
+//! in the browser), Pegel pauses. If the other program stops or disappears, Pegel continues
+//! after a short time – but only if Pegel had paused by itself and nothing else has been
+//! pressed in the meantime.
 //!
-//! So läuft immer nur eins, und die Medientasten landen beim Richtigen.
-//! Abschaltbar in der Oberfläche (Befehl `auto_pause_set`).
+//! This way only one thing plays at a time, and the media keys reach the right program. Can be
+//! switched off in the user interface (command `auto_pause_set`).
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -18,22 +17,22 @@ use std::sync::{Arc, Mutex};
 use pegel_core::{PlaybackState, PlayerEvent};
 use tauri::{AppHandle, State};
 
-/// So lange muss ein anderes Programm still sein, bis es als "aus" gilt.
-/// Browser melden zwischendurch kurz "pausiert" (Tab-Wechsel, nächstes Video,
-/// Spulen) – solche kurzen Aussetzer sollen nichts auslösen.
+/// How long another program has to be silent before it counts as "off". Browsers briefly report
+/// "paused" in between (switching tabs, next video, seeking) – such short interruptions should
+/// not trigger anything.
 #[cfg(target_os = "linux")]
 const QUIET_DELAY: std::time::Duration = std::time::Duration::from_millis(2000);
 
 #[derive(Default)]
 struct Inner {
     pegel: Option<PlaybackState>,
-    /// Pegel hat sich selbst pausiert und darf später selbst weiterspielen.
+    /// Pegel has paused by itself and may continue by itself later.
     auto_paused: bool,
-    /// Spielt ein anderes Programm (mit Beruhigung, siehe QUIET_DELAY)?
+    /// Is another program playing (debounced, see QUIET_DELAY)?
     others_playing: bool,
-    /// Spielt laut letzter Meldung ein anderes Programm (ohne Beruhigung)?
+    /// Is another program playing according to the latest message (not debounced)?
     raw_others: bool,
-    /// Zählt die Prüfungen auf "still" (eine spätere ersetzt eine frühere).
+    /// Counts the "silent" checks (a later one replaces an earlier one).
     quiet_ticket: u64,
 }
 
@@ -49,13 +48,13 @@ impl AutoPause {
         Arc::new(Self { enabled: AtomicBool::new(true), inner: Mutex::new(Inner::default()) })
     }
 
-    /// Zustand von Pegel mitverfolgen.
+    /// Keep track of Pegel's state.
     pub fn on_player_event(&self, event: &PlayerEvent) {
         if let PlayerEvent::State { state, .. } = event {
             if let Ok(mut i) = self.inner.lock() {
                 i.pegel = Some(*state);
-                // Play oder Stop vom Nutzer (oder unser eigenes Weiterspielen):
-                // ab jetzt nicht mehr von selbst weiterspielen.
+                // Play or stop by the user (or our own resuming): from now on do not continue
+                // by itself any more.
                 if *state != PlaybackState::Paused {
                     i.auto_paused = false;
                 }
@@ -64,7 +63,7 @@ impl AutoPause {
     }
 }
 
-/// Ein- oder ausschalten (aus der Oberfläche).
+/// Switch on or off (from the user interface).
 #[tauri::command]
 pub fn auto_pause_set(auto: State<'_, SharedAutoPause>, enabled: bool) {
     auto.enabled.store(enabled, Ordering::Relaxed);
@@ -75,7 +74,7 @@ pub fn auto_pause_set(auto: State<'_, SharedAutoPause>, enabled: bool) {
     }
 }
 
-/// Beobachtung starten (läuft im Hintergrund, bis Pegel endet).
+/// Start watching (runs in the background until Pegel quits).
 #[cfg(target_os = "linux")]
 pub fn start(app: &AppHandle, auto: SharedAutoPause) {
     let app = app.clone();
@@ -83,7 +82,7 @@ pub fn start(app: &AppHandle, auto: SharedAutoPause) {
         .name("pegel-auto-pause".into())
         .spawn(move || {
             if let Err(e) = linux::watch(app, auto) {
-                eprintln!("[pegel] Andere Medienspieler nicht beobachtbar: {e}");
+                eprintln!("[pegel] Other media players cannot be watched: {e}");
             }
         })
         .ok();
@@ -112,7 +111,7 @@ mod linux {
     const PATH: &str = "/org/mpris/MediaPlayer2";
     const PLAYER_IFACE: &str = "org.mpris.MediaPlayer2.Player";
 
-    /// Stand der anderen Spieler: eindeutiger Bus-Name → "Playing"/"Paused"/"Stopped"
+    /// State of the other players: unique bus name → "Playing"/"Paused"/"Stopped"
     struct Players {
         status: HashMap<String, String>,
         own: Option<String>,
@@ -127,7 +126,7 @@ mod linux {
         let conn = Connection::session()?;
         let dbus = DBusProxy::new(&conn)?;
 
-        // Erst die Regeln, dann der Anfangszustand – so geht nichts verloren.
+        // First the rules, then the initial state – so nothing gets lost.
         let props = MatchRule::builder()
             .msg_type(Type::Signal)
             .interface("org.freedesktop.DBus.Properties")?
@@ -162,7 +161,7 @@ mod linux {
         let players = std::sync::Arc::new(std::sync::Mutex::new(players));
         evaluate(&app, &auto, &players);
 
-        // Spieler kommen und gehen (z. B. Browser-Tab geschlossen).
+        // Players come and go (e.g. browser tab closed).
         {
             let (app, auto, players, conn) = (app.clone(), auto.clone(), players.clone(), conn.clone());
             std::thread::Builder::new()
@@ -191,7 +190,7 @@ mod linux {
                 .ok();
         }
 
-        // Abspiel-Zustand der Spieler
+        // Playback state of the players
         for msg in props_iter {
             let Ok(msg) = msg else { continue };
             let header = msg.header();
@@ -213,7 +212,7 @@ mod linux {
         Ok(())
     }
 
-    /// Entscheiden, ob Pegel pausieren oder weiterspielen soll.
+    /// Decide whether Pegel should pause or continue.
     fn evaluate(app: &AppHandle, auto: &SharedAutoPause, players: &std::sync::Arc<std::sync::Mutex<Players>>) {
         let others = {
             let Ok(p) = players.lock() else { return };
@@ -221,12 +220,12 @@ mod linux {
         };
         let Ok(mut i) = auto.inner.lock() else { return };
         i.raw_others = others;
-        i.quiet_ticket += 1; // jede neue Meldung macht eine laufende Prüfung ungültig
+        i.quiet_ticket += 1; // every new message invalidates a pending check
         if others {
             if i.others_playing {
-                return; // spielte schon (oder nur kurz ausgesetzt)
+                return; // was already playing (or only interrupted briefly)
             }
-            // Ein anderes Programm hat angefangen → Pegel pausiert (wenn es spielt).
+            // Another program has started → Pegel pauses (if it is playing).
             i.others_playing = true;
             if auto.enabled.load(Ordering::Relaxed) && i.pegel == Some(PlaybackState::Playing) {
                 i.auto_paused = true;
@@ -238,7 +237,7 @@ mod linux {
         if !i.others_playing {
             return;
         }
-        // Alle anderen still → erst nach QUIET_DELAY gilt das, dann ggf. weiterspielen.
+        // All others silent → this only counts after QUIET_DELAY, then continue if appropriate.
         let ticket = i.quiet_ticket;
         drop(i);
         let (app, auto) = (app.clone(), auto.clone());
@@ -246,7 +245,7 @@ mod linux {
             std::thread::sleep(QUIET_DELAY);
             let Ok(mut i) = auto.inner.lock() else { return };
             if i.quiet_ticket != ticket || i.raw_others {
-                return; // inzwischen spielt wieder etwas
+                return; // something is playing again in the meantime
             }
             i.others_playing = false;
             let resume = i.auto_paused && i.pegel == Some(PlaybackState::Paused) && auto.enabled.load(Ordering::Relaxed);

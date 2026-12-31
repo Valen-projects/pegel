@@ -1,9 +1,7 @@
-//! Die Playlist: Titel hinzufügen, entfernen, verschieben, sortieren –
-//! und als M3U-Datei speichern bzw. laden.
+//! The playlist: add, remove, move and sort tracks – and save or load it as an M3U file.
 //!
-//! Jeder Titel bekommt eine eindeutige Nummer (`id`), die sich beim
-//! Umsortieren nicht ändert. So weiß die Wiedergabe immer, welcher Titel
-//! gerade läuft, auch wenn sich seine Position verschiebt.
+//! Every track gets a unique number (`id`) that does not change when reordering. This way the
+//! playback always knows which track is playing, even if its position changes.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -13,16 +11,16 @@ use serde::Deserialize;
 
 use crate::track::Track;
 
-/// Wonach sortiert wird.
+/// What to sort by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SortKey {
-    /// Interpret, dann Album, dann Titelnummer
+    /// Artist, then album, then track number
     Artist,
     Title,
-    /// Album, dann Titelnummer
+    /// Album, then track number
     Album,
-    /// Dateipfad (also Ordner für Ordner)
+    /// File path (i.e. folder by folder)
     Path,
 }
 
@@ -56,14 +54,14 @@ impl Playlist {
         }
     }
 
-    /// Ganze Liste ersetzen.
+    /// Replace the whole list.
     pub fn replace(&mut self, mut tracks: Vec<Track>) {
         self.assign_ids(&mut tracks);
         self.tracks = tracks;
     }
 
-    /// Titel einfügen – an Position `at` oder (None) am Ende.
-    /// Liefert die Position des ersten eingefügten Titels.
+    /// Insert tracks – at position `at` or (None) at the end. Returns the position of the first
+    /// inserted track.
     pub fn insert(&mut self, mut tracks: Vec<Track>, at: Option<usize>) -> usize {
         self.assign_ids(&mut tracks);
         let at = at.unwrap_or(self.tracks.len()).min(self.tracks.len());
@@ -71,14 +69,14 @@ impl Playlist {
         at
     }
 
-    /// Titel mit diesen ids entfernen. Liefert die Anzahl.
+    /// Remove the tracks with these ids. Returns how many.
     pub fn remove(&mut self, ids: &[u32]) -> usize {
         let before = self.tracks.len();
         self.tracks.retain(|t| !ids.contains(&t.id));
         before - self.tracks.len()
     }
 
-    /// Titel entfernen, auf die `pred` zutrifft.
+    /// Remove the tracks for which `pred` is true.
     pub fn remove_where(&mut self, pred: impl Fn(&Track) -> bool) -> usize {
         let before = self.tracks.len();
         self.tracks.retain(|t| !pred(t));
@@ -89,8 +87,7 @@ impl Playlist {
         self.tracks.clear();
     }
 
-    /// Titel (in ihrer bisherigen Reihenfolge) vor den Titel `before` schieben;
-    /// `None` = ans Ende.
+    /// Move tracks (in their existing order) before the track `before`; `None` = to the end.
     pub fn move_ids(&mut self, ids: &[u32], before: Option<u32>) {
         if ids.is_empty() {
             return;
@@ -127,7 +124,7 @@ impl Playlist {
 // M3U
 // ---------------------------------------------------------------------------
 
-/// Playlist als M3U-Text (UTF-8, absolute Pfade, mit Titel und Länge).
+/// Playlist as M3U text (UTF-8, absolute paths, with title and length).
 pub fn to_m3u(tracks: &[Track]) -> String {
     let mut out = String::from("#EXTM3U\n");
     for t in tracks {
@@ -136,15 +133,15 @@ pub fn to_m3u(tracks: &[Track]) -> String {
             Some(a) => format!("{a} - {}", t.title),
             None => t.title.clone(),
         };
-        // Zeilenumbrüche im Namen würden die Datei zerstören.
+        // Line breaks in the name would destroy the file.
         let name = name.replace(['\r', '\n'], " ");
         out.push_str(&format!("#EXTINF:{secs},{name}\n{}\n", t.path.display()));
     }
     out
 }
 
-/// Pfade aus einer M3U-Datei. Relative Pfade gelten ab dem Ordner der Datei.
-/// Internet-Adressen (http …) werden übersprungen, `jellyfin://…` bleibt.
+/// Paths from an M3U file. Relative paths start at the folder of the file. Internet addresses
+/// (http …) are skipped, `jellyfin://…` stays.
 pub fn parse_m3u(text: &str, base_dir: &Path) -> Vec<PathBuf> {
     text.lines()
         .map(|l| l.trim().trim_start_matches('\u{feff}'))
@@ -153,21 +150,21 @@ pub fn parse_m3u(text: &str, base_dir: &Path) -> Vec<PathBuf> {
             if let Some(rest) = l.strip_prefix("file://") {
                 return Some(PathBuf::from(percent_decode(rest)));
             }
-            // Titel vom Jellyfin-Server bleiben als Kennung erhalten.
+            // Tracks from the Jellyfin server are kept as an id.
             if l.starts_with(crate::jellyfin::SCHEME) {
                 return Some(PathBuf::from(l));
             }
             if l.contains("://") {
                 return None;
             }
-            // Windows-Trenner aus fremden Playlists vereinheitlichen.
+            // Normalise Windows separators from other playlists.
             let p = PathBuf::from(if cfg!(windows) { l.to_string() } else { l.replace('\\', "/") });
             Some(if p.is_absolute() { p } else { base_dir.join(p) })
         })
         .collect()
 }
 
-/// "%20" → " " usw. (für file://-Adressen).
+/// "%20" → " " etc. (for file:// addresses).
 fn percent_decode(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -239,14 +236,14 @@ mod tests {
     fn move_remove_sort_reverse() {
         let mut p = sample();
         let id = |p: &Playlist, t: &str| p.tracks().iter().find(|x| x.title == t).unwrap().id;
-        // A und C vor B schieben
+        // Move A and C before B
         let (a, b, c) = (id(&p, "A"), id(&p, "B"), id(&p, "C"));
         p.move_ids(&[c, a], Some(b));
         assert_eq!(titles(&p), ["A", "C", "B"]);
         p.move_ids(&[a], None);
         assert_eq!(titles(&p), ["C", "B", "A"]);
         p.sort(SortKey::Artist);
-        assert_eq!(titles(&p), ["C", "B", "A"]); // ohne Interpret zuerst, dann Abba, Zed
+        assert_eq!(titles(&p), ["C", "B", "A"]); // without artist first, then Abba, Zed
         p.sort(SortKey::Path);
         assert_eq!(titles(&p), ["B", "C", "A"]);
         p.reverse();

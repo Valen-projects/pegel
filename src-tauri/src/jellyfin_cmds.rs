@@ -1,17 +1,17 @@
-//! Jellyfin in der App: Anmeldung merken, Titelliste laden und
-//! zwischenspeichern, streamen, herunterladen, Cover.
+//! Jellyfin in the app: remember the sign-in, load and cache the track list, stream, download,
+//! covers.
 //!
-//! Dateien im Datenordner:
-//! - `jellyfin.json` – Verbindung (Server, Benutzer, Token – kein Passwort),
-//!   Download-Ordner, welche Titel heruntergeladen sind
-//! - `jellyfin-cache.json` – zuletzt geladene Titelliste (damit sie sofort da
-//!   ist – auch ohne Verbindung zum Server)
+//! Files in the data folder:
+//! - `jellyfin.json` – connection (server, user, token – no password),
+//!   download folder, which tracks have been downloaded
+//! - `jellyfin-cache.json` – the track list loaded last (so that it is available
+//!   immediately – even without a connection to the server)
 //!
-//! Meldungen an die Oberfläche kommen als Ereignis "jellyfin":
-//! - `{ type: "loading", done, total }`        – Titelliste wird geladen
+//! Messages to the user interface arrive as the event "jellyfin":
+//! - `{ type: "loading", done, total }`        – track list is being loaded
 //! - `{ type: "loaded", version, total }`
 //! - `{ type: "error", message }`
-//! - `{ type: "download", done, total, title }` – Download läuft (Titel `done`+1 von `total`)
+//! - `{ type: "download", done, total, title }` – download running (track `done`+1 of `total`)
 //! - `{ type: "downloaded", ok, failed, message }`
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
@@ -33,7 +33,7 @@ use crate::state::AppState;
 const CONFIG_FILE: &str = "jellyfin.json";
 const CACHE_FILE: &str = "jellyfin-cache.json";
 const CACHE_FORMAT: u32 = 1;
-/// So lange gilt das Ergebnis der Erreichbarkeits-Prüfung.
+/// How long the result of the reachability check is valid.
 const REACHABLE_OK: Duration = Duration::from_secs(20);
 const REACHABLE_FAIL: Duration = Duration::from_secs(10);
 
@@ -43,7 +43,7 @@ struct Config {
     session: Option<Session>,
     device_id: String,
     download_dir: Option<PathBuf>,
-    /// Jellyfin-Kennung → heruntergeladene Datei
+    /// Jellyfin id → downloaded file
     downloads: HashMap<String, PathBuf>,
 }
 
@@ -71,13 +71,13 @@ pub struct Jellyfin {
     loading: AtomicBool,
     queue: Mutex<VecDeque<String>>,
     downloading: AtomicBool,
-    /// Letzte Erreichbarkeits-Prüfung (Zeitpunkt, erreichbar?)
+    /// Latest reachability check (time, reachable?)
     reachable: Mutex<Option<(Instant, bool)>>,
 }
 
 pub type SharedJellyfin = Arc<Jellyfin>;
 
-/// Für die Oberfläche.
+/// For the user interface.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JellyfinView {
@@ -88,11 +88,11 @@ pub struct JellyfinView {
     download_dir: String,
     version: u64,
     tracks: Vec<Track>,
-    /// ids der heruntergeladenen Titel
+    /// ids of the downloaded tracks
     downloaded: Vec<u32>,
     loading: bool,
     downloading: bool,
-    /// Unverschlüsselt (http://) zu einem Server außerhalb des Heimnetzes
+    /// Unencrypted (http://) to a server outside the home network
     insecure: bool,
 }
 
@@ -117,8 +117,8 @@ fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        // Enthält den Zugangsschlüssel – von Anfang an nur für den eigenen Benutzer lesbar
-        // (nicht erst anlegen und danach die Rechte ändern).
+        // Contains the access key – readable only for this user from the very beginning (not
+        // created first and restricted afterwards).
         options.mode(0o600);
     }
     let mut file = options.open(&tmp)?;
@@ -135,7 +135,7 @@ impl Inner {
         self.by_item.clear();
         for (i, (mut t, e)) in items.into_iter().enumerate() {
             t.id = i as u32;
-            // Der Pfad wird nicht mitgespeichert – aus der Kennung neu bilden.
+            // The path is not stored – rebuild it from the id.
             t.path = PathBuf::from(format!("{}{}", jellyfin::SCHEME, e.item_id));
             self.by_item.insert(e.item_id.clone(), i);
             self.tracks.push(t);
@@ -162,7 +162,7 @@ impl Jellyfin {
             config.download_dir = default_download_dir;
         }
         let mut inner = Inner { config, version: 1, ..Default::default() };
-        // Zwischengespeicherte Titelliste – nur, wenn sie zur Anmeldung passt.
+        // Cached track list – only if it belongs to the current sign-in.
         if let Some(session) = inner.config.session.clone() {
             let cache: Option<CacheFile> = std::fs::read_to_string(data_dir.join(CACHE_FILE)).ok().and_then(|t| serde_json::from_str(&t).ok());
             if let Some(c) = cache.filter(|c| c.format == CACHE_FORMAT && c.server == session.server && c.user_id == session.user_id) {
@@ -182,7 +182,7 @@ impl Jellyfin {
     fn save_config(&self, inner: &Inner) {
         if let Ok(text) = serde_json::to_string_pretty(&inner.config) {
             if let Err(e) = write_private(&self.data_dir.join(CONFIG_FILE), &text) {
-                eprintln!("[pegel] Jellyfin-Einstellungen nicht speicherbar: {e}");
+                eprintln!("[pegel] Jellyfin settings cannot be saved: {e}");
             }
         }
     }
@@ -221,14 +221,14 @@ impl Jellyfin {
         })
     }
 
-    /// Titel zu einem Pseudo-Pfad (für das Wiederherstellen der Playlist).
+    /// Tracks for a pseudo path (for restoring the playlist).
     pub fn track_for(&self, path: &Path) -> Option<Track> {
         let id = jellyfin::item_id(path)?;
         let i = self.inner.lock().ok()?;
         i.by_item.get(id).map(|&n| i.tracks[n].clone())
     }
 
-    /// Wo ein Jellyfin-Titel herkommt: heruntergeladene Datei oder Stream.
+    /// Where a Jellyfin track comes from: downloaded file or stream.
     pub fn resolve(&self, track: &Track) -> Result<Location, String> {
         let id = jellyfin::item_id(&track.path).ok_or_else(|| tr!("Unbekannte Quelle."))?;
         let i = self.inner.lock().map_err(|e| e.to_string())?;
@@ -238,8 +238,8 @@ impl Jellyfin {
         let s = i.config.session.clone().ok_or_else(|| tr!("Nicht mit Jellyfin verbunden – offline spielen nur heruntergeladene Titel."))?;
         let gain = i.by_item.get(id).and_then(|&n| i.extras[n].normalization_gain);
         drop(i);
-        // Ohne Verbindung sofort melden (der Player springt dann zum nächsten
-        // spielbaren, z. B. heruntergeladenen Titel) statt lange still zu "spielen".
+        // Report a missing connection immediately (the player then jumps to the next playable
+        // track, e.g. a downloaded one) instead of "playing" silently for a long time.
         if !self.is_reachable(&s) {
             return Err(tr!("Jellyfin-Server nicht erreichbar – ohne Verbindung spielen nur heruntergeladene Titel."));
         }
@@ -259,7 +259,7 @@ impl Jellyfin {
         ok
     }
 
-    /// Bild zum Titel (Datei im Cover-Zwischenspeicher).
+    /// Image for the track (file in the cover cache).
     pub fn cover_file(&self, path: &Path) -> Option<PathBuf> {
         let id = jellyfin::item_id(path)?;
         let (session, image_item, local) = {
@@ -268,7 +268,7 @@ impl Jellyfin {
             let image = i.by_item.get(id).and_then(|&n| i.extras[n].image_item.clone());
             (i.config.session.clone(), image, local)
         };
-        // Heruntergeladen: Cover aus der Datei bzw. deren Ordner
+        // Downloaded: cover from the file or its folder
         if let Some(file) = local.as_deref().and_then(|f| crate::cover_cmds::cover_file(&self.data_dir, f)) {
             return Some(file);
         }
@@ -287,7 +287,7 @@ impl Jellyfin {
     }
 }
 
-/// Titelliste im Hintergrund (neu) laden.
+/// (Re)load the track list in the background.
 pub fn start_fetch(app: &AppHandle) {
     let jf = app.state::<SharedJellyfin>().inner().clone();
     if jf.loading.swap(true, Ordering::AcqRel) {
@@ -306,7 +306,7 @@ pub fn start_fetch(app: &AppHandle) {
         let event = match result {
             Ok((s, items)) => {
                 let Ok(mut i) = jf.inner.lock() else { return };
-                // Inzwischen abgemeldet oder anders angemeldet? Dann verwerfen.
+                // Signed out or signed in differently in the meantime? Then discard it.
                 if i.config.session.as_ref() != Some(&s) {
                     None
                 } else {
@@ -388,7 +388,7 @@ fn item_ids(i: &Inner, version: u64, ids: &[u32]) -> Result<Vec<String>, String>
     Ok(ids.iter().filter_map(|&n| i.extras.get(n as usize)).map(|e| e.item_id.clone()).collect())
 }
 
-/// Titel herunterladen (in die Warteschlange; läuft im Hintergrund nacheinander).
+/// Download tracks (into the queue; runs one after the other in the background).
 #[tauri::command]
 pub fn jellyfin_download(app: AppHandle, jf: State<'_, SharedJellyfin>, version: u64, ids: Vec<u32>) -> Result<JellyfinView, String> {
     {
@@ -412,7 +412,7 @@ pub fn jellyfin_download(app: AppHandle, jf: State<'_, SharedJellyfin>, version:
 fn start_downloads(app: &AppHandle) {
     let jf = app.state::<SharedJellyfin>().inner().clone();
     if jf.downloading.swap(true, Ordering::AcqRel) {
-        return; // läuft schon – nimmt die neuen Titel mit
+        return; // already running – it takes the new tracks along
     }
     let app = app.clone();
     std::thread::spawn(move || {
@@ -429,7 +429,7 @@ fn start_downloads(app: &AppHandle) {
                 continue;
             };
             let _ = app.emit("jellyfin", JellyfinEvent::Download { done, total: done + remaining + 1, title: track.title.clone() });
-            // Nie eine vorhandene Datei überschreiben (z. B. eigene Musik im selben Ordner)
+            // Never overwrite an existing file (e.g. your own music in the same folder)
             let target = jellyfin::free_target(&jellyfin::download_target(&dir, &track, &extra));
             match jellyfin::download(&session, &id, &target, |_, _| {}) {
                 Ok(()) => {
@@ -448,14 +448,14 @@ fn start_downloads(app: &AppHandle) {
         }
         jf.downloading.store(false, Ordering::Release);
         let _ = app.emit("jellyfin", JellyfinEvent::Downloaded { ok, failed, message: last_error });
-        // Kam während der letzten Meldung noch etwas dazu?
+        // Was anything added during the last message?
         if jf.queue.lock().is_ok_and(|q| !q.is_empty()) {
             start_downloads(&app);
         }
     });
 }
 
-/// Heruntergeladene Dateien wieder löschen (leere Ordner verschwinden mit).
+/// Delete downloaded files again (empty folders disappear as well).
 #[tauri::command]
 pub fn jellyfin_delete_downloads(jf: State<'_, SharedJellyfin>, version: u64, ids: Vec<u32>) -> Result<JellyfinView, String> {
     {
@@ -464,7 +464,7 @@ pub fn jellyfin_delete_downloads(jf: State<'_, SharedJellyfin>, version: u64, id
         let root = i.config.download_dir.clone();
         for id in wanted {
             if let Some(file) = i.config.downloads.remove(&id) {
-                // Nur Dateien im Download-Ordner anfassen
+                // Only touch files in the download folder
                 if root.as_ref().is_some_and(|r| file.starts_with(r)) {
                     let _ = std::fs::remove_file(&file);
                     let mut dir = file.parent().map(Path::to_path_buf);
@@ -482,7 +482,7 @@ pub fn jellyfin_delete_downloads(jf: State<'_, SharedJellyfin>, version: u64, id
     jf.view()
 }
 
-/// Jellyfin-Titel in die Playlist.
+/// Jellyfin tracks into the playlist.
 #[tauri::command]
 pub fn playlist_add_jellyfin(
     state: State<'_, AppState>,
@@ -511,7 +511,7 @@ pub fn playlist_add_jellyfin(
     Ok(state.commit(&list, replace, view))
 }
 
-/// Cover eines Jellyfin-Titels für die Bibliothek (data:-Adresse).
+/// Cover of a Jellyfin track for the library (data: URL).
 #[tauri::command]
 pub async fn jellyfin_cover(jf: State<'_, SharedJellyfin>, version: u64, id: u32) -> Result<Option<String>, String> {
     let path = {

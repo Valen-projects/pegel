@@ -1,10 +1,9 @@
-//! Befehle rund um die Playlist: hinzufügen, entfernen, verschieben,
-//! sortieren, M3U speichern/öffnen – und die Datei-Dialoge dafür.
+//! Commands for the playlist: add, remove, move, sort, save/open M3U – and the file dialogs for
+//! it.
 //!
-//! Die Playlist lebt im Rust-Kern ([`pegel_core::Playlist`]). Jede Änderung
-//! geht an die Wiedergabe und wird in `playlist.m3u8` im Datenordner von
-//! Pegel gesichert, damit sie beim nächsten Start wieder da ist.
-//! Jeder Befehl liefert die ganze Liste zurück ([`PlaylistView`]).
+//! The playlist lives in the Rust core ([`pegel_core::Playlist`]). Every change goes to the
+//! playback and is saved in `playlist.m3u8` in Pegel's data folder so that it is there again at
+//! the next start. Every command returns the whole list ([`PlaylistView`]).
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -19,33 +18,33 @@ use tauri_plugin_dialog::DialogExt;
 use crate::jellyfin_cmds::SharedJellyfin;
 use crate::state::AppState;
 
-/// Musik-Dateiendungen für die Datei-Dialoge.
+/// Music file extensions for the file dialogs.
 const MUSIC_EXTENSIONS: &[&str] = pegel_core::local::SUPPORTED_EXTENSIONS;
 const PLAYLIST_EXTENSIONS: &[&str] = &["m3u8", "m3u"];
 
-/// Antwort an die Oberfläche: die Liste plus ein kleiner Bericht.
+/// Reply to the user interface: the list plus a small report.
 #[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistView {
     pub tracks: Vec<Track>,
-    /// Neu hinzugekommene Titel
+    /// Newly added tracks
     pub added: usize,
-    /// Position des ersten neuen Titels
+    /// Position of the first new track
     pub first_added: Option<usize>,
     pub removed: usize,
-    /// Dateien ohne lesbare Titel-Infos
+    /// Files without readable track information
     pub unreadable: usize,
-    /// Pfade, die es nicht (mehr) gibt
+    /// Paths that do not exist (any more)
     pub missing: usize,
-    /// Beim Start: Wurde eine gespeicherte Playlist gefunden?
+    /// At startup: was a saved playlist found?
     pub restored: bool,
-    /// Nur die Oberfläche wurde neu geladen (Sprachwechsel, Absturz der
-    /// Anzeige). Die Wiedergabe läuft weiter wie zuvor.
+    /// Only the user interface was reloaded (language change, display crash). The playback
+    /// continues as before.
     pub running: bool,
 }
 
 impl AppState {
-    /// Nach jeder Änderung: Wiedergabe informieren, sichern, Antwort bauen.
+    /// After every change: inform the playback, save, build the reply.
     pub(crate) fn commit(&self, list: &pegel_core::Playlist, replaced: bool, view: PlaylistView) -> PlaylistView {
         let tracks = list.tracks().to_vec();
         if replaced {
@@ -61,7 +60,7 @@ impl AppState {
         self.data_dir.join("playlist.m3u8")
     }
 
-    /// Playlist sichern (über eine Zwischendatei, damit nie eine halbe Datei entsteht).
+    /// Save the playlist (through a temporary file so that there is never half a file).
     fn save_session(&self, tracks: &[Track]) {
         let file = self.session_file();
         let tmp = file.with_extension("m3u8.tmp");
@@ -69,7 +68,7 @@ impl AppState {
             .and_then(|_| std::fs::write(&tmp, playlist::to_m3u(tracks)))
             .and_then(|_| std::fs::rename(&tmp, &file));
         if let Err(e) = result {
-            eprintln!("[pegel] Playlist konnte nicht gesichert werden: {e}");
+            eprintln!("[pegel] Playlist could not be saved: {e}");
         }
     }
 }
@@ -84,8 +83,8 @@ async fn load_in_background(paths: Vec<PathBuf>) -> Result<pegel_core::PathsRepo
         .map_err(|e| e.to_string())
 }
 
-/// Wie `load_in_background`, aber Jellyfin-Einträge (`jellyfin://…`) werden
-/// über die Jellyfin-Titelliste aufgelöst. Reihenfolge bleibt erhalten.
+/// Like `load_in_background`, but Jellyfin entries (`jellyfin://…`) are resolved through the
+/// Jellyfin track list. The order is kept.
 async fn load_mixed(paths: Vec<PathBuf>, jf: SharedJellyfin) -> Result<pegel_core::PathsReport, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut report = pegel_core::PathsReport::default();
@@ -102,7 +101,7 @@ async fn load_mixed(paths: Vec<PathBuf>, jf: SharedJellyfin) -> Result<pegel_cor
         for p in paths {
             if pegel_core::jellyfin::item_id(&p).is_some() {
                 flush(&mut local, &mut report);
-                // Unbekannt (z. B. Liste noch nicht geladen): Platzhalter, spielt trotzdem.
+                // Unknown (e.g. list not loaded yet): placeholder, plays anyway.
                 let track = jf.track_for(&p).unwrap_or_else(|| Track {
                     title: tr!("Jellyfin-Titel"),
                     format: "Jellyfin".into(),
@@ -121,11 +120,11 @@ async fn load_mixed(paths: Vec<PathBuf>, jf: SharedJellyfin) -> Result<pegel_cor
     .map_err(|e| e.to_string())
 }
 
-/// Beim Start: zuletzt benutzte Playlist wiederherstellen.
+/// At startup: restore the playlist used last.
 #[tauri::command]
 pub async fn playlist_restore(state: State<'_, AppState>, jf: State<'_, SharedJellyfin>) -> Result<PlaylistView, String> {
-    // Die Oberfläche hat sich neu geladen: Die Liste ist schon da, und die
-    // Musik soll nicht stehen bleiben.
+    // The user interface has reloaded: the list is already there, and the music should not
+    // stop.
     if state.restored.load(Ordering::Acquire) {
         let tracks = state.playlist.lock().map_err(|e| e.to_string())?.tracks().to_vec();
         return Ok(PlaylistView { restored: !tracks.is_empty(), running: true, tracks, ..Default::default() });
@@ -133,7 +132,7 @@ pub async fn playlist_restore(state: State<'_, AppState>, jf: State<'_, SharedJe
     let file = state.session_file();
     let Ok(text) = std::fs::read_to_string(&file) else {
         state.restored.store(true, Ordering::Release);
-        return Ok(PlaylistView::default()); // noch nie gespeichert
+        return Ok(PlaylistView::default()); // never saved before
     };
     let paths = playlist::parse_m3u(&text, file.parent().unwrap_or(Path::new("/")));
     let report = load_mixed(paths, jf.inner().clone()).await?;
@@ -151,8 +150,8 @@ pub async fn playlist_restore(state: State<'_, AppState>, jf: State<'_, SharedJe
     Ok(view)
 }
 
-/// Dateien und/oder Ordner hinzufügen. `replace`: Liste ersetzen (Wiedergabe
-/// stoppt). Sonst an Position `at` einfügen bzw. ans Ende.
+/// Add files and/or folders. `replace`: replace the list (playback stops). Otherwise insert at
+/// position `at` or at the end.
 #[tauri::command]
 pub async fn playlist_add(
     state: State<'_, AppState>,
@@ -179,12 +178,12 @@ pub async fn playlist_add(
     Ok(state.commit(&list, replace, view))
 }
 
-/// Playlist-Datei (M3U) öffnen – ersetzt die Liste.
+/// Open a playlist file (M3U) – replaces the list.
 #[tauri::command]
 pub async fn playlist_open_file(state: State<'_, AppState>, jf: State<'_, SharedJellyfin>, path: String) -> Result<PlaylistView, String> {
     let path = PathBuf::from(path);
     let text = std::fs::read(&path).map_err(|e| tr!("Datei nicht lesbar ({e})", e = e))?;
-    // Ältere .m3u-Dateien sind manchmal nicht UTF-8 – dann so gut es geht lesen.
+    // Older .m3u files are sometimes not UTF-8 – then read them as well as possible.
     let text = String::from_utf8_lossy(&text);
     let entries = playlist::parse_m3u(&text, path.parent().unwrap_or(Path::new("/")));
     if entries.is_empty() {
@@ -203,7 +202,7 @@ pub async fn playlist_open_file(state: State<'_, AppState>, jf: State<'_, Shared
     Ok(state.commit(&list, true, view))
 }
 
-/// Playlist als M3U-Datei speichern.
+/// Save the playlist as an M3U file.
 #[tauri::command]
 pub fn playlist_save_file(state: State<'_, AppState>, path: String) -> Result<(), String> {
     let mut path = PathBuf::from(path);
@@ -229,7 +228,7 @@ pub fn playlist_clear(state: State<'_, AppState>) -> Result<PlaylistView, String
     Ok(state.commit(&list, true, PlaylistView { removed, ..Default::default() }))
 }
 
-/// Titel vor den Titel `before` schieben (None = ans Ende).
+/// Move tracks before the track `before` (None = to the end).
 #[tauri::command]
 pub fn playlist_move(state: State<'_, AppState>, ids: Vec<u32>, before: Option<u32>) -> Result<PlaylistView, String> {
     let mut list = state.playlist.lock().map_err(|e| e.to_string())?;
@@ -252,10 +251,10 @@ pub fn playlist_reverse(state: State<'_, AppState>) -> Result<PlaylistView, Stri
 }
 
 // ---------------------------------------------------------------------------
-// Datei-Dialoge
+// File dialogs
 // ---------------------------------------------------------------------------
 
-/// Einzelne Musikdateien auswählen.
+/// Choose individual music files.
 #[tauri::command]
 pub async fn choose_files(app: tauri::AppHandle) -> Vec<String> {
     let picked = tauri::async_runtime::spawn_blocking(move || {
@@ -276,7 +275,7 @@ pub async fn choose_files(app: tauri::AppHandle) -> Vec<String> {
         .collect()
 }
 
-/// Playlist-Datei zum Öffnen auswählen.
+/// Choose a playlist file to open.
 #[tauri::command]
 pub async fn choose_playlist_file(app: tauri::AppHandle) -> Option<String> {
     let picked = tauri::async_runtime::spawn_blocking(move || {
@@ -292,7 +291,7 @@ pub async fn choose_playlist_file(app: tauri::AppHandle) -> Option<String> {
     picked.into_path().ok().map(|p| p.to_string_lossy().into_owned())
 }
 
-/// Speicherort für eine Playlist-Datei auswählen.
+/// Choose where to save a playlist file.
 #[tauri::command]
 pub async fn choose_playlist_save(app: tauri::AppHandle) -> Option<String> {
     let picked = tauri::async_runtime::spawn_blocking(move || {

@@ -1,14 +1,12 @@
-//! Klassische Skins im `.wsz`-Format lesen.
+//! Reading classic skins in the `.wsz` format.
 //!
-//! Eine `.wsz`-Datei ist ein ZIP-Archiv mit Bitmaps (`main.bmp`,
-//! `cbuttons.bmp`, `numbers.bmp` …) und ein paar Textdateien
-//! (`pledit.txt` mit den Playlist-Farben, `viscolor.txt` mit den Farben der
-//! Visualisierung). Pegel liefert selbst keine solchen Skins mit – wer einen
-//! besitzt, kann ihn einfügen.
+//! A `.wsz` file is a ZIP archive with bitmaps (`main.bmp`, `cbuttons.bmp`, `numbers.bmp` …)
+//! and a few text files (`pledit.txt` with the playlist colours, `viscolor.txt` with the
+//! colours of the visualisation). Pegel itself does not include any such skins – anyone who
+//! owns one can add it.
 //!
-//! Die Bilder werden als PNG weitergegeben, damit die Oberfläche sie direkt
-//! anzeigen kann. Groß- und Kleinschreibung der Dateinamen ist egal, Unterordner
-//! im Archiv auch.
+//! The images are passed on as PNG so that the user interface can show them directly. Upper and
+//! lower case in the file names does not matter, nor do subfolders in the archive.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -17,14 +15,14 @@ use std::io::{Cursor, Read};
 
 use serde::Serialize;
 
-/// Schutz vor kaputten oder böswilligen Archiven.
+/// Protection against broken or malicious archives.
 const MAX_ENTRIES: usize = 1000;
 const MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
-/// Größte Skin-Datei, die überhaupt eingelesen wird.
+/// Largest skin file that is read at all.
 pub const MAX_ARCHIVE_BYTES: u64 = 40 * 1024 * 1024;
 const MAX_TOTAL_BYTES: u64 = 40 * 1024 * 1024;
 
-/// Ein Bild aus dem Skin, als PNG.
+/// An image from the skin, as PNG.
 #[derive(Debug, Clone)]
 pub struct SkinImage {
     pub png: Vec<u8>,
@@ -32,7 +30,7 @@ pub struct SkinImage {
     pub height: u32,
 }
 
-/// Farben der Playlist aus `pledit.txt` (als "#rrggbb").
+/// Colours of the playlist from `pledit.txt` (as "#rrggbb").
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistColors {
@@ -45,10 +43,10 @@ pub struct PlaylistColors {
 
 #[derive(Debug, Clone, Default)]
 pub struct ClassicSkin {
-    /// Bilder nach Dateiname ohne Endung, klein geschrieben ("main", "cbuttons" …)
+    /// Images by file name without extension, lower case ("main", "cbuttons" …)
     pub images: BTreeMap<String, SkinImage>,
     pub playlist_colors: Option<PlaylistColors>,
-    /// Bis zu 24 Farben der Visualisierung (r, g, b)
+    /// Up to 24 colours of the visualisation (r, g, b)
     pub vis_colors: Vec<[u8; 3]>,
 }
 
@@ -56,7 +54,7 @@ pub struct ClassicSkin {
 pub enum WszError {
     NotAZip(String),
     TooLarge,
-    /// Kein main.bmp – dann ist es kein klassischer Skin.
+    /// No main.bmp – then it is not a classic skin.
     NoMainImage,
 }
 
@@ -72,7 +70,7 @@ impl std::fmt::Display for WszError {
 
 impl std::error::Error for WszError {}
 
-/// `.wsz`-Datei (ihr Inhalt) lesen.
+/// Read a `.wsz` file (its content).
 pub fn read(bytes: &[u8]) -> Result<ClassicSkin, WszError> {
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|e| WszError::NotAZip(e.to_string()))?;
     if archive.len() > MAX_ENTRIES {
@@ -90,8 +88,8 @@ pub fn read(bytes: &[u8]) -> Result<ClassicSkin, WszError> {
         if total > MAX_TOTAL_BYTES {
             return Err(WszError::TooLarge);
         }
-        // Nur der Dateiname zählt (manche Skins liegen in einem Unterordner).
-        // Ältere Skins haben Dateinamen in Windows-Kodierung – dann eben verlustbehaftet.
+        // Only the file name counts (some skins are in a subfolder). Older skins have file
+        // names in a Windows encoding – then the conversion is lossy.
         let full = String::from_utf8_lossy(file.name_raw()).into_owned();
         let name = full.rsplit(['/', '\\']).next().unwrap_or_default().to_lowercase();
         let Some((stem, ext)) = name.rsplit_once('.') else { continue };
@@ -124,7 +122,7 @@ fn to_png(data: &[u8]) -> Option<SkinImage> {
     Some(SkinImage { png, width, height })
 }
 
-/// `pledit.txt`: Abschnitt [Text] mit Normal=#00FF00 usw.
+/// `pledit.txt`: section [Text] with Normal=#00FF00 etc.
 pub fn parse_pledit(text: &str) -> PlaylistColors {
     let mut c = PlaylistColors::default();
     for line in text.lines() {
@@ -143,7 +141,7 @@ pub fn parse_pledit(text: &str) -> PlaylistColors {
     c
 }
 
-/// "#00ff00", "00FF00" oder "#0f0" → "#00ff00".
+/// "#00ff00", "00FF00" or "#0f0" → "#00ff00".
 fn normalize_color(value: &str) -> Option<String> {
     let hex: String = value.trim_start_matches('#').chars().take_while(|c| c.is_ascii_hexdigit()).collect();
     match hex.len() {
@@ -153,7 +151,7 @@ fn normalize_color(value: &str) -> Option<String> {
     }
 }
 
-/// `viscolor.txt`: je Zeile "r,g,b, // Kommentar".
+/// `viscolor.txt`: one "r,g,b, // comment" per line.
 pub fn parse_viscolor(text: &str) -> Vec<[u8; 3]> {
     text.lines()
         .filter_map(|line| {

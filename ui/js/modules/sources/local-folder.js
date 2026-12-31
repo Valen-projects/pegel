@@ -1,13 +1,13 @@
 /*
- * Modul: Musikquelle "Lokale Dateien".
+ * Module: music source "local files".
  *
- * Öffnet die Auswahl-Dialoge des Systems und gibt die gewählten Pfade an die
- * Playlist (cmd:playlist-add). Das Einlesen (samt Unterordnern und
- * Titel-Infos) erledigt der Rust-Kern.
+ * Opens the selection dialogs of the system and passes the chosen paths to the playlist
+ * (cmd:playlist-add). The Rust core does the reading (including subfolders and track
+ * information).
  *
- *   cmd:open-folder  Ordner wählen – ersetzt die Playlist
- *   cmd:add-folder   Ordner wählen – ans Ende der Playlist
- *   cmd:add-files    Dateien wählen – ans Ende der Playlist
+ *   cmd:open-folder  choose a folder – replaces the playlist
+ *   cmd:add-folder   choose a folder – to the end of the playlist
+ *   cmd:add-files    choose files – to the end of the playlist
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -16,7 +16,7 @@
 
   const { t } = Pegel;
 
-  /** Letzter Teil eines Pfads, z. B. "/home/x/Musik/Rock" → "Rock". */
+  /** Last part of a path, e.g. "/home/x/Music/Rock" → "Rock". */
   function folderName(path) {
     const parts = String(path).split(/[\\/]+/).filter(Boolean);
     return parts.length ? parts[parts.length - 1] : String(path);
@@ -25,7 +25,7 @@
   Pegel.modules.register({
     id: 'source.local',
     type: 'source',
-    name: 'Lokale Dateien',
+    name: 'Local files',
 
     start(ctx) {
       const { platform, events, config } = ctx;
@@ -44,7 +44,7 @@
           const path = await platform.invoke('choose_folder');
           if (path) events.emit('cmd:playlist-add', { paths: [path], replace, name: folderName(path) });
         } catch (err) {
-          console.error(`[${config.appName}] Ordner-Dialog fehlgeschlagen:`, err);
+          console.error(`[${config.appName}] Folder dialog failed:`, err);
         }
       }
 
@@ -54,7 +54,7 @@
           const paths = await platform.invoke('choose_files');
           if (paths && paths.length) events.emit('cmd:playlist-add', { paths });
         } catch (err) {
-          console.error(`[${config.appName}] Datei-Dialog fehlgeschlagen:`, err);
+          console.error(`[${config.appName}] File dialog failed:`, err);
         }
       }
 

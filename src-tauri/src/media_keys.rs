@@ -1,15 +1,14 @@
-//! Medientasten (Play/Pause, Vor, Zurück, Stop) und Anzeige im System.
+//! Media keys (play/pause, next, previous, stop) and display in the system.
 //!
-//! Unter Linux meldet sich Pegel über die Standard-Schnittstelle für
-//! Medienspieler (MPRIS) beim System an. Die Arbeitsfläche leitet dann die
-//! Medientasten der Tastatur an Pegel weiter und zeigt den laufenden Titel
-//! im eigenen Medien-Bedienfeld an.
+//! On Linux, Pegel registers with the system through the standard interface for media players
+//! (MPRIS). The desktop then forwards the media keys of the keyboard to Pegel and shows the
+//! current track in its own media controls.
 //!
-//! Die Lautstärke regelt Pegel bewusst nicht über die Tasten – die bleiben
-//! für die Lautstärke des Computers.
+//! Pegel deliberately does not control the volume with the keys – they remain reserved for the
+//! volume of the computer.
 //!
-//! Die Tasten gehen als Ereignis "media" an die Oberfläche (dort wie ein
-//! Klick auf den jeweiligen Knopf), damit sie sich genauso verhalten.
+//! The keys go to the user interface as the event "media" (treated there like a click on the
+//! respective button) so that they behave exactly the same.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -24,23 +23,23 @@ use tauri::{AppHandle, Emitter};
 
 pub struct MediaKeys {
     controls: Mutex<Option<MediaControls>>,
-    /// Laufender Titel (für das Cover, das später kommt)
+    /// Current track (for the cover, which arrives later)
     track: Mutex<Option<Track>>,
-    /// Zuletzt gemeldeter Zustand und Position (Zeitpunkt, Sekunden).
+    /// State and position reported last (time, seconds).
     last: Mutex<(PlaybackState, Option<(Instant, f64)>)>,
 }
 
 impl MediaKeys {
-    /// Beim System anmelden. Klappt das nicht (z. B. kein D-Bus), läuft Pegel
-    /// einfach ohne Medientasten weiter.
+    /// Register with the system. If that fails (e.g. no D-Bus), Pegel simply runs without media
+    /// keys.
     pub fn start(app: &AppHandle) -> Self {
         let controls = create(app)
-            .map_err(|e| eprintln!("[pegel] Medientasten nicht verfügbar: {e}"))
+            .map_err(|e| eprintln!("[pegel] Media keys not available: {e}"))
             .ok();
         Self { controls: Mutex::new(controls), track: Mutex::new(None), last: Mutex::new((PlaybackState::Stopped, None)) }
     }
 
-    /// Ereignisse des Players ans System weitergeben.
+    /// Pass events of the player on to the system.
     pub fn update(&self, event: &PlayerEvent) {
         let Ok(mut guard) = self.controls.lock() else { return };
         let Some(controls) = guard.as_mut() else { return };
@@ -64,8 +63,8 @@ impl MediaKeys {
                 }
                 let Ok(mut last) = self.last.lock() else { return };
                 let state = last.0;
-                // Das System rechnet die Position selbst weiter. Nur melden,
-                // wenn sie springt (Spulen, neuer Titel) – sonst nur merken.
+                // The system advances the position by itself. Only report it when it jumps
+                // (seeking, new track) – otherwise just remember it.
                 let expected = last.1.map(|(at, pos)| pos + at.elapsed().as_secs_f64());
                 last.1 = Some((Instant::now(), *position));
                 let jumped = expected.is_none_or(|e| (e - position).abs() > 1.5);
@@ -79,7 +78,8 @@ impl MediaKeys {
 }
 
 impl MediaKeys {
-    /// Cover nachreichen (wird im Hintergrund gesucht) – nur, wenn der Titel noch läuft.
+    /// Add the cover later (it is searched in the background) – only if the track is still
+    /// playing.
     pub fn set_cover(&self, track_path: &Path, cover: Option<&Path>) {
         let Some(cover) = cover else { return };
         let Ok(t) = self.track.lock() else { return };
@@ -103,7 +103,7 @@ fn metadata<'a>(track: &'a Track, cover_url: Option<&'a str>) -> MediaMetadata<'
     }
 }
 
-/// file://-Adresse (Sonderzeichen wie Leerzeichen kodiert).
+/// file:// address (special characters such as spaces encoded).
 fn file_url(path: &Path) -> String {
     let mut out = String::from("file://");
     for b in path.to_string_lossy().bytes() {
@@ -125,7 +125,7 @@ fn playback(state: PlaybackState, progress: Option<MediaPosition>) -> MediaPlayb
 }
 
 fn create(app: &AppHandle) -> Result<MediaControls, String> {
-    // Windows braucht das Programmfenster, um sich beim System anzumelden.
+    // Windows needs the program window to register with the system.
     #[cfg(windows)]
     let hwnd = {
         use tauri::Manager;
@@ -146,7 +146,7 @@ fn create(app: &AppHandle) -> Result<MediaControls, String> {
                 MediaControlEvent::Previous => "previous",
                 MediaControlEvent::Stop => "stop",
                 MediaControlEvent::Quit => "quit",
-                _ => return, // Lautstärke, Spulen usw. bleiben beim System bzw. in Pegel
+                _ => return, // Volume, seeking etc. stay with the system or in Pegel
             };
             let _ = handle.emit("media", action);
         })

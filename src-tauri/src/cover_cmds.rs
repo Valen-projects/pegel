@@ -1,9 +1,8 @@
-//! Cover-Bilder für die Oberfläche und das Medien-Bedienfeld des Systems.
+//! Cover images for the user interface and the media controls of the system.
 //!
-//! Die verkleinerten Bilder liegen im Zwischenspeicher `covers/` im
-//! Datenordner (je Musikstück eine Datei; "kein Cover" wird auch vermerkt).
-//! Der Name hängt von Datei, Änderungszeit und Ordner ab – legt man später
-//! ein `cover.jpg` in den Ordner, wird neu gesucht.
+//! The scaled-down images are cached in `covers/` in the data folder (one file per track; "no
+//! cover" is recorded as well). The name depends on file, modification time and folder – if a
+//! `cover.jpg` is added to the folder later, the search starts again.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -21,7 +20,7 @@ use crate::jellyfin_cmds::SharedJellyfin;
 use crate::media_keys::MediaKeys;
 use crate::state::AppState;
 
-/// Längste Seite der gespeicherten Bilder.
+/// Longest side of the stored images.
 const SIZE: u32 = 320;
 
 fn modified(path: &Path) -> Option<(u128, u64)> {
@@ -34,12 +33,12 @@ fn cache_key(track: &Path) -> Option<String> {
     let mut h = DefaultHasher::new();
     track.hash(&mut h);
     modified(track)?.hash(&mut h);
-    // Ordner mit: ein neues cover.jpg ändert seine Änderungszeit.
+    // Include the folder: a new cover.jpg changes its modification time.
     track.parent().and_then(modified).hash(&mut h);
     Some(format!("{:016x}", h.finish()))
 }
 
-/// Verkleinertes Cover zu einem Musikstück (aus dem Zwischenspeicher oder neu erzeugt).
+/// Scaled-down cover for a track (from the cache or newly created).
 pub fn cover_file(data_dir: &Path, track: &Path) -> Option<PathBuf> {
     let dir = data_dir.join("covers");
     let key = cache_key(track)?;
@@ -70,13 +69,13 @@ pub fn data_url(file: &Path) -> Option<String> {
     Some(format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
-/// Cover eines Titels der Bibliothek (als data:-Adresse, `None` = keins).
+/// Cover of a library track (as a data: URL, `None` = none).
 #[tauri::command]
 pub async fn library_cover(state: State<'_, AppState>, version: u64, id: u32) -> Result<Option<String>, String> {
     let path = {
         let lib = state.library.lock().map_err(|e| e.to_string())?;
         if lib.version() != version {
-            return Ok(None); // Bibliothek hat sich inzwischen geändert
+            return Ok(None); // The library has changed in the meantime
         }
         lib.tracks_by_ids(&[id]).into_iter().next().map(|t| t.path)
     };
@@ -93,13 +92,13 @@ struct CoverEvent {
     url: Option<String>,
 }
 
-/// Neuer Titel: Cover im Hintergrund suchen, an die Oberfläche ("cover")
-/// und ans Medien-Bedienfeld des Systems geben.
+/// New track: find the cover in the background, pass it to the user interface ("cover") and to
+/// the media controls of the system.
 pub fn on_track_changed(app: &AppHandle, media: &Arc<MediaKeys>, index: u32, track: &Path) {
     let (app, media, track) = (app.clone(), media.clone(), track.to_path_buf());
     std::thread::spawn(move || {
         let file = if pegel_core::jellyfin::item_id(&track).is_some() {
-            // Jellyfin: heruntergeladene Datei oder Bild vom Server
+            // Jellyfin: downloaded file or image from the server
             let Some(jf) = app.try_state::<SharedJellyfin>() else { return };
             jf.cover_file(&track)
         } else {

@@ -1,11 +1,11 @@
-//! Pegel – Desktop-App.
+//! Pegel – desktop app.
 //!
-//! Startet das Programmfenster mit der Oberfläche aus `ui/` und stellt ihr
-//! "Befehle" zur Verfügung, die den Rust-Kern (`pegel-core`) aufrufen.
+//! Starts the program window with the user interface from `ui/` and provides it with "commands"
+//! that call the Rust core (`pegel-core`).
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
-// Unter Windows kein zusätzliches Konsolenfenster öffnen.
+// Do not open an additional console window on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod auto_pause;
@@ -23,8 +23,8 @@ mod updater;
 
 use tauri::{Emitter, Manager};
 
-/// Stürzt der Anzeige-Prozess (WebKit) ab, bliebe das Fenster leer. Dann die
-/// Oberfläche neu laden – höchstens dreimal, falls es sofort wieder passiert.
+/// If the display process (WebKit) crashes, the window would stay empty. Then reload the user
+/// interface – at most three times if it happens again right away.
 #[cfg(target_os = "linux")]
 fn recover_from_crashes(app: &tauri::App) {
     use webkit2gtk::WebViewExt;
@@ -33,7 +33,7 @@ fn recover_from_crashes(app: &tauri::App) {
     let _ = window.with_webview(|webview| {
         let reloads = std::cell::Cell::new(0);
         webview.inner().connect_web_process_terminated(move |view, reason| {
-            eprintln!("[pegel] Anzeige abgestürzt ({reason:?}).");
+            eprintln!("[pegel] Display crashed ({reason:?}).");
             if reloads.get() < 3 {
                 reloads.set(reloads.get() + 1);
                 view.reload();
@@ -51,19 +51,19 @@ fn main() {
         .setup(|app| {
             #[cfg(target_os = "linux")]
             recover_from_crashes(app);
-            // Audio-Thread starten. Seine Meldungen gehen als Ereignis "player"
-            // an die Oberfläche.
+            // Start the audio thread. Its messages go to the user interface as the event
+            // "player".
             let handle = app.handle().clone();
-            // Medientasten und Anzeige im System (MPRIS unter Linux)
+            // Media keys and display in the system (MPRIS on Linux)
             let media = std::sync::Arc::new(media_keys::MediaKeys::start(app.handle()));
-            // Pausieren, wenn ein anderes Programm abspielt (z. B. ein Video)
+            // Pause when another program is playing (e.g. a video)
             let auto = auto_pause::AutoPause::new();
             let auto_events = auto.clone();
             let data_dir = app
                 .path()
                 .app_data_dir()
                 .unwrap_or_else(|_| std::env::temp_dir().join("pegel"));
-            // Titel und Stelle merken (Weiterspielen nach dem Start)
+            // Remember track and position (resume after startup)
             let resume = resume::Resume::new(&data_dir);
             let resume_events = resume.clone();
             let player = pegel_core::Player::spawn(move |event| {
@@ -71,16 +71,16 @@ fn main() {
                 media.update(&event);
                 auto_events.on_player_event(&event);
                 resume_events.on_player_event(&event);
-                // Neuer Titel → Verlauf "Zuletzt gespielt"
+                // New track → "Recently played" history
                 if let pegel_core::PlayerEvent::TrackChanged { index, track, resumed } = &event {
                     if !resumed {
                         library_cmds::record_played(&handle, &track.path);
                     }
-                    // Cover im Hintergrund suchen
+                    // Find the cover in the background
                     cover_cmds::on_track_changed(&handle, &media, *index, &track.path);
                 }
             });
-            // Jellyfin: Titel vom Server streamen bzw. heruntergeladene Datei spielen
+            // Jellyfin: stream tracks from the server or play the downloaded file
             let download_dir = app.path().audio_dir().or_else(|_| app.path().home_dir()).ok().map(|d| d.join("Jellyfin"));
             let jellyfin = jellyfin_cmds::Jellyfin::open(&data_dir, download_dir);
             let resolver_jf = jellyfin.clone();
@@ -92,7 +92,7 @@ fn main() {
             app.manage(auto.clone());
             auto_pause::start(app.handle(), auto);
             updater::start(app.handle());
-            // Bibliothek beim Start auffrischen (nur geänderte Dateien werden gelesen).
+            // Refresh the library at startup (only changed files are read).
             let has_folders = app
                 .state::<state::AppState>()
                 .library
@@ -101,7 +101,7 @@ fn main() {
             if has_folders {
                 library_cmds::start_scan(app.handle());
             }
-            // Jellyfin-Liste beim Start auffrischen (die alte ist sofort da).
+            // Refresh the Jellyfin list at startup (the old one is available immediately).
             if jellyfin_connected {
                 jellyfin_cmds::start_fetch(app.handle());
             }
@@ -156,16 +156,17 @@ fn main() {
             commands::quit,
         ])
         .build(tauri::generate_context!())
-        .expect("Pegel konnte nicht gestartet werden")
+        .expect("Pegel could not be started")
         .run(|app, event| {
-            // Auch beim Beenden von außen (Abmelden, Fenster schließen) die Stelle sichern.
+            // Also save the position when closed from outside (logging out, closing the
+            // window).
             if let tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit = event {
                 freeze_before_exit(app);
             }
         });
 }
 
-/// Vor dem Beenden: Stelle zum Fortsetzen sichern und einfrieren.
+/// Before quitting: save the position for resuming and freeze it.
 pub(crate) fn freeze_before_exit(app: &tauri::AppHandle) {
     if let Some(resume) = app.try_state::<resume::SharedResume>() {
         resume.freeze();

@@ -1,10 +1,10 @@
-//! Befehle rund um die Bibliothek: Musikordner verwalten, einlesen (im
-//! Hintergrund) und Titel daraus in die Playlist übernehmen.
+//! Commands for the library: manage music folders, scan them (in the background) and take
+//! tracks over into the playlist.
 //!
-//! Meldungen an die Oberfläche kommen als Ereignis "library":
-//! - `{ type: "progress", done, total }`   – Einlesen läuft
+//! Messages to the user interface arrive as the event "library":
+//! - `{ type: "progress", done, total }`   – scan running
 //! - `{ type: "scanned", version, total, added, updated, removed, unreadable, offline }`
-//! - `{ type: "history", recent }`         – "Zuletzt gespielt" hat sich geändert
+//! - `{ type: "history", recent }`         – "Recently played" has changed
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -18,15 +18,15 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::playlist_cmds::PlaylistView;
 use crate::state::AppState;
 
-/// Die ganze Bibliothek für die Oberfläche.
+/// The whole library for the user interface.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryView {
-    /// Ändert sich mit jeder neuen Titelliste (siehe `playlist_add_library`).
+    /// Changes with every new track list (see `playlist_add_library`).
     pub version: u64,
     pub folders: Vec<String>,
     pub tracks: Vec<Track>,
-    /// ids der zuletzt gespielten Titel, neueste zuerst
+    /// ids of the recently played tracks, newest first
     pub recent: Vec<u32>,
     pub scanning: bool,
 }
@@ -55,8 +55,8 @@ fn view(state: &AppState) -> Result<LibraryView, String> {
     })
 }
 
-/// Einlesen im Hintergrund starten. Läuft schon eins, wird es danach
-/// einfach wiederholt (damit Änderungen an den Ordnern ankommen).
+/// Start scanning in the background. If a scan is already running, it is simply repeated
+/// afterwards (so that changes to the folders are picked up).
 pub fn start_scan(app: &AppHandle) {
     let state = app.state::<AppState>();
     if state.scanning.swap(true, Ordering::AcqRel) {
@@ -84,11 +84,11 @@ pub fn start_scan(app: &AppHandle) {
             drop(lib);
 
             if state.rescan.load(Ordering::Acquire) {
-                continue; // Ordner haben sich inzwischen geändert
+                continue; // The folders have changed in the meantime
             }
             state.scanning.store(false, Ordering::Release);
             let _ = app.emit("library", event);
-            // Kam genau jetzt noch ein Wunsch dazu? Dann weitermachen.
+            // Did a request arrive at this very moment? Then carry on.
             if state.rescan.load(Ordering::Acquire) && !state.scanning.swap(true, Ordering::AcqRel) {
                 continue;
             }
@@ -98,7 +98,7 @@ pub fn start_scan(app: &AppHandle) {
     });
 }
 
-/// Nach jedem neuen Titel der Wiedergabe: in den Verlauf eintragen.
+/// After every new track of the playback: add it to the history.
 pub fn record_played(app: &AppHandle, path: &Path) {
     let Some(state) = app.try_state::<AppState>() else { return };
     let Ok(mut lib) = state.library.lock() else { return };
@@ -126,7 +126,7 @@ pub fn library_add_folder(app: AppHandle, state: State<'_, AppState>, path: Stri
 pub fn library_remove_folder(app: AppHandle, state: State<'_, AppState>, path: String) -> Result<LibraryView, String> {
     state.library.lock().map_err(|e| e.to_string())?.remove_folder(Path::new(&path));
     if state.scanning.load(Ordering::Acquire) {
-        start_scan(&app); // laufendes Einlesen danach wiederholen
+        start_scan(&app); // repeat the running scan afterwards
     }
     view(&state)
 }
@@ -137,8 +137,8 @@ pub fn library_rescan(app: AppHandle, state: State<'_, AppState>) -> Result<Libr
     view(&state)
 }
 
-/// Titel der Bibliothek in die Playlist übernehmen. `version` muss zur
-/// aktuellen Bibliothek passen (sonst zeigen die ids auf andere Titel).
+/// Take library tracks over into the playlist. `version` must match the current library
+/// (otherwise the ids point to other tracks).
 #[tauri::command]
 pub fn playlist_add_library(
     state: State<'_, AppState>,

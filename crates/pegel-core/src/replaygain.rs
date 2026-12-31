@@ -1,18 +1,18 @@
-//! Gleiche Lautstärke (ReplayGain).
+//! Even volume (ReplayGain).
 //!
-//! Viele Musikdateien tragen Angaben, wie viel lauter oder leiser sie gespielt
-//! werden müssen, damit alle Titel etwa gleich laut klingen
-//! (`REPLAYGAIN_TRACK_GAIN`, `REPLAYGAIN_ALBUM_GAIN` und die Spitzenwerte
-//! `…_PEAK`; bei Opus `R128_TRACK_GAIN`/`R128_ALBUM_GAIN`). Solche Angaben
-//! schreiben z. B. Ripping- und Tagging-Programme.
+//! Many music files contain values that say how much louder or quieter they have to be played
+//! so that all tracks sound about equally loud (`REPLAYGAIN_TRACK_GAIN`,
+//! `REPLAYGAIN_ALBUM_GAIN` and the peak values `…_PEAK`; for Opus
+//! `R128_TRACK_GAIN`/`R128_ALBUM_GAIN`). Such values are written by ripping and tagging
+//! programs, for example.
 //!
-//! - **Titel:** jeder Titel für sich gleich laut.
-//! - **Album:** ein Album als Ganzes gleich laut – leise Stücke bleiben
-//!   innerhalb des Albums leise.
-//! - **Automatisch:** Album, außer bei Zufallswiedergabe (dann Titel).
+//! - **Track:** every track equally loud on its own.
+//! - **Album:** an album equally loud as a whole – quiet pieces stay quiet
+//!   within the album.
+//! - **Automatic:** album, except with shuffle (then track).
 //!
-//! Der Spitzenwert verhindert Übersteuern: lauter als bis zur Spitze wird nie
-//! gemacht. Titel ohne Angaben bleiben unverändert.
+//! The peak value prevents clipping: nothing is ever made louder than up to the peak. Tracks
+//! without values stay unchanged.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -24,7 +24,7 @@ use lofty::probe::Probe;
 use lofty::tag::{ItemKey, Tag};
 use serde::{Deserialize, Serialize};
 
-/// Wie die Lautstärke angeglichen wird.
+/// How the volume is adjusted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ReplayGainMode {
@@ -35,7 +35,7 @@ pub enum ReplayGainMode {
     Auto,
 }
 
-/// Angaben aus einer Datei (Verstärkung in dB, Spitze als Faktor, 1.0 = Vollaussteuerung).
+/// Values from a file (gain in dB, peak as a factor, 1.0 = full scale).
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Gains {
     pub track_gain: Option<f32>,
@@ -45,13 +45,13 @@ pub struct Gains {
 }
 
 impl Gains {
-    /// Gibt es überhaupt eine Angabe?
+    /// Is there any value at all?
     pub fn is_empty(&self) -> bool {
         self.track_gain.is_none() && self.album_gain.is_none()
     }
 
-    /// Faktor für die Lautstärke (1.0 = unverändert). `album` wählt die
-    /// Album-Angabe (sonst die des Titels); fehlt die gewählte, gilt die andere.
+    /// Factor for the volume (1.0 = unchanged). `album` selects the album value (otherwise the
+    /// one of the track); if the selected one is missing, the other one is used.
     pub fn factor(&self, album: bool) -> f32 {
         let track = self.track_gain.map(|g| (g, self.track_peak));
         let albm = self.album_gain.map(|g| (g, self.album_peak));
@@ -66,7 +66,7 @@ impl Gains {
 }
 
 impl ReplayGainMode {
-    /// Faktor für einen Titel. `shuffle`: Zufallswiedergabe ist an (für Automatisch).
+    /// Factor for a track. `shuffle`: shuffle is on (for Automatic).
     pub fn factor(self, gains: &Gains, shuffle: bool) -> f32 {
         match self {
             Self::Off => 1.0,
@@ -77,7 +77,7 @@ impl ReplayGainMode {
     }
 }
 
-/// Angaben aus einer Musikdatei lesen (leer, wenn es keine gibt).
+/// Read the values from a music file (empty if there are none).
 pub fn read(path: &Path) -> Gains {
     let Ok(probe) = Probe::open(path) else { return Gains::default() };
     let Ok(tagged) = probe.options(ParseOptions::new().read_cover_art(false)).read() else {
@@ -107,7 +107,7 @@ fn from_tag(tag: &Tag) -> Gains {
         album_gain: text(&ItemKey::ReplayGainAlbumGain).as_deref().and_then(parse_db),
         album_peak: text(&ItemKey::ReplayGainAlbumPeak).as_deref().and_then(parse_peak),
     };
-    // Opus: R128-Angaben (Q7.8-Zahl, bezogen auf −23 LUFS; ReplayGain rechnet mit −18 → +5 dB)
+    // Opus: R128 values (Q7.8 number, relative to −23 LUFS; ReplayGain uses −18 → +5 dB)
     if g.track_gain.is_none() {
         g.track_gain = unknown("R128_TRACK_GAIN").as_deref().and_then(parse_r128);
     }
@@ -162,10 +162,10 @@ mod tests {
         assert_eq!(ReplayGainMode::Auto.factor(&g, true), t);
         assert_eq!(ReplayGainMode::Off.factor(&g, false), 1.0);
 
-        // Lauter machen nur bis zur Spitze
+        // Only make it louder up to the peak
         let quiet = Gains { track_gain: Some(6.0), track_peak: Some(0.8), ..Default::default() };
         assert!((quiet.factor(false) - 1.25).abs() < 0.001);
-        // Album fehlt → Titel
+        // Album missing → track
         assert!((quiet.factor(true) - 1.25).abs() < 0.001);
         assert_eq!(Gains::default().factor(true), 1.0);
     }

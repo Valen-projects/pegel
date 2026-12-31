@@ -1,26 +1,26 @@
 /*
- * Kern: Modul-Verwaltung (Plugin-System).
+ * Kernel: module management (plugin system).
  *
- * Jeder Teil des Players ist ein Modul und meldet sich so an:
+ * Every part of the player is a module and registers like this:
  *
  *   Pegel.modules.register({
- *     id:    'vis.spectrum',          // eindeutiger Name
- *     type:  'vis',                   // Art des Moduls (siehe TYPE_ORDER)
- *     name:  'Spektrum-Balken',       // Anzeigename
- *     start(ctx) { …; return api; },  // wird beim Start aufgerufen
+ *     id:    'vis.spectrum',          // unique name
+ *     type:  'vis',                   // kind of module (see TYPE_ORDER)
+ *     name:  'Spectrum bars',         // display name
+ *     start(ctx) { …; return api; },  // called at startup
  *   });
  *
- * ctx enthält alles, was ein Modul braucht: config, events, modules,
- * settings, ui, platform und das Element "desktop" für Fenster.
+ * ctx contains everything a module needs: config, events, modules, settings, ui,
+ * platform and the element "desktop" for windows.
  *
- * Modultypen (Startreihenfolge):
- *   core     Herzstück: Audio-Engine, Playlist
- *   meta     liest Titel-Informationen (Tags)
- *   source   Musikquellen: lokaler Ordner, später Jellyfin, Navidrome …
- *   dsp      Klangbearbeitung, später z. B. Equalizer
- *   window   Fenster: Hauptfenster, Playlist, später Equalizer-Fenster
- *   vis      Visualisierungen
- *   general  Sonstiges: Tastenkürzel usw.
+ * Module types (start order):
+ *   core     heart: audio engine, playlist
+ *   meta     reads track information (tags)
+ *   source   music sources: local folder, later Jellyfin, Navidrome …
+ *   dsp      sound processing, e.g. an equalizer
+ *   window   windows: main window, playlist, equalizer window …
+ *   vis      visualisations
+ *   general  other things: keyboard shortcuts etc.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -33,18 +33,18 @@
 
   function register(def) {
     if (!def || !def.id || typeof def.start !== 'function') {
-      throw new Error('Ein Modul braucht mindestens "id" und "start()".');
+      throw new Error('A module needs at least "id" and "start()".');
     }
     if (!TYPE_ORDER.includes(def.type)) {
-      throw new Error(`Unbekannter Modultyp "${def.type}" bei Modul "${def.id}".`);
+      throw new Error(`Unknown module type "${def.type}" in module "${def.id}".`);
     }
     if (registry.some((d) => d.id === def.id)) {
-      throw new Error(`Modul "${def.id}" ist bereits angemeldet.`);
+      throw new Error(`Modul "${def.id}" is already registered.`);
     }
     registry.push(def);
   }
 
-  /** Startet alle angemeldeten Module in der Reihenfolge ihrer Typen. */
+  /** Starts all registered modules in the order of their types. */
   function startAll(ctx) {
     const ordered = [...registry].sort(
       (a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type)
@@ -53,18 +53,18 @@
       try {
         instances.set(def.id, def.start(ctx) || {});
       } catch (err) {
-        // Ein defektes Modul darf den Player nicht lahmlegen.
-        console.error(`[${Pegel.config.appName}] Modul "${def.id}" konnte nicht starten und wird übersprungen:`, err);
+        // A broken module must not bring down the player.
+        console.error(`[${Pegel.config.appName}] Modul "${def.id}" could not start and is skipped:`, err);
       }
     }
   }
 
-  /** Liefert die Schnittstelle (api) eines laufenden Moduls oder null. */
+  /** Returns the interface (api) of a running module or null. */
   function get(id) {
     return instances.get(id) || null;
   }
 
-  /** Übersicht aller Module, optional nach Typ gefiltert. */
+  /** Overview of all modules, optionally filtered by type. */
   function list(type) {
     return registry
       .filter((d) => !type || d.type === type)

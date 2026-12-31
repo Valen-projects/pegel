@@ -1,8 +1,8 @@
 /*
- * Start der App.
+ * Starts the app.
  *
- * Setzt Name und Theme, baut den "ctx" (Werkzeugkasten für Module)
- * und startet alle angemeldeten Module.
+ * Sets name and theme, builds the "ctx" (toolbox for modules) and starts all registered
+ * modules.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -11,12 +11,11 @@
 
   const { config, events, modules, settings, ui, windows } = Pegel;
 
-  // Name aus der zentralen Konfiguration übernehmen.
+  // Take the name from the central configuration.
   document.title = config.appName;
 
-  // Theme laden (Grundlage für das spätere Skin-System).
-  // Nur neu laden, wenn ein anderes Theme eingestellt ist – sonst würden die
-  // Fenster kurz ohne Design vermessen.
+  // Load the theme (basis of the skin system). Only reload it if a different theme is set –
+  // otherwise the windows would briefly be measured without a design.
   const themeLink = document.getElementById('pg-theme');
   const themeHref = `css/themes/${config.theme}.css`;
   if (themeLink && themeLink.getAttribute('href') !== themeHref) {
@@ -33,29 +32,29 @@
     modules,
     settings,
     ui,
-    windows, // Fenster-Manager: Fenster anlegen, zeigen, ausblenden
-    platform: Pegel.platform || null, // Browser- bzw. später Desktop-Funktionen
+    windows, // Window manager: create, show and hide windows
+    platform: Pegel.platform || null, // Functions of the browser or the desktop app
     desktop,
   };
 
   function start() {
     modules.startAll(ctx);
-    windows.applyLayout(); // Fenster an gespeicherte bzw. Standard-Positionen setzen
+    windows.applyLayout(); // Place the windows at their saved or default positions
     events.emit('app:ready', ctx);
   }
 
   if (ctx.platform && ctx.platform.available) {
-    // Dem Rust-Kern als Allererstes die Sprache mitteilen: Die Module holen sich
-    // gleich beim Start Texte von ihm (z. B. die Anleitung im Info-Fenster).
+    // Tell the Rust core the language first of all: the modules fetch texts from it right at
+    // startup (e.g. the manual in the info window).
     ctx.platform
       .invoke('set_language', { id: Pegel.i18n.language })
-      .catch((err) => console.error(`[${config.appName}] Sprache nicht übernommen:`, err))
+      .catch((err) => console.error(`[${config.appName}] Language not applied:`, err))
       .then(start)
-      // Verbindung zum Rust-Kern prüfen und melden.
+      // Check the connection to the Rust core and report it.
       .then(() => ctx.platform.invoke('core_info'))
       .then((info) => events.emit('core:ready', info))
       .catch((err) => {
-        console.error(`[${config.appName}] Rust-Kern antwortet nicht:`, err);
+        console.error(`[${config.appName}] Rust core is not responding:`, err);
         events.emit('core:missing', err);
       });
   } else {

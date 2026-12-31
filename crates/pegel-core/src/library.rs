@@ -1,17 +1,16 @@
-//! Die Bibliothek: alle Titel aus den Musikordnern, die der Nutzer festlegt –
-//! unabhängig von der Playlist.
+//! The library: all tracks from the music folders chosen by the user – independent of the
+//! playlist.
 //!
-//! Damit große Sammlungen schnell da sind, merkt sich Pegel die gelesenen
-//! Titel-Infos in einem Zwischenspeicher (`library-cache.json`). Beim
-//! Einlesen ([`scan`]) werden nur neue oder geänderte Dateien (anderes
-//! Änderungsdatum oder andere Größe) wirklich geöffnet.
+//! So that large collections are available quickly, Pegel keeps the track information it has
+//! read in a cache (`library-cache.json`). When scanning ([`scan`]), only new or changed files
+//! (different modification time or size) are actually opened.
 //!
-//! Außerdem führt die Bibliothek den Verlauf "Zuletzt gespielt".
+//! The library also keeps the "Recently played" history.
 //!
-//! Dateien im Datenordner:
-//! - `library.json`       – die Musikordner
-//! - `library-cache.json` – gelesene Titel-Infos
-//! - `history.json`       – zuletzt gespielte Titel
+//! Files in the data folder:
+//! - `library.json`       – the music folders
+//! - `library-cache.json` – track information that has been read
+//! - `history.json`       – recently played tracks
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -26,24 +25,24 @@ use serde::{Deserialize, Serialize};
 use crate::local::{build_track, LocalFolder};
 use crate::track::Track;
 
-/// So viele Einträge behält der Verlauf.
+/// Number of entries kept in the history.
 pub const HISTORY_LIMIT: usize = 200;
-/// Version des Zwischenspeicher-Formats. Bei Änderung wird alles neu gelesen.
+/// Version of the cache format. If it changes, everything is read again.
 const CACHE_FORMAT: u32 = 1;
 
 const FOLDERS_FILE: &str = "library.json";
 const CACHE_FILE: &str = "library-cache.json";
 const HISTORY_FILE: &str = "history.json";
 
-/// Ein Titel im Zwischenspeicher – mit dem Stand der Datei beim Lesen.
+/// A track in the cache – with the state of the file when it was read.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CacheEntry {
     pub path: PathBuf,
-    /// Änderungszeit der Datei (Nanosekunden seit 1970)
+    /// Modification time of the file (nanoseconds since 1970)
     pub modified: u64,
     pub size: u64,
-    /// Waren die Tags lesbar?
+    /// Were the tags readable?
     pub readable: bool,
     pub track: Track,
 }
@@ -52,7 +51,7 @@ pub struct CacheEntry {
 #[serde(rename_all = "camelCase")]
 pub struct HistoryEntry {
     pub path: PathBuf,
-    /// Sekunden seit 1970
+    /// Seconds since 1970
     pub played_at: u64,
 }
 
@@ -67,20 +66,20 @@ struct CacheFile {
     entries: Vec<CacheEntry>,
 }
 
-/// Ergebnis von [`scan`].
+/// Result of [`scan`].
 #[derive(Debug, Default)]
 pub struct ScanResult {
     pub entries: Vec<CacheEntry>,
-    /// Neu gefundene Dateien
+    /// Newly found files
     pub added: usize,
-    /// Geänderte Dateien (neu gelesen)
+    /// Changed files (read again)
     pub updated: usize,
-    /// Verschwundene Dateien
+    /// Files that have disappeared
     pub removed: usize,
-    /// Neu gelesene Dateien ohne lesbare Tags
+    /// Newly read files without readable tags
     pub unreadable: usize,
-    /// Musikordner, die gerade nicht erreichbar sind (z. B. Festplatte
-    /// nicht angeschlossen). Ihre Titel bleiben erhalten.
+    /// Music folders that are not reachable right now (e.g. drive not connected). Their tracks
+    /// are kept.
     pub offline: Vec<PathBuf>,
 }
 
@@ -90,19 +89,19 @@ pub struct Library {
     folders: Vec<PathBuf>,
     entries: Vec<CacheEntry>,
     history: Vec<HistoryEntry>,
-    /// Wird bei jeder Änderung der Titel erhöht. Die Oberfläche spricht Titel
-    /// über ihre Position an; mit der Version merkt sie, ob die noch stimmt.
+    /// Incremented whenever the tracks change. The user interface addresses tracks by their
+    /// position; the version tells it whether that is still valid.
     version: u64,
 }
 
 impl Library {
-    /// Leere Bibliothek ohne Datenordner (z. B. für Tests).
+    /// Empty library without a data folder (e.g. for tests).
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Bibliothek aus dem Datenordner laden. Fehlende oder kaputte Dateien
-    /// ergeben einfach eine leere Bibliothek.
+    /// Load the library from the data folder. Missing or broken files simply result in an empty
+    /// library.
     pub fn open(data_dir: &Path) -> Self {
         let folders: FoldersFile = read_json(&data_dir.join(FOLDERS_FILE)).unwrap_or_default();
         let entries = read_json::<CacheFile>(&data_dir.join(CACHE_FILE))
@@ -135,7 +134,7 @@ impl Library {
         self.entries.is_empty()
     }
 
-    /// Musikordner hinzufügen. `false`, wenn er schon da ist.
+    /// Add a music folder. `false` if it is already there.
     pub fn add_folder(&mut self, folder: PathBuf) -> bool {
         if self.folders.contains(&folder) {
             return false;
@@ -145,8 +144,8 @@ impl Library {
         true
     }
 
-    /// Musikordner entfernen – samt seiner Titel (außer ein anderer Ordner
-    /// enthält sie auch). `false`, wenn es ihn nicht gab.
+    /// Remove a music folder – including its tracks (unless another folder contains them as
+    /// well). `false` if it did not exist.
     pub fn remove_folder(&mut self, folder: &Path) -> bool {
         let before = self.folders.len();
         self.folders.retain(|f| f != folder);
@@ -160,8 +159,8 @@ impl Library {
         true
     }
 
-    /// Neue Titel übernehmen (nach einem [`scan`]). Titel außerhalb der
-    /// Musikordner werden dabei aussortiert.
+    /// Take over new tracks (after a [`scan`]). Tracks outside the music folders are sorted
+    /// out.
     pub fn set_entries(&mut self, mut entries: Vec<CacheEntry>) {
         entries.retain(|e| self.folders.iter().any(|f| e.path.starts_with(f)));
         entries.sort_by_cached_key(|e| e.path.to_string_lossy().to_lowercase());
@@ -170,19 +169,19 @@ impl Library {
         self.version += 1;
     }
 
-    /// Alle Titel; `id` = Position in der Bibliothek.
+    /// All tracks; `id` = position in the library.
     pub fn tracks(&self) -> Vec<Track> {
         self.entries.iter().enumerate().map(|(i, e)| track_of(i, e)).collect()
     }
 
-    /// Titel zu diesen ids (in dieser Reihenfolge). Unbekannte ids fehlen.
+    /// Tracks for these ids (in this order). Unknown ids are left out.
     pub fn tracks_by_ids(&self, ids: &[u32]) -> Vec<Track> {
         ids.iter()
             .filter_map(|&id| self.entries.get(id as usize).map(|e| track_of(id as usize, e)))
             .collect()
     }
 
-    /// Titel wurde gespielt: im Verlauf nach vorne.
+    /// Track was played: move it to the front of the history.
     pub fn record_played(&mut self, path: &Path, played_at: u64) {
         self.history.retain(|h| h.path != path);
         self.history.insert(0, HistoryEntry { path: path.to_path_buf(), played_at });
@@ -190,14 +189,14 @@ impl Library {
         self.save_history();
     }
 
-    /// Zuletzt gespielte Titel der Bibliothek (ids, neueste zuerst).
+    /// Recently played tracks of the library (ids, newest first).
     pub fn recent_ids(&self) -> Vec<u32> {
         let index: HashMap<&Path, u32> =
             self.entries.iter().enumerate().map(|(i, e)| (e.path.as_path(), i as u32)).collect();
         self.history.iter().filter_map(|h| index.get(h.path.as_path()).copied()).collect()
     }
 
-    // --- Sichern -----------------------------------------------------------
+    // --- Saving ------------------------------------------------------------
 
     fn save_folders(&self) {
         if let Some(dir) = &self.data_dir {
@@ -205,11 +204,11 @@ impl Library {
         }
     }
 
-    /// Zwischenspeicher sichern (nach dem Einlesen).
+    /// Save the cache (after scanning).
     pub fn save_cache(&self) {
         if let Some(dir) = &self.data_dir {
-            // Pfade, die kein gültiges UTF-8 sind, lassen sich nicht als JSON
-            // sichern – die werden beim nächsten Mal eben neu gelesen.
+            // Paths that are not valid UTF-8 cannot be saved as JSON – they are simply read
+            // again next time.
             let entries: Vec<CacheEntry> = self.entries.iter().filter(|e| e.path.to_str().is_some()).cloned().collect();
             write_json(&dir.join(CACHE_FILE), &CacheFile { format: CACHE_FORMAT, entries });
         }
@@ -227,18 +226,17 @@ fn track_of(index: usize, entry: &CacheEntry) -> Track {
     Track { id: index as u32, path: entry.path.clone(), ..entry.track.clone() }
 }
 
-/// Jetzt, in Sekunden seit 1970.
+/// Now, in seconds since 1970.
 pub fn now_secs() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
 // ---------------------------------------------------------------------------
-// Einlesen
+// Scanning
 // ---------------------------------------------------------------------------
 
-/// Musikordner durchsuchen. Unveränderte Dateien kommen aus `previous`,
-/// alle anderen werden gelesen. `progress(fertig, gesamt)` meldet den
-/// Fortschritt (aus mehreren Threads, etwa alle 1 %).
+/// Search the music folders. Unchanged files come from `previous`, all others are read.
+/// `progress(done, total)` reports the progress (from several threads, about every 1 %).
 pub fn scan(folders: &[PathBuf], previous: &[CacheEntry], progress: impl Fn(usize, usize) + Sync) -> ScanResult {
     let mut files: Vec<PathBuf> = Vec::new();
     let mut seen: HashSet<PathBuf> = HashSet::new();
@@ -256,7 +254,7 @@ pub fn scan(folders: &[PathBuf], previous: &[CacheEntry], progress: impl Fn(usiz
     let step = (total / 100).max(25);
     progress(0, total);
 
-    // (Eintrag, Zustand) – Zustand: 0 = unverändert, 1 = neu, 2 = geändert
+    // (entry, state) – state: 0 = unchanged, 1 = new, 2 = changed
     let results: Vec<(CacheEntry, u8)> = files
         .par_iter()
         .filter_map(|path| {
@@ -289,7 +287,7 @@ pub fn scan(folders: &[PathBuf], previous: &[CacheEntry], progress: impl Fn(usiz
     let unreadable = results.iter().filter(|(e, s)| *s != 0 && !e.readable).count();
     let mut entries: Vec<CacheEntry> = results.into_iter().map(|(e, _)| e).collect();
 
-    // Titel aus nicht erreichbaren Ordnern behalten.
+    // Keep tracks from folders that are not reachable.
     let kept: Vec<CacheEntry> = previous
         .iter()
         .filter(|e| offline.iter().any(|f| e.path.starts_with(f)) && !seen.contains(&e.path))
@@ -307,7 +305,7 @@ pub fn scan(folders: &[PathBuf], previous: &[CacheEntry], progress: impl Fn(usiz
 }
 
 // ---------------------------------------------------------------------------
-// JSON-Dateien
+// JSON files
 // ---------------------------------------------------------------------------
 
 fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
@@ -315,13 +313,13 @@ fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
     match serde_json::from_slice(&text) {
         Ok(v) => Some(v),
         Err(e) => {
-            eprintln!("[pegel] {} ist nicht lesbar ({e}) – wird neu angelegt.", path.display());
+            eprintln!("[pegel] {} cannot be read ({e}) – it will be created again.", path.display());
             None
         }
     }
 }
 
-/// Über eine Zwischendatei schreiben, damit nie eine halbe Datei entsteht.
+/// Write through a temporary file so that there is never half a file.
 fn write_json<T: Serialize>(path: &Path, value: &T) {
     let tmp = path.with_extension("json.tmp");
     let result = serde_json::to_vec(value)
@@ -334,7 +332,7 @@ fn write_json<T: Serialize>(path: &Path, value: &T) {
         })
         .and_then(|_| std::fs::rename(&tmp, path));
     if let Err(e) = result {
-        eprintln!("[pegel] {} konnte nicht gesichert werden: {e}", path.display());
+        eprintln!("[pegel] {} could not be saved: {e}", path.display());
     }
 }
 
@@ -342,7 +340,7 @@ fn write_json<T: Serialize>(path: &Path, value: &T) {
 mod tests {
     use super::*;
 
-    /// Eigener leerer Testordner.
+    /// Separate empty test folder.
     fn temp_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("pegel-test-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -350,8 +348,8 @@ mod tests {
         dir
     }
 
-    /// "Musikdatei" ohne echten Inhalt – die Tags sind dann unlesbar, der
-    /// Titel kommt aus dem Dateinamen. Für die Bibliothek reicht das.
+    /// "Music file" without real content – the tags are unreadable then and the title comes
+    /// from the file name. That is enough for the library.
     fn touch(path: &Path, content: &str) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, content).unwrap();
@@ -369,7 +367,7 @@ mod tests {
         assert_eq!((first.added, first.updated, first.removed), (2, 0, 0));
         assert_eq!(first.unreadable, 2);
 
-        // Eine Datei ändern, eine löschen, eine neue.
+        // Change one file, delete one, add one.
         touch(&music.join("A - Eins.mp3"), "länger");
         std::fs::remove_file(music.join("Rock/B - Zwei.flac")).unwrap();
         touch(&music.join("C - Drei.ogg"), "x");
@@ -377,7 +375,7 @@ mod tests {
         assert_eq!((second.added, second.updated, second.removed), (1, 1, 1));
         assert_eq!(second.entries.len(), 2);
 
-        // Nichts geändert: nichts wird neu gelesen.
+        // Nothing changed: nothing is read again.
         let third = scan(std::slice::from_ref(&music), &second.entries, |_, _| {});
         assert_eq!((third.added, third.updated, third.removed, third.unreadable), (0, 0, 0, 0));
         let _ = std::fs::remove_dir_all(dir);
@@ -389,7 +387,7 @@ mod tests {
         let music = dir.join("Platte");
         touch(&music.join("A - Eins.mp3"), "x");
         let first = scan(std::slice::from_ref(&music), &[], |_, _| {});
-        std::fs::remove_dir_all(&music).unwrap(); // "Festplatte abgezogen"
+        std::fs::remove_dir_all(&music).unwrap(); // "Drive unplugged"
         let second = scan(std::slice::from_ref(&music), &first.entries, |_, _| {});
         assert_eq!(second.offline, std::slice::from_ref(&music));
         assert_eq!(second.entries.len(), 1);

@@ -1,9 +1,9 @@
 /*
- * Sprache: English
+ * Language: English
  *
- * Links der deutsche Text aus dem Code, rechts die Übersetzung.
- * Aufbau und Regeln stehen in js/kernel/i18n.js. Jeder Eintrag steht auf einer
- * eigenen Zeile. Prüfen: ./tools/check-translations.py
+ * Left: the German text from the code, right: the translation. Structure and rules: see
+ * js/kernel/i18n.js. Every entry is on its own line. Check:
+ * ./tools/check-translations.py
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -40,7 +40,7 @@
   "Spektrum-Anzeige": "Spectrum display",
   "Spektrum-Anzeige – klicken zum Ein-/Ausschalten": "Spectrum display – click to switch on/off",
 
-  // --- Lauftext ---
+  // --- Scrolling title ---
   "Starte …": "Starting …",
   "Wähle einen Musikordner, um loszulegen.": "Choose a music folder to get started.",
   "Vorschau ohne Rust-Kern – bitte Pegel über das Startsymbol öffnen.": "Preview without the Rust core – please start the Pegel app.",
@@ -54,7 +54,7 @@
   "{n} nicht gefunden": "{n} not found",
   "Titel {number} übersprungen: {message}": "Track {number} skipped: {message}",
 
-  // --- Fenster und Menüs ---
+  // --- Windows and menus ---
   "Fenster": "Windows",
   "Ausblenden": "Hide",
   "{name} ausblenden": "Hide {name}",
@@ -143,7 +143,7 @@
   "Kleine Lautsprecher": "Small speakers",
   "Sprache & Podcast": "Speech & podcast",
 
-  // --- Bibliothek ---
+  // --- Library ---
   "Bibliothek": "Library",
   "Bereiche der Bibliothek": "Library sections",
   "Bibliothek durchsuchen": "Search the library",
@@ -255,7 +255,7 @@
   "Jellyfin gibt es nur in der Pegel-App.": "Jellyfin is only available in the Pegel app.",
   "Jellyfin gibt es nur in der Pegel-App (nicht in der Browser-Vorschau).": "Jellyfin is only available in the Pegel app (not in the browser preview).",
 
-  // --- Menü: Skins, Sprache, Einstellungen ---
+  // --- Menu: skins, language, settings ---
   "Pegel-Skins": "Pegel skins",
   "Eigene Skins": "My skins",
   "Klassische Skins (.wsz)": "Classic skins (.wsz)",
@@ -292,7 +292,7 @@
   "Update auf Version {version} wird geladen …": "Downloading update to version {version} …",
   "Update fehlgeschlagen: {e}": "Update failed: {e}",
 
-  // --- Info-Fenster ---
+  // --- Info window ---
   "Info": "Info",
   "Anleitung": "Manual",
   "{name} ist kostenlos.": "{name} is free of charge.",

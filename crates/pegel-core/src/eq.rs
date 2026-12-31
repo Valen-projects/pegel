@@ -1,9 +1,9 @@
-//! Equalizer: 10 Frequenzbänder plus Vorverstärkung.
+//! Equalizer: 10 frequency bands plus preamp.
 //!
-//! Jedes Band ist ein "Glockenfilter" (Peaking-EQ nach R. Bristow-Johnson,
-//! Audio EQ Cookbook), etwa eine Oktave breit. Der Filter hängt als
-//! Klangquelle zwischen Decoder und Ausgabe ([`Equalizer`]); die Einstellungen
-//! kommen über [`SharedEq`] und wirken sofort, auch mitten im Titel.
+//! Each band is a "bell filter" (peaking EQ after R. Bristow-Johnson, Audio EQ Cookbook), about
+//! one octave wide. The filter sits as a sound source between decoder and output
+//! ([`Equalizer`]); the settings arrive through [`SharedEq`] and take effect immediately, even
+//! in the middle of a track.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -15,24 +15,24 @@ use rodio::source::SeekError;
 use rodio::{ChannelCount, SampleRate, Source};
 use serde::{Deserialize, Serialize};
 
-/// Mittenfrequenzen der Bänder in Hz.
+/// Centre frequencies of the bands in Hz.
 pub const BAND_FREQS: [f32; BAND_COUNT] = [31.0, 62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0];
 pub const BAND_COUNT: usize = 10;
-/// Regelbereich in dB (für Bänder und Vorverstärkung).
+/// Control range in dB (for bands and preamp).
 pub const MAX_DB: f32 = 12.0;
-/// Güte ≈ eine Oktave Bandbreite.
+/// Q ≈ one octave of bandwidth.
 const Q: f32 = 1.41;
-/// Mehr Kanäle werden nicht gefiltert (kommt bei Musikdateien praktisch nie vor).
+/// More channels are not filtered (practically never happens with music files).
 const MAX_CHANNELS: usize = 8;
 
-/// Einstellungen des Equalizers.
+/// Settings of the equalizer.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EqSettings {
     pub enabled: bool,
-    /// Vorverstärkung in dB.
+    /// Preamp in dB.
     pub preamp: f32,
-    /// Verstärkung je Band in dB, tief → hoch.
+    /// Gain per band in dB, low → high.
     pub bands: [f32; BAND_COUNT],
 }
 
@@ -43,7 +43,7 @@ impl Default for EqSettings {
 }
 
 impl EqSettings {
-    /// Werte in den erlaubten Bereich bringen.
+    /// Clamp the values to the allowed range.
     pub fn clamped(mut self) -> Self {
         let fix = |v: f32| if v.is_finite() { v.clamp(-MAX_DB, MAX_DB) } else { 0.0 };
         self.preamp = fix(self.preamp);
@@ -55,14 +55,14 @@ impl EqSettings {
 }
 
 // ---------------------------------------------------------------------------
-// Gemeinsame Einstellungen
+// Shared settings
 // ---------------------------------------------------------------------------
 
 pub struct EqShared {
     settings: Mutex<EqSettings>,
-    /// Wird bei jeder Änderung erhöht – so merkt der Filter, dass er neu rechnen muss.
+    /// Incremented with every change – this tells the filter that it has to recalculate.
     version: AtomicU64,
-    /// Balance links/rechts (-1 … 1) als f32-Bits – wirkt auch bei ausgeschaltetem EQ.
+    /// Balance left/right (-1 … 1) as f32 bits – also works while the EQ is off.
     balance: AtomicU32,
 }
 
@@ -84,7 +84,7 @@ impl EqShared {
         self.version.fetch_add(1, Ordering::Release);
     }
 
-    /// Balance: -1 = nur links, 0 = Mitte, 1 = nur rechts.
+    /// Balance: -1 = left only, 0 = centre, 1 = right only.
     pub fn set_balance(&self, balance: f32) {
         let b = if balance.is_finite() { balance.clamp(-1.0, 1.0) } else { 0.0 };
         self.balance.store(b.to_bits(), Ordering::Relaxed);
@@ -113,7 +113,7 @@ struct Biquad {
 }
 
 impl Biquad {
-    /// Glockenfilter: hebt/senkt um `gain_db` rund um `freq`.
+    /// Bell filter: raises/lowers by `gain_db` around `freq`.
     fn peaking(freq: f32, gain_db: f32, sample_rate: f32) -> Self {
         let a = 10f32.powf(gain_db / 40.0);
         let w0 = 2.0 * std::f32::consts::PI * freq / sample_rate;
@@ -130,7 +130,7 @@ impl Biquad {
     }
 }
 
-/// Speicher eines Filters für einen Kanal (Transposed Direct Form II).
+/// State of one filter for one channel (transposed direct form II).
 #[derive(Clone, Copy, Default)]
 struct State {
     z1: f32,
@@ -147,11 +147,11 @@ impl State {
     }
 }
 
-/// Die eigentliche Rechnung – unabhängig von rodio, damit sie testbar ist.
+/// The actual calculation – independent of rodio so that it can be tested.
 struct Processor {
-    /// Fester Platz je Band; `None` = Band steht auf 0 dB (wird übersprungen).
+    /// Fixed slot per band; `None` = band is at 0 dB (skipped).
     filters: [Option<Biquad>; BAND_COUNT],
-    /// [Kanal][Band]
+    /// [channel][band]
     states: Vec<[State; BAND_COUNT]>,
     gain: f32,
     enabled: bool,
@@ -166,8 +166,8 @@ impl Processor {
         let rate = sample_rate as f32;
         self.enabled = settings.enabled;
         self.gain = 10f32.powf(settings.preamp / 20.0);
-        // Bänder auf 0 dB und Frequenzen zu nah an der Hälfte der Abtastrate überspringen.
-        // Der Filterspeicher bleibt erhalten – sonst knackt es beim Verstellen.
+        // Skip bands at 0 dB and frequencies too close to half the sample rate. The filter
+        // state is kept – otherwise there would be clicks when moving a slider.
         for (i, (f, g)) in BAND_FREQS.iter().zip(settings.bands.iter()).enumerate() {
             let active = g.abs() > 0.01 && *f < rate * 0.45;
             self.filters[i] = active.then(|| Biquad::peaking(*f, *g, rate));
@@ -196,18 +196,18 @@ impl Processor {
                 None => *s = State::default(),
             }
         }
-        // Übersteuerung abfangen (bei starker Anhebung).
+        // Catch clipping (with strong boosts).
         y.clamp(-1.0, 1.0)
     }
 }
 
-/// Balance → Verstärkung [links, rechts]. Die Seite, zu der man schiebt, bleibt
-/// gleich laut, die andere wird leiser.
+/// Balance → gain [left, right]. The side you move towards stays equally loud, the other one
+/// gets quieter.
 fn pan_gains(balance: f32) -> [f32; 2] {
     [(1.0 - balance).min(1.0), (1.0 + balance).min(1.0)]
 }
 
-/// Klangquelle mit Equalizer.
+/// Sound source with equalizer.
 pub struct Equalizer<S> {
     inner: S,
     shared: SharedEq,
@@ -215,7 +215,7 @@ pub struct Equalizer<S> {
     sample_rate: u32,
     channel: usize,
     processor: Processor,
-    /// Verstärkung links/rechts aus der Balance (nur bei Stereo).
+    /// Left/right gain from the balance (stereo only).
     pan: [f32; 2],
 }
 
@@ -229,13 +229,13 @@ impl<S: Source> Equalizer<S> {
         Self { inner, shared, version, sample_rate, channel: 0, processor, pan }
     }
 
-    /// Zu Beginn jedes Frames: neue Einstellungen oder neue Abtastrate übernehmen.
+    /// At the start of each frame: apply new settings or a new sample rate.
     fn refresh(&mut self) {
         self.pan = pan_gains(self.shared.balance());
         let version = self.shared.version.load(Ordering::Acquire);
         let rate = self.inner.sample_rate().get();
         if version != self.version || rate != self.sample_rate {
-            // Nie auf die Einstellungen warten – sonst lieber im nächsten Frame.
+            // Never wait for the settings – rather take them in the next frame.
             if let Ok(settings) = self.shared.settings.try_lock() {
                 let settings = *settings;
                 self.version = version;
@@ -294,7 +294,7 @@ mod tests {
 
     const RATE: u32 = 44_100;
 
-    /// Pegel (Effektivwert) eines Sinus nach dem Equalizer, eingeschwungen.
+    /// Level (RMS) of a sine after the equalizer, once settled.
     fn level(freq: f32, settings: EqSettings) -> f32 {
         let mut p = Processor::new();
         p.configure(&settings, RATE);

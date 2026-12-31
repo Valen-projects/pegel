@@ -1,8 +1,8 @@
-//! Spielt Dateien unhörbar (Lautstärke 0) über das echte Audiogerät ab und
-//! prüft, ob Position und Länge stimmen – auch wenn umgerechnet wird
-//! (z. B. 44,1 kHz-Datei auf 48 kHz-Ausgabe). Spult einmal auf die Hälfte.
+//! Plays files inaudibly (volume 0) on the real audio device and checks that position and
+//! length are correct – also when resampling (e.g. a 44.1 kHz file on a 48 kHz output). Seeks
+//! to the middle once.
 //!
-//!     cargo run --release -p pegel-core --example resample_check -- <ordner>
+//!     cargo run --release -p pegel-core --example resample_check -- <folder>
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 use pegel_core::{LocalFolder, MusicSource, PlaybackState, Player, PlayerEvent};
 
 fn main() {
-    let dir = std::env::args().nth(1).expect("Aufruf: resample_check <ordner>");
-    let tracks = LocalFolder::new(&dir).load().expect("Ordner lesbar").tracks;
+    let dir = std::env::args().nth(1).expect("Usage: resample_check <folder>");
+    let tracks = LocalFolder::new(&dir).load().expect("folder is readable").tracks;
     let count = tracks.len();
     let start = Arc::new(Mutex::new(Instant::now()));
     let stopped = Arc::new(Mutex::new(false));
@@ -24,27 +24,27 @@ fn main() {
         match event {
             PlayerEvent::TrackChanged { index, track, .. } => {
                 *s2.lock().unwrap() = Instant::now();
-                println!("  >>> Titel {index}: {} – {:?} Hz, Länge {:.2} s", track.file_name, track.sample_rate, track.duration.unwrap_or(0.0));
+                println!("  >>> track {index}: {} – {:?} Hz, length {:.2} s", track.file_name, track.sample_rate, track.duration.unwrap_or(0.0));
             }
             PlayerEvent::Position { position, .. } if (position * 10.0).round() as i64 % 10 == 0 => {
-                println!("{t:6.2}s seit Titelstart  Position {position:.2}")
+                println!("{t:6.2}s since track start  Position {position:.2}")
             }
             PlayerEvent::State { state: PlaybackState::Stopped, .. } => {
-                println!("{t:6.2}s seit Titelstart  gestoppt (Ende der Liste)");
+                println!("{t:6.2}s since track start  stopped (end of the list)");
                 *st2.lock().unwrap() = true;
             }
-            PlayerEvent::Error { message } | PlayerEvent::TrackFailed { message, .. } => println!("FEHLER: {message}"),
+            PlayerEvent::Error { message } | PlayerEvent::TrackFailed { message, .. } => println!("ERROR: {message}"),
             _ => {}
         }
     });
     player.set_volume(0.0);
     player.set_playlist(tracks);
-    println!("{count} Titel");
+    println!("{count} tracks");
     sleep(Duration::from_millis(300));
     *stopped.lock().unwrap() = false;
     player.play_index(0);
     sleep(Duration::from_millis(2000));
-    println!("--- spule auf 50 %");
+    println!("--- seek to 50 %");
     player.seek(0.5);
     for _ in 0..600 {
         if *stopped.lock().unwrap() {

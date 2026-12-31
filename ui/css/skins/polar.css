@@ -1,9 +1,9 @@
 /*
  * Name: Polar
  *
- * Helles Design mit klassischer LCD-Anzeige.
+ * Light design with a classic LCD display.
  *
- * Eigener Pegel-Skin. Überschreibt nur die Farben aus themes/default.css.
+ * Original Pegel skin. Only overrides the colours from themes/default.css.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -36,7 +36,7 @@
   --pg-thumb-bg: linear-gradient(180deg, #ffffff 0%, #c3c9d3 100%);
   --pg-thumb-light: #ffffff;
 
-  /* LCD: graugrün mit dunkler Schrift, ohne Leuchten */
+  /* LCD: grey-green with dark text, no glow */
   --pg-display-bg: #b5c3ab;
   --pg-display-inset: #a8b79e;
   --pg-display-text: #1c2618;

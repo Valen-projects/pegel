@@ -1,67 +1,70 @@
 /*
- * Theme "default" – das Standard-Design von Pegel.
+ * Theme "default" – the standard design of Pegel.
  *
- * Eigenes Design: dunkles Graphit-Gehäuse, bernsteinfarbene Anzeige,
- * türkise Spektrum-Balken. Greift nur das Gefühl der Desktop-Player
- * der späten 90er auf (kompakt, kantig, Leuchtanzeige).
+ * Original design: dark graphite case, amber display, turquoise spectrum bars.
+ * Only picks up the feel of the desktop players of the late 90s (compact,
+ * angular, glowing display).
  *
- * Skins (css/skins/ und eigene im Skin-Ordner) werden zusätzlich geladen
- * und überschreiben nur die Variablen, die sie ändern wollen. Alles andere
- * kommt von hier.
+ * Skins (css/skins/ and the user's own in the skin folder) are loaded in
+ * addition and only override the variables they want to change. Everything
+ * else comes from here.
+ *
+ * The comments below also appear in the skin template; their translations are
+ * in crates/pegel-core/src/i18n.rs.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 :root {
-  /* Schriften – nur Systemschriften, damit alles offline funktioniert. */
+  /* Fonts – system fonts only, so that everything works offline. */
   --pg-font-ui: system-ui, "Noto Sans", "DejaVu Sans", sans-serif;
   --pg-font-display: "JetBrains Mono", "DejaVu Sans Mono", "Noto Sans Mono", ui-monospace, monospace;
 
-  /* Maße */
-  --pg-column-width: 400px; /* Breite von Player, Equalizer und Playlist */
+  /* Sizes */
+  --pg-column-width: 400px; /* width of player, equalizer and playlist */
 
-  /* Hintergrund & Text */
+  /* Background & text */
   --pg-desktop-bg: radial-gradient(ellipse at top, #1d2126 0%, #111316 70%) fixed, #111316;
   --pg-text: #e6e1d6;
   --pg-text-dim: #a8a295;
-  --pg-text-strong: #ffffff; /* fette Schrift in der Anleitung */
+  --pg-text-strong: #ffffff; /* bold text in the manual */
   --pg-accent: #ffb547;
   --pg-focus: #5fe0c6;
 
-  /* Gehäuse */
+  /* Window body */
   --pg-window-bg: linear-gradient(180deg, #363940 0%, #26282d 100%);
   --pg-window-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   --pg-bevel-light: #5a5e67;
   --pg-bevel-dark: #0b0c0e;
 
-  /* Titelleiste */
+  /* Title bar */
   --pg-titlebar-bg: linear-gradient(180deg, #474a53 0%, #2f3137 100%);
   --pg-titlebar-text: #ffcf7a;
   --pg-titlebar-text-inactive: #a39d90;
   --pg-titlebar-grip: repeating-linear-gradient(to bottom, #6a6e78 0 1px, transparent 1px 3px);
 
-  /* Knöpfe */
+  /* Buttons */
   --pg-button-bg: linear-gradient(180deg, #4b4e57 0%, #37393f 100%);
   --pg-button-bg-hover: linear-gradient(180deg, #585c66 0%, #41444b 100%);
   --pg-button-bg-active: #23252a;
   --pg-button-text: #ece6d8;
 
-  /* Schieberegler */
+  /* Sliders */
   --pg-range-track: #0d0f12;
   --pg-range-fill: #e09a3a;
   --pg-thumb-bg: linear-gradient(180deg, #e2dccd 0%, #a19b8e 100%);
   --pg-thumb-light: #f4efe3;
 
-  /* Leuchtanzeige (Display) */
+  /* Glowing display */
   --pg-display-bg: #0b100f;
   --pg-display-inset: #060a09;
   --pg-display-text: #ffbf5e;
   --pg-display-dim: #b98a45;
   --pg-display-glow: rgba(255, 170, 60, 0.4);
-  --pg-display-off: #4a3a22; /* ausgeschaltete Leuchtanzeige */
+  --pg-display-off: #4a3a22; /* display lamps that are off */
   --pg-display-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6);
 
-  /* Visualisierung */
+  /* Visualisation */
   --pg-vis-bg: repeating-linear-gradient(to bottom, rgba(47, 196, 166, 0.07) 0 1px, transparent 1px 4px);
   --pg-vis-bar-low: #2fc4a6;
   --pg-vis-bar-high: #ffbf5e;
@@ -75,13 +78,13 @@
   --pg-list-current: #ffbf5e;
   --pg-list-selected-bg: #1f4a44;
   --pg-list-selected-text: #ffffff;
-  --pg-list-current-selected: #ffbf5e; /* laufender Titel, wenn er ausgewählt ist */
+  --pg-list-current-selected: #ffbf5e; /* current track when it is selected */
   --pg-scrollbar-thumb: #3c4048;
 
-  /* Eingabefelder (Suche, Namen) */
+  /* Input fields (search, names) */
   --pg-input-bg: #060a09;
   --pg-input-text: #e6e1d6;
 
-  /* Größen-Griff unten rechts */
+  /* Resize handle at the bottom right */
   --pg-resize-grip: linear-gradient(135deg, transparent 0 45%, #6a6e78 45% 52%, transparent 52% 64%, #6a6e78 64% 71%, transparent 71% 83%, #6a6e78 83% 90%, transparent 90%);
 }

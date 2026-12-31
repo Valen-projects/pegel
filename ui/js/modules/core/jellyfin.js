@@ -1,24 +1,24 @@
 /*
- * Modul: Jellyfin (Brücke zur Jellyfin-Anbindung im Rust-Kern).
+ * Module: Jellyfin (bridge to the Jellyfin connection in the Rust core).
  *
- * Der Rust-Kern meldet sich beim Server an, lädt die Titelliste (und merkt
- * sie sich für den nächsten Start), streamt Titel und lädt sie auf Wunsch
- * herunter. Heruntergeladene Titel spielen auch ohne Verbindung.
+ * The Rust core signs in to the server, loads the track list (and remembers it for the
+ * next start), streams tracks and downloads them on request. Downloaded tracks also
+ * play without a connection.
  *
- * Befehle:
+ * Commands:
  *   cmd:jellyfin-login     { server, user, password }
  *   cmd:jellyfin-logout
  *   cmd:jellyfin-refresh
- *   cmd:jellyfin-choose-dir                 Ordner-Dialog für Downloads
+ *   cmd:jellyfin-choose-dir                 folder dialog for downloads
  *   cmd:jellyfin-download  ids
- *   cmd:jellyfin-delete    ids              heruntergeladene Dateien löschen
- *   cmd:jellyfin-play      { ids, replace?, start?, name? }   wie cmd:library-play
+ *   cmd:jellyfin-delete    ids              delete downloaded files
+ *   cmd:jellyfin-play      { ids, replace?, start?, name? }   like cmd:library-play
  *
- * Meldungen:
+ * Messages:
  *   jellyfin:changed   { connected, server, serverName, userName, downloadDir,
  *                        version, tracks, downloaded, loading, downloading }
- *   jellyfin:progress  { done, total }          Titelliste wird geladen
- *   jellyfin:download  { done, total, title }   oder null (fertig)
+ *   jellyfin:progress  { done, total }          track list is being loaded
+ *   jellyfin:download  { done, total, title }   or null (finished)
  *   jellyfin:login     { ok, error? }
  *   jellyfin:notice    { message }
  *
@@ -85,7 +85,7 @@
         }
         try {
           apply(await platform.invoke('jellyfin_login', { server, user, password }));
-          // Adresse und Name fürs nächste Mal vorschlagen (kein Passwort!)
+          // Suggest address and name for next time (not the password!)
           settings.set('jellyfinLogin', { server, user });
           events.emit('jellyfin:login', { ok: true });
         } catch (err) {
@@ -130,7 +130,7 @@
           if (!replace && start == null) notice(t('{n} Titel an die Playlist angehängt.', { n: view.added }));
         } catch (err) {
           fail(err);
-          refresh(); // z. B. wurde die Liste gerade neu geladen
+          refresh(); // e.g. the list has just been reloaded
         }
       });
 

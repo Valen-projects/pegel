@@ -86,9 +86,14 @@ for folder in ("crates/pegel-core/src", "src-tauri/src"):
             if match[1] not in rows:
                 problems.append(f"i18n.rs: missing ({file.name}): {match[1]}")
 theme = (ROOT / "ui/css/themes/default.css").read_text().split(":root", 1)[1]
-comments = {c.strip() for c in re.findall(r"/\*(.*?)\*/", theme, re.S)}
-for comment in comments - rows:
-    problems.append(f"i18n.rs: missing (default.css): {comment}")
+# The comments in default.css are in English (second column of the table).
+german = {en: de for de, en in re.findall(r'^    \["((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"', i18n, re.M)}
+comments = set()
+for comment in {c.strip() for c in re.findall(r"/\*(.*?)\*/", theme, re.S)}:
+    if comment in german:
+        comments.add(german[comment])
+    else:
+        problems.append(f"i18n.rs: missing (default.css): {comment}")
 for row in rows - in_rust - comments:
     problems.append(f"i18n.rs: unused: {row}")
 

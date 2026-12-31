@@ -1,7 +1,7 @@
-//! Titel-Infos aus Musikdateien lesen (mit der Bibliothek "lofty").
+//! Reading track information from music files (with the library "lofty").
 //!
-//! Liest Titel, Interpret, Album, Titel- und CD-Nummer, Genre, Jahr sowie Länge, Bitrate,
-//! Abtastrate und Kanäle. Fehlen die Tags, wird aus dem Dateinamen geraten.
+//! Reads title, artist, album, track and disc number, genre, year as well as length, bitrate,
+//! sample rate and channels. If the tags are missing, they are guessed from the file name.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -12,7 +12,7 @@ use lofty::config::ParseOptions;
 use lofty::prelude::*;
 use lofty::probe::Probe;
 
-/// Was aus einer Datei gelesen werden konnte.
+/// What could be read from a file.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct TrackInfo {
     pub title: Option<String>,
@@ -28,7 +28,7 @@ pub struct TrackInfo {
     pub channels: Option<u8>,
 }
 
-/// Liest Tags und technische Daten. Cover-Bilder werden übersprungen (schneller).
+/// Reads tags and technical data. Cover images are skipped (faster).
 pub fn read_info(path: &Path) -> lofty::error::Result<TrackInfo> {
     let tagged = Probe::open(path)?
         .options(ParseOptions::new().read_cover_art(false))
@@ -63,11 +63,11 @@ pub fn read_info(path: &Path) -> lofty::error::Result<TrackInfo> {
     })
 }
 
-/// Rät Interpret und Titel aus einem Dateinamen (ohne Endung).
+/// Guesses artist and title from a file name (without extension).
 ///
-/// - "Interpret - Titel"       → (Interpret, Titel)
-/// - "01 - Interpret - Titel"  → (Interpret, Titel)
-/// - "03. Titel"               → (–, Titel)
+/// - "Artist - Title"       → (Artist, Title)
+/// - "01 - Artist - Title"  → (Artist, Title)
+/// - "03. Title"            → (–, Title)
 pub fn guess_from_file_name(stem: &str) -> (Option<String>, String) {
     let trimmed = stem.trim();
     let rest = strip_leading_number(trimmed);
@@ -83,15 +83,15 @@ pub fn guess_from_file_name(stem: &str) -> (Option<String>, String) {
     (None, title.to_string())
 }
 
-/// Entfernt eine führende Titelnummer wie "01 ", "03. ", "1 - ", "07_".
-/// Vorsichtig: "99 Luftballons" bleibt unverändert – eine Zahl gilt nur als
-/// Titelnummer, wenn ein Trennzeichen folgt oder sie mit 0 beginnt.
+/// Removes a leading track number such as "01 ", "03. ", "1 - ", "07_". Careful: "99
+/// Luftballons" stays unchanged – a number only counts as a track number if it is followed by a
+/// separator or starts with 0.
 fn strip_leading_number(s: &str) -> &str {
     let digits = s.chars().take_while(|c| c.is_ascii_digit()).count();
     if digits == 0 || digits > 3 {
         return s;
     }
-    let after_digits = &s[digits..]; // Ziffern sind ASCII → 1 Byte pro Zeichen
+    let after_digits = &s[digits..]; // Digits are ASCII → 1 byte per character
     let has_separator = after_digits.starts_with(['.', '-', '_']) || after_digits.starts_with(" - ");
     let zero_padded = s.starts_with('0') && after_digits.starts_with(' ');
     if !(has_separator || zero_padded) {

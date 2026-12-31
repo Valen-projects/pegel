@@ -1,7 +1,7 @@
-//! Befehle, die die Oberfläche (JavaScript) beim Rust-Kern aufrufen kann.
+//! Commands that the user interface (JavaScript) can call in the Rust core.
 //!
-//! In JavaScript: `Pegel.platform.invoke('core_info')`.
-//! Jeder neue Befehl wird hier definiert und in `main.rs` angemeldet.
+//! In JavaScript: `Pegel.platform.invoke('core_info')`. Every new command is defined here and
+//! registered in `main.rs`.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -13,21 +13,21 @@ use tauri::State;
 use crate::overlay::{self, HitRect};
 use crate::state::AppState;
 
-/// Liefert Name und Version des Kerns – Lebenszeichen für die Oberfläche.
+/// Returns name and version of the core – a sign of life for the user interface.
 #[tauri::command]
 pub fn core_info() -> CoreInfo {
     #[cfg(debug_assertions)]
-    eprintln!("[pegel] Oberfläche hat sich mit dem Rust-Kern verbunden.");
+    eprintln!("[pegel] The user interface has connected to the Rust core.");
     pegel_core::core_info()
 }
 
-/// Öffnet den Ordner-Dialog des Systems. Liefert den gewählten Pfad
-/// oder nichts, wenn abgebrochen wurde.
+/// Opens the folder dialog of the system. Returns the chosen path, or nothing if it was
+/// cancelled.
 #[tauri::command]
 pub async fn choose_folder(app: tauri::AppHandle) -> Option<String> {
     use tauri_plugin_dialog::DialogExt;
 
-    // Der Dialog wartet auf den Nutzer – deshalb in einem eigenen Thread.
+    // The dialog waits for the user – therefore in its own thread.
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
@@ -44,8 +44,8 @@ pub async fn choose_folder(app: tauri::AppHandle) -> Option<String> {
         .map(|p| p.to_string_lossy().into_owned())
 }
 
-/// Befehle an die Wiedergabe. In JavaScript z. B.:
-/// `invoke('player', { action: { action: 'playIndex', index: 3 } })`
+/// Commands for the playback. In JavaScript, for example: `invoke('player', { action: { action:
+/// 'playIndex', index: 3 } })`
 #[derive(Debug, Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase")]
 pub enum PlayerAction {
@@ -90,15 +90,15 @@ pub fn player(state: State<'_, AppState>, action: PlayerAction) {
     }
 }
 
-/// Sprache der Meldungen und Dialoge ("en", "de", "es", "fr").
-/// Die Oberfläche meldet sie bei jedem Start als Erstes.
+/// Language of the messages and dialogs ("en", "de", "es", "fr"). The user interface reports it
+/// first thing at every start.
 #[tauri::command]
 pub fn set_language(id: String) {
     i18n::set_language(&id);
 }
 
-/// Die Anleitung (README) in der eingestellten Sprache – fest ins Programm
-/// eingebaut. So bleibt sie im Info-Fenster erreichbar, auch wenn die Datei fehlt.
+/// The manual (README) in the selected language – built into the program. This way it is
+/// available in the info window even if the file is missing.
 #[tauri::command]
 pub fn readme_text() -> &'static str {
     match i18n::language() {
@@ -109,14 +109,13 @@ pub fn readme_text() -> &'static str {
     }
 }
 
-/// Nach dem Neuladen der Oberfläche: Titel, Zustand und Stelle noch einmal melden.
+/// After the user interface has reloaded: report track, state and position once more.
 #[tauri::command]
 pub fn player_announce(state: State<'_, AppState>) {
     state.player.announce();
 }
 
-/// Öffnet einen Web-Link im normalen Browser.
-/// Aus Sicherheitsgründen nur http- und https-Adressen.
+/// Opens a web link in the normal browser. For security reasons only http and https addresses.
 #[tauri::command]
 pub fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
@@ -129,8 +128,8 @@ pub fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Setzt die Klick-Maske des durchsichtigen Programmfensters
-/// (die Bereiche der sichtbaren Pegel-Fenster).
+/// Sets the click mask of the transparent program window (the areas of the visible Pegel
+/// windows).
 #[tauri::command]
 pub fn set_hit_regions(window: tauri::WebviewWindow, regions: Vec<HitRect>) -> Result<(), String> {
     #[cfg(debug_assertions)]
@@ -138,20 +137,20 @@ pub fn set_hit_regions(window: tauri::WebviewWindow, regions: Vec<HitRect>) -> R
         use std::sync::atomic::{AtomicBool, Ordering};
         static LOGGED: AtomicBool = AtomicBool::new(false);
         if !LOGGED.swap(true, Ordering::Relaxed) {
-            eprintln!("[pegel] Klick-Maske gesetzt: {regions:?}");
+            eprintln!("[pegel] Click mask set: {regions:?}");
         }
     }
     overlay::set_input_regions(&window, &regions)
 }
 
-/// Beendet Pegel.
+/// Quits Pegel.
 #[tauri::command]
 pub fn quit(app: tauri::AppHandle) {
     crate::freeze_before_exit(&app);
     app.exit(0);
 }
 
-/// Pegel samt aller Fenster in die Taskleiste schicken.
+/// Send Pegel with all its windows to the taskbar.
 #[tauri::command]
 pub fn minimize_app(window: tauri::WebviewWindow) -> Result<(), String> {
     window.minimize().map_err(|e| e.to_string())

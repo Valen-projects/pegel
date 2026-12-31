@@ -1,22 +1,22 @@
-//! # pegel-core – das Herz von Pegel
+//! # pegel-core – the heart of Pegel
 //!
-//! Dieser Teil enthält alles, was mit Musik zu tun hat, aber nichts mit der
-//! Oberfläche. So kann derselbe Code später in der Desktop-App **und** in der
-//! Android-App laufen.
+//! This part contains everything that deals with music, but nothing that deals with the user
+//! interface. This way the same code can later run in the desktop app **and** in the Android
+//! app.
 //!
-//! Bausteine:
-//! - [`track`]  – das Datenmodell "Titel"
-//! - [`source`] – Schnittstelle "Musikquelle" (lokaler Ordner, später Jellyfin, Navidrome)
-//! - [`local`]  – Quelle: lokaler Ordner
-//! - [`tags`]   – Titel, Interpret, kbps, kHz, Mono/Stereo auslesen
-//! - [`player`] – Wiedergabe in einem eigenen Audio-Thread
-//! - [`spectrum`] – Frequenz-Analyse für die Visualisierung
-//! - [`order`]  – Abspiel-Reihenfolge: Zufall und Wiederholen
-//! - [`eq`]     – Equalizer (10 Bänder + Vorverstärkung)
-//! - [`playlist`] – Playlist bearbeiten, M3U speichern/laden
-//! - [`library`] – Bibliothek: Musikordner, Zwischenspeicher, Verlauf
-//! - [`wsz`]    – klassische Skins (.wsz) lesen
-//! - [`i18n`]   – Sprache der Meldungen
+//! Modules:
+//! - [`track`]  – the data model "track"
+//! - [`source`] – interface "music source" (local folder, later Jellyfin, Navidrome)
+//! - [`local`]  – source: local folder
+//! - [`tags`]   – read title, artist, kbps, kHz, mono/stereo
+//! - [`player`] – playback in its own audio thread
+//! - [`spectrum`] – frequency analysis for the visualisation
+//! - [`order`]  – play order: shuffle and repeat
+//! - [`eq`]     – equalizer (10 bands + preamp)
+//! - [`playlist`] – edit the playlist, save/load M3U
+//! - [`library`] – library: music folders, cache, history
+//! - [`wsz`]    – read classic skins (.wsz)
+//! - [`i18n`]   – language of the messages
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -50,14 +50,14 @@ pub use track::Track;
 
 use serde::Serialize;
 
-/// Name der App. Muss zum Namen in `ui/js/config.js` passen.
+/// Name of the app. Must match the name in `ui/js/config.js`.
 pub const APP_NAME: &str = "Pegel";
 
-/// Version des Kerns (kommt automatisch aus Cargo.toml).
+/// Version of the core (comes automatically from Cargo.toml).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Grundinformationen über den Kern – die Oberfläche zeigt damit an,
-/// dass die Verbindung zu Rust steht.
+/// Basic information about the core – the user interface uses it to show that the connection to
+/// Rust works.
 #[derive(Debug, Clone, Serialize)]
 pub struct CoreInfo {
     pub name: &'static str,

@@ -1,25 +1,25 @@
 /*
- * Modul: Playlist (Brücke zur Playlist im Rust-Kern).
+ * Module: playlist (bridge to the playlist in the Rust core).
  *
- * Die Liste selbst verwaltet der Rust-Kern: Er sichert sie bei jeder Änderung
- * und gibt sie an die Wiedergabe weiter. Dieses Modul übersetzt Befehle der
- * Oberfläche und verteilt das Ergebnis.
+ * The Rust core manages the list itself: it saves it after every change and passes it
+ * on to the playback. This module translates commands of the user interface and
+ * distributes the result.
  *
- * Befehle:
+ * Commands:
  *   cmd:playlist-add     { paths, replace?, at?, name?, play? }
  *   cmd:playlist-remove  [ids]
  *   cmd:playlist-clear
- *   cmd:playlist-move    { ids, before }   (before = id oder null = ans Ende)
+ *   cmd:playlist-move    { ids, before }   (before = id or null = to the end)
  *   cmd:playlist-sort    'artist' | 'title' | 'album' | 'path'
  *   cmd:playlist-reverse
- *   cmd:playlist-open-file   (Dialog: M3U öffnen, ersetzt die Liste)
- *   cmd:playlist-save-file   (Dialog: als M3U speichern)
+ *   cmd:playlist-open-file   (dialog: open M3U, replaces the list)
+ *   cmd:playlist-save-file   (dialog: save as M3U)
  *
- * Meldungen:
- *   source:loading   { name }                     Liste wird ersetzt
- *   playlist:loaded  { tracks, name, unreadable, missing }   neue Liste
+ * Messages:
+ *   source:loading   { name }                     list is being replaced
+ *   playlist:loaded  { tracks, name, unreadable, missing }   new list
  *   playlist:changed { tracks, added, firstAdded, removed, unreadable, missing }
- *   playlist:notice  { message }                  kurzer Hinweis
+ *   playlist:notice  { message }                  short notice
  *   source:error     { message }
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -37,7 +37,7 @@
     start(ctx) {
       const { platform, events, settings, config } = ctx;
       let tracks = [];
-      let replaceToken = 0; // ein älteres "Ersetzen" darf ein neueres nicht überschreiben
+      let replaceToken = 0; // an older "replace" must not overwrite a newer one
 
       const available = () => platform && platform.available;
 
@@ -105,7 +105,7 @@
       events.on('cmd:playlist-move', ({ ids, before }) => {
         if (Array.isArray(ids) && ids.length) edit('playlist_move', { ids, before: before ?? null });
       });
-      // Andere Module (z. B. die Bibliothek) haben die Liste im Kern geändert.
+      // Other modules (e.g. the library) have changed the list in the core.
       events.on('playlist:external', ({ view, replace, name }) => {
         if (replace) {
           ++replaceToken;
@@ -148,14 +148,14 @@
         }
       });
 
-      // Beim Start: letzte Playlist wiederherstellen. Gibt es noch keine
-      // (erster Start mit dieser Version), den früher gemerkten Ordner laden.
+      // At startup: restore the last playlist. If there is none yet (first start with this
+      // version), load the folder remembered earlier.
       events.on('core:ready', async () => {
         try {
           const view = await platform.invoke('playlist_restore');
           if (view.running) {
-            // Nur die Oberfläche ist neu (z. B. andere Sprache): Die Musik läuft
-            // weiter, der Kern meldet noch einmal, was gerade spielt.
+            // Only the user interface is new (e.g. another language): the music keeps playing,
+            // the core reports once more what is playing.
             if (view.restored) loaded(view, t('Letzte Playlist'));
             await platform.invoke('player_announce');
             return;
@@ -163,7 +163,7 @@
           if (view.restored) {
             loaded(view, t('Letzte Playlist'));
             settings.remove('lastFolder');
-            // Zuletzt gespielten Titel an der alten Stelle pausiert bereitlegen.
+            // Prepare the track played last, paused at its old position.
             if (settings.get('resumeOnStart', true) !== false) await platform.invoke('resume_last');
             return;
           }
@@ -181,7 +181,7 @@
       return {
         getTracks: () => tracks,
         add,
-        /** Beim Start an der letzten Stelle fortsetzen? */
+        /** Resume at the last position at startup? */
         resumeOnStart: () => settings.get('resumeOnStart', true) !== false,
         setResumeOnStart: (on) => settings.set('resumeOnStart', Boolean(on)),
       };

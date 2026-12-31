@@ -1,11 +1,11 @@
-//! Spektrum-Analyse für die Visualisierung.
+//! Spectrum analysis for the visualisation.
 //!
-//! Zwei Teile:
-//! - [`Tap`] hängt sich zwischen Decoder und Ausgabe, mischt die Kanäle zu
-//!   Mono und legt die letzten Samples in einem gemeinsamen Puffer ab.
-//!   Der Ton selbst geht unverändert weiter.
-//! - [`Analyzer`] macht daraus per FFT eine Handvoll Balken (0.0 … 1.0),
-//!   logarithmisch verteilt von tiefen zu hohen Frequenzen.
+//! Two parts:
+//! - [`Tap`] sits between decoder and output, mixes the channels to mono and
+//!   stores the latest samples in a shared buffer. The sound itself passes
+//!   through unchanged.
+//! - [`Analyzer`] turns them into a handful of bars (0.0 … 1.0) using an FFT,
+//!   distributed logarithmically from low to high frequencies.
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -17,34 +17,34 @@ use rodio::{ChannelCount, SampleRate, Source};
 use rustfft::num_complex::Complex;
 use rustfft::{Fft, FftPlanner};
 
-/// Anzahl der Samples pro Analyse (≈ 46 ms bei 44,1 kHz).
+/// Number of samples per analysis (≈ 46 ms at 44.1 kHz).
 pub const FFT_SIZE: usize = 2048;
-/// Anzahl der Balken.
+/// Number of bars.
 pub const BAND_COUNT: usize = 20;
 
-/// Tiefste und höchste dargestellte Frequenz.
+/// Lowest and highest frequency shown.
 const MIN_FREQ: f32 = 40.0;
 const MAX_FREQ: f32 = 16_000.0;
-/// Lautstärke-Bereich der Balken in dB: unten = leer, oben = voll.
+/// Volume range of the bars in dB: bottom = empty, top = full.
 const FLOOR_DB: f32 = -66.0;
 const CEIL_DB: f32 = -6.0;
-/// Höhen werden etwas angehoben (dB pro Oktave über/unter 1 kHz),
-/// sonst wirken die rechten Balken bei normaler Musik fast immer leer.
+/// The treble is raised a little (dB per octave above/below 1 kHz), otherwise the bars on the
+/// right look almost empty with normal music.
 const TILT_DB_PER_OCTAVE: f32 = 3.0;
 
-/// So viele Samples sammelt der Tap, bevor er den gemeinsamen Puffer sperrt.
+/// The tap collects this many samples before it locks the shared buffer.
 const TAP_CHUNK: usize = 256;
 
 // ---------------------------------------------------------------------------
-// Gemeinsamer Puffer
+// Shared buffer
 // ---------------------------------------------------------------------------
 
-/// Die zuletzt gespielten Mono-Samples (Ringpuffer).
+/// The most recently played mono samples (ring buffer).
 pub struct TapBuffer {
     samples: Vec<f32>,
-    /// Schreibposition im Ring.
+    /// Write position in the ring.
     write: usize,
-    /// Wie viele Samples insgesamt hineingeschrieben wurden (gekappt).
+    /// How many samples have been written in total (capped).
     filled: usize,
     sample_rate: u32,
 }
@@ -63,14 +63,14 @@ impl TapBuffer {
         self.filled = (self.filled + chunk.len()).min(FFT_SIZE);
     }
 
-    /// Puffer leeren (Titelwechsel, Spulen).
+    /// Empty the buffer (track change, seeking).
     pub fn clear(&mut self) {
         self.samples.fill(0.0);
         self.write = 0;
         self.filled = 0;
     }
 
-    /// Kopiert die letzten FFT_SIZE Samples in zeitlicher Reihenfolge.
+    /// Copies the latest FFT_SIZE samples in chronological order.
     fn snapshot(&self, out: &mut [f32]) -> bool {
         if self.filled < FFT_SIZE {
             return false;
@@ -89,7 +89,7 @@ pub fn shared_tap() -> SharedTap {
 }
 
 // ---------------------------------------------------------------------------
-// Tap: Klangquelle, die mithört
+// Tap: a sound source that listens in
 // ---------------------------------------------------------------------------
 
 pub struct Tap<S> {
@@ -106,12 +106,12 @@ impl<S: Source> Tap<S> {
     }
 
     fn flush(&mut self) {
-        // Nie auf den Puffer warten – die Wiedergabe hat Vorrang.
+        // Never wait for the buffer – the playback has priority.
         if let Ok(mut buf) = self.shared.try_lock() {
             buf.push(&self.local, self.inner.sample_rate().get());
             self.local.clear();
         } else if self.local.len() > FFT_SIZE {
-            // Puffer lange gesperrt: älteste Samples verwerfen.
+            // Buffer locked for a long time: discard the oldest samples.
             self.local.drain(..self.local.len() - FFT_SIZE);
         }
     }
@@ -166,7 +166,7 @@ impl<S: Source> Source for Tap<S> {
 }
 
 // ---------------------------------------------------------------------------
-// Analyse
+// Analysis
 // ---------------------------------------------------------------------------
 
 pub struct Analyzer {
@@ -187,7 +187,7 @@ impl Default for Analyzer {
 impl Analyzer {
     pub fn new() -> Self {
         let fft = FftPlanner::new().plan_fft_forward(FFT_SIZE);
-        // Hann-Fenster: verhindert "Verschmieren" zwischen den Frequenzen.
+        // Hann window: prevents "smearing" between the frequencies.
         let window: Vec<f32> = (0..FFT_SIZE)
             .map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / (FFT_SIZE - 1) as f32).cos())
             .collect();
@@ -203,7 +203,7 @@ impl Analyzer {
         }
     }
 
-    /// Balken aus dem gemeinsamen Puffer. `None`, wenn noch zu wenig Ton da ist.
+    /// Bars from the shared buffer. `None` if there is not enough sound yet.
     pub fn analyze_tap(&mut self, tap: &SharedTap) -> Option<Vec<f32>> {
         let sample_rate = {
             let buf = tap.lock().ok()?;
@@ -218,7 +218,7 @@ impl Analyzer {
         Some(bands)
     }
 
-    /// Balken (je 0.0 … 1.0) für genau FFT_SIZE Mono-Samples.
+    /// Bars (0.0 … 1.0 each) for exactly FFT_SIZE mono samples.
     pub fn analyze(&mut self, samples: &[f32], sample_rate: u32) -> Vec<f32> {
         assert_eq!(samples.len(), FFT_SIZE);
         for ((c, &s), &w) in self.buffer.iter_mut().zip(samples).zip(&self.window) {
@@ -230,7 +230,7 @@ impl Analyzer {
         let nyquist_bin = FFT_SIZE / 2;
         let max_freq = MAX_FREQ.min(sample_rate as f32 / 2.0);
         let ratio = (max_freq / MIN_FREQ).powf(1.0 / BAND_COUNT as f32);
-        // Amplitude so normieren, dass ein voller Sinus ≈ 0 dB ergibt.
+        // Normalise the amplitude so that a full-scale sine gives ≈ 0 dB.
         let scale = 2.0 / self.window_sum;
 
         (0..BAND_COUNT)
@@ -278,13 +278,13 @@ mod tests {
         assert!(loudest(&low) < 5, "100 Hz in Balken {}", loudest(&low));
         assert!(loudest(&high) > 15, "8 kHz in Balken {}", loudest(&high));
         assert!(low[loudest(&low)] > 0.6);
-        // weit entfernte Balken bleiben leer
+        // bars far away stay empty
         assert!(low[BAND_COUNT - 1] < 0.1);
     }
 
     #[test]
     fn tap_mixes_to_mono_and_passes_sound_through() {
-        // Stereo: links 1.0, rechts 0.0 → Mono 0.5
+        // Stereo: left 1.0, right 0.0 → mono 0.5
         let data: Vec<f32> = (0..FFT_SIZE * 2).map(|i| if i % 2 == 0 { 1.0 } else { 0.0 }).collect();
         let source = rodio::buffer::SamplesBuffer::new(
             ChannelCount::new(2).unwrap(),

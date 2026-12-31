@@ -1,31 +1,31 @@
 /*
- * Modul: Wiedergabe (Brücke zum Audio-Teil im Rust-Kern).
+ * Module: playback (bridge to the audio part in the Rust core).
  *
- * Das eigentliche Abspielen passiert in Rust. Dieses Modul
- *   - übersetzt Befehle der Oberfläche (cmd:…) in Aufrufe an den Kern und
- *   - verteilt die Meldungen des Kerns als engine:… an alle anderen Module.
+ * The actual playback happens in Rust. This module
+ *   - translates commands of the user interface (cmd:…) into calls to the core and
+ *   - distributes the messages of the core as engine:… to all other modules.
  *
- * Befehle, auf die es hört:
+ * Commands it listens to:
  *   cmd:play, cmd:pause, cmd:toggle-pause, cmd:stop, cmd:next, cmd:prev,
- *   cmd:play-index (Nummer), cmd:seek (Anteil 0 … 1), cmd:seek-by (Sekunden),
+ *   cmd:play-index (number), cmd:seek (fraction 0 … 1), cmd:seek-by (seconds),
  *   cmd:volume (0 … 1)
- *   cmd:balance (-1 = links … 1 = rechts)
+ *   cmd:balance (-1 = left … 1 = right)
  *
- * Meldungen, die es verschickt:
+ * Messages it sends:
  *   engine:state         { state: 'playing'|'paused'|'stopped', index }
  *   engine:track         { index, track }
  *   engine:time          { position, duration }
  *   engine:track-failed  { index, message }
  *   engine:error         { message }
- *   engine:spectrum      [Balkenhöhen 0 … 1, tief → hoch], ca. 30× pro Sekunde
+ *   engine:spectrum      [bar heights 0 … 1, low → high], about 30× per second
  *
  *   engine:modes         { shuffle: true|false, repeat: 'off'|'all'|'one' }
  *
- * cmd:equalizer { enabled, preamp, bands[10] } stellt den Equalizer ein (dB).
+ * cmd:equalizer { enabled, preamp, bands[10] } sets the equalizer (dB).
  *
- * Außerdem: cmd:spectrum (true/false) schaltet die Spektrum-Daten ein/aus,
- * cmd:toggle-shuffle schaltet Zufall um, cmd:toggle-repeat wechselt
- * Wiederholen: aus → alle → einer → aus. Beides wird gespeichert.
+ * Also: cmd:spectrum (true/false) switches the spectrum data on/off, cmd:toggle-shuffle
+ * toggles shuffle, cmd:toggle-repeat changes repeat: off → all → one → off. Both are
+ * saved.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -43,7 +43,7 @@
   Pegel.modules.register({
     id: 'core.player',
     type: 'core',
-    name: 'Wiedergabe',
+    name: 'Playback',
 
     start(ctx) {
       const { platform, events, settings, modules, config } = ctx;
@@ -61,7 +61,7 @@
       function send(action) {
         if (!platform || !platform.available) return Promise.resolve();
         return platform.invoke('player', { action }).catch((err) => {
-          console.error(`[${config.appName}] Wiedergabe-Befehl fehlgeschlagen:`, action, err);
+          console.error(`[${config.appName}] Playback command failed:`, action, err);
         });
       }
 
@@ -74,9 +74,9 @@
         events.emit('engine:volume', volume);
       }
 
-      // --- Befehle der Oberfläche ---------------------------------------
+      // --- Commands of the user interface -------------------------------
       events.on('cmd:play', () => {
-        // Gestoppt + in der Playlist ist etwas ausgewählt → genau das spielen.
+        // Stopped + something is selected in the playlist → play exactly that.
         const playlist = modules.get('window.playlist');
         const selected = playlist && playlist.getSelectedIndex ? playlist.getSelectedIndex() : -1;
         if (state === 'stopped' && selected >= 0) send({ action: 'playIndex', index: selected });
@@ -101,7 +101,7 @@
       });
       events.on('cmd:volume', setVolume);
 
-      // --- Balance (links/rechts, -1 … 1) ------------------------------------
+      // --- Balance (left/right, -1 … 1) --------------------------------------
       let balance = Number(settings.get(BALANCE_KEY, 0));
       if (!Number.isFinite(balance)) balance = 0;
       function setBalance(b) {
@@ -114,7 +114,7 @@
       }
       events.on('cmd:balance', setBalance);
 
-      // --- Gleiche Lautstärke (ReplayGain) -----------------------------------
+      // --- Even volume (ReplayGain) ------------------------------------------
       let replayGain = settings.get(REPLAY_GAIN_KEY, 'auto');
       if (!REPLAY_GAIN_MODES.includes(replayGain)) replayGain = 'auto';
       function setReplayGain(mode) {
@@ -124,7 +124,7 @@
         send({ action: 'setReplayGain', mode });
       }
 
-      // --- Zufall & Wiederholen ------------------------------------------
+      // --- Shuffle & repeat ----------------------------------------------
       function emitModes() {
         events.emit('engine:modes', { shuffle, repeat });
       }
@@ -146,7 +146,7 @@
         setRepeat(REPEAT_MODES[(REPEAT_MODES.indexOf(repeat) + 1) % REPEAT_MODES.length]);
       });
       // --- Equalizer -------------------------------------------------------
-      // Beim Ziehen eines Reglers kommen viele Werte – höchstens einen pro Bild senden.
+      // Dragging a slider produces many values – send at most one per frame.
       let eqPending = null;
       let eqLast = null;
       events.on('cmd:equalizer', (settings) => {
@@ -158,16 +158,16 @@
         });
       });
 
-      // Fenster zeigen den gespeicherten Zustand, sobald alles gestartet ist.
+      // Windows show the saved state once everything has started.
       events.on('app:ready', emitModes);
-      // Visualisierung meldet, ob sie Spektrum-Daten braucht (true/false).
+      // The visualisation reports whether it needs spectrum data (true/false).
       let spectrumWanted = false;
       events.on('cmd:spectrum', (enabled) => {
         spectrumWanted = Boolean(enabled);
         send({ action: 'setSpectrum', enabled: spectrumWanted });
       });
 
-      // Eine neue Playlist stoppt im Kern die Wiedergabe.
+      // A new playlist stops the playback in the core.
       events.on('playlist:loaded', ({ tracks }) => {
         hasPlaylist = tracks.length > 0;
       });
@@ -175,8 +175,8 @@
         hasPlaylist = tracks.length > 0;
       });
 
-      // --- Meldungen des Kerns ------------------------------------------
-      // Cover des laufenden Titels (sucht der Kern im Hintergrund)
+      // --- Messages of the core -----------------------------------------
+      // Cover of the current track (the core finds it in the background)
       platform.listen('cover', ({ index, url }) => events.emit('engine:cover', { index, url: url || null }));
 
       platform.listen('player', (ev) => {
@@ -198,7 +198,7 @@
             events.emit('engine:error', { message: ev.message });
             break;
           case 'modes':
-            // Bestätigung vom Kern – nur übernehmen, wenn sie abweicht.
+            // Confirmation from the core – only take it over if it differs.
             if (ev.shuffle !== shuffle || ev.repeat !== repeat) {
               shuffle = ev.shuffle;
               repeat = ev.repeat;
@@ -213,7 +213,7 @@
         }
       });
 
-      // Lautstärke vom letzten Mal an den Kern geben.
+      // Pass the volume from last time to the core.
       events.on('core:ready', () => {
         send({ action: 'setVolume', volume });
         send({ action: 'setSpectrum', enabled: spectrumWanted });

@@ -1,19 +1,19 @@
 /*
- * Modul: Skins (Aussehen von Pegel).
+ * Module: skins (appearance of Pegel).
  *
- * Grundlage ist immer das Standard-Design (css/themes/default.css). Ein Skin
- * wird zusätzlich geladen und überschreibt nur die Farb-Variablen, die er
- * ändern will:
- *   - mitgelieferte Skins: css/skins/<id>.css
- *   - eigene Skins: CSS-Dateien im Skin-Ordner (liefert der Rust-Kern)
- *   - klassische Skins (.wsz): zeichnet das Modul general.classic-skin
+ * The basis is always the default design (css/themes/default.css). A skin is loaded in
+ * addition and only overrides the colour variables it wants to change:
+ *   - included skins: css/skins/<id>.css
+ *   - the user's own skins: CSS files in the skin folder (provided by the Rust core)
+ *   - classic skins (.wsz): drawn by the module general.classic-skin
  *
- * Der Knopf mit der Farbpalette im Player (im klassischen Player der Knopf
- * oben links in der Titelleiste) öffnet das Menü (cmd:skin-menu): ein
- * Aufklapp-Menü mit Untermenüs für Fenster, Skins und Größe.
+ * The button with the colour palette in the player (in the classic player the button at
+ * the top left of the title bar) opens the menu (cmd:skin-menu): a dropdown menu with
+ * submenus for windows, skins, language, settings and size.
  *
- * Befehle:  cmd:skin-menu, cmd:skin <id>, cmd:skin-import [Pfade] (ohne = Dateiauswahl)
- * Meldung:  skin:changed { id }   (z. B. für die Spektrum-Farben)
+ * Commands: cmd:skin-menu, cmd:skin <id>, cmd:skin-import [paths] (without = file
+ * dialog)
+ * Message:  skin:changed { id }   (e.g. for the spectrum colours)
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -22,7 +22,7 @@
 
   const { t, i18n } = Pegel;
 
-  /** Mitgelieferte Skins – alle eigene Pegel-Designs. */
+  /** Included skins – all original Pegel designs. */
   const BUILTIN = [
     { id: 'graphit', name: t('Graphit (Standard)'), file: null },
     { id: 'phosphor', name: 'Phosphor', file: 'css/skins/phosphor.css' },
@@ -46,7 +46,7 @@
       let current = settings.get('skin', DEFAULT_ID) || DEFAULT_ID;
       let userSkins = []; // { id, name, kind: 'css' | 'classic', css }
 
-      // Zwei Plätze im <head>: Datei-Skin (link) und eigener Skin (style).
+      // Two places in <head>: file skin (link) and the user's own skin (style).
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.id = 'pg-skin';
@@ -55,12 +55,12 @@
       document.head.append(link, style);
 
       function changed() {
-        // Ein Skin kann auch Schriften und Maße ändern – Fenster neu vermessen.
+        // A skin can also change fonts and sizes – measure the windows again.
         windows.applyLayout();
         events.emit('skin:changed', { id: current });
       }
 
-      /** Skin anwenden. Unbekannte ids → Standard. */
+      /** Apply a skin. Unknown ids → default. */
       function apply(id, { save = true } = {}) {
         const builtin = BUILTIN.find((s) => s.id === id);
         const user = userSkins.find((s) => s.id === id);
@@ -69,7 +69,7 @@
         if (save) settings.set('skin', id);
 
         if (user && user.kind === 'classic') {
-          // Klassischer Skin: Grund-Design bleibt, der Player wird aus den Bildern gezeichnet.
+          // Classic skin: the basic design stays, the player is drawn from the images.
           link.removeAttribute('href');
           style.textContent = '';
           events.emit('classic:apply', id);
@@ -99,12 +99,12 @@
         try {
           userSkins = (await platform.invoke('skins_list')) || [];
         } catch (err) {
-          console.error('[Pegel] Eigene Skins:', err);
+          console.error('[Pegel] Own skins:', err);
           userSkins = [];
         }
       }
 
-      // --- Menü (Aufklapp-Menü mit Untermenüs, kernel/menu.js) -------------------
+      // --- Menu (dropdown menu with submenus, kernel/menu.js) --------------------
       const WINDOW_ITEMS = [
         ['playlist', t('Playlist')],
         ['equalizer', t('Equalizer')],
@@ -112,7 +112,7 @@
         ['info', t('Info & Anleitung')],
       ];
 
-      /** Knopf, unter dem das Menü aufgeht (klassisch: Knopf oben links in der Titelleiste). */
+      /** Button below which the menu opens (classic: button at the top left of the title bar). */
       function anchor() {
         return (
           (current.startsWith('klassisch:') && document.querySelector('#pg-win-main .pg-cl-options')) ||
@@ -235,7 +235,7 @@
         }
       }
 
-      /** Klassische Skins einfügen (ohne Pfade: Dateiauswahl) und den ersten gleich anwenden. */
+      /** Add classic skins (without paths: file dialog) and apply the first one right away. */
       async function importClassic(paths) {
         if (!available()) return;
         try {
@@ -247,7 +247,7 @@
           }
           if (report.errors.length) events.emit('playlist:notice', { message: t('Kein Skin: {e}', { e: report.errors.join('; ') }) });
         } catch (err) {
-          console.error('[Pegel] Skin einfügen:', err);
+          console.error('[Pegel] Adding a skin:', err);
         }
       }
       events.on('cmd:skin-import', (paths) => importClassic(Array.isArray(paths) ? paths : null));
@@ -255,15 +255,15 @@
       async function openFolder() {
         try {
           await platform.invoke('skins_open_folder');
-          await loadUserSkins(); // die Vorlage ist jetzt da
+          await loadUserSkins(); // the template exists now
         } catch (err) {
-          console.error('[Pegel] Skin-Ordner:', err);
+          console.error('[Pegel] Skin folder:', err);
         }
       }
 
       async function reloadUser() {
         await loadUserSkins();
-        // Eigenen Skin mit dem geänderten Inhalt neu anwenden.
+        // Apply the user's own skin again with the changed content.
         if (current.startsWith('eigen:')) apply(current, { save: false });
       }
 
@@ -273,7 +273,7 @@
         if (opening) return;
         opening = true;
         try {
-          await loadUserSkins(); // neue Dateien im Skin-Ordner gleich mit anzeigen
+          await loadUserSkins(); // also show new files in the skin folder right away
         } finally {
           opening = false;
         }
@@ -287,7 +287,7 @@
       });
 
       // --- Start ---------------------------------------------------------------
-      // Mitgelieferten Skin sofort laden; ein eigener kommt, sobald der Kern bereit ist.
+      // Load an included skin immediately; the user's own follows once the core is ready.
       if (BUILTIN.some((s) => s.id === current)) apply(current, { save: false });
       events.on('core:ready', async () => {
         await loadUserSkins();

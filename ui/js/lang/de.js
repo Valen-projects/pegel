@@ -1,9 +1,9 @@
 /*
- * Sprache: Deutsch
+ * Language: Deutsch
  *
- * Der deutsche Text steht schon im Code. Hier stehen nur die Ausnahmen (z. B. Einzahl).
- * Aufbau und Regeln stehen in js/kernel/i18n.js. Jeder Eintrag steht auf einer
- * eigenen Zeile. Prüfen: ./tools/check-translations.py
+ * The German text is already in the code. This file only contains the exceptions (e.g.
+ * singular forms). Structure and rules: see js/kernel/i18n.js. Every entry is on its
+ * own line. Check: ./tools/check-translations.py
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */

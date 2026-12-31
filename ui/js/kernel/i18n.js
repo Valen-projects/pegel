@@ -1,21 +1,20 @@
 /*
- * Kern: Sprache der Oberfläche.
+ * Kernel: language of the user interface.
  *
- * Im Code steht überall der deutsche Text, eingepackt in Pegel.t('…').
- * Die Übersetzungen liegen in js/lang/<sprache>.js; der deutsche Text ist
- * dort der Schlüssel. Platzhalter schreibt man als {name}:
+ * The code contains the German text everywhere, wrapped in Pegel.t('…'). The
+ * translations are in js/lang/<language>.js; the German text is the key there.
+ * Placeholders are written as {name}:
  *
  *   Pegel.t('Lese „{name}“ …', { name })
  *
- * Mehrzahl: Steht in der Tabelle [Einzahl, Mehrzahl], entscheidet {n}.
- * Gleiches Wort, andere Bedeutung: Zusatz hinter "|" – 'Titel|Anzahl'.
- * (Der Zusatz wird nie angezeigt.)
+ * Plural: if the table contains [singular, plural], {n} decides. Same word, different
+ * meaning: suffix after "|" – 'Titel|Anzahl'. (The suffix is never shown.)
  *
- * Fehlt etwas, meldet es ./tools/check-translations.py.
- * Die Meldungen des Rust-Kerns übersetzt crates/pegel-core/src/i18n.rs.
+ * ./tools/check-translations.py reports anything that is missing. The messages of the
+ * Rust core are translated by crates/pegel-core/src/i18n.rs.
  *
- * Beim allerersten Start ist Englisch eingestellt. Die Wahl steht in den
- * Einstellungen ("language") und bleibt auch nach einem Update erhalten.
+ * English is set at the very first start. The choice is stored in the settings
+ * ("language") and is kept after an update.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -24,7 +23,7 @@
 
   const KEY = 'language';
   const DEFAULT = 'en';
-  /** Jede Sprache unter ihrem eigenen Namen – so findet man sie immer wieder. */
+  /** Every language under its own name – so you can always find it again. */
   const LANGUAGES = [
     { id: 'en', name: 'English' },
     { id: 'de', name: 'Deutsch' },
@@ -50,8 +49,8 @@
   }
 
   /**
-   * Sprache wechseln: merken und die Oberfläche neu laden. Die Musik läuft
-   * dabei weiter (der Rust-Kern ist davon nicht betroffen).
+   * Change the language: remember it and reload the user interface. The music keeps
+   * playing (the Rust core is not affected).
    */
   function setLanguage(id) {
     if (!known(id) || id === current) return;

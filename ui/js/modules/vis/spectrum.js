@@ -1,14 +1,14 @@
 /*
- * Modul: Spektrum-Anzeige (Visualisierung).
+ * Module: spectrum display (visualisation).
  *
- * Zeichnet die Frequenz-Balken, die der Rust-Kern berechnet (engine:spectrum),
- * in den Anzeige-Platz des Player-Fensters. Klick auf die Anzeige schaltet
- * zwischen Balken und aus um (wird gespeichert).
+ * Draws the frequency bars calculated by the Rust core (engine:spectrum) into the
+ * display slot of the player window. A click on the display switches between bars and
+ * off (saved).
  *
- * Damit nichts unnötig rechnet, werden die Daten nur angefordert, wenn die
- * Anzeige an ist und das Player-Fenster nicht minimiert ist.
+ * So that nothing is calculated unnecessarily, the data is only requested while the
+ * display is on and the player window is not minimised.
  *
- * Farben kommen aus dem Theme:
+ * Colours come from the theme:
  *   --pg-vis-bar-low, --pg-vis-bar-high, --pg-vis-peak
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -19,17 +19,17 @@
   const MODE_KEY = 'visMode';
   const MODES = ['bars', 'off'];
 
-  const FALL_PER_SEC = 2.4; // so schnell sinken die Balken (Anteil der Höhe pro Sekunde)
-  const PEAK_HOLD_MS = 350; // so lange bleibt die Spitze oben stehen
+  const FALL_PER_SEC = 2.4; // how fast the bars fall (fraction of the height per second)
+  const PEAK_HOLD_MS = 350; // how long the peak stays at the top
   const PEAK_FALL_PER_SEC = 0.9;
-  const SEGMENT = 2; // Höhe eines Leucht-Segments in Pixeln
+  const SEGMENT = 2; // Height of a glowing segment in pixels
   const SEGMENT_GAP = 1;
   const BAR_GAP = 1;
 
   Pegel.modules.register({
     id: 'vis.spectrum',
     type: 'vis',
-    name: 'Spektrum-Balken',
+    name: 'Spectrum bars',
 
     start(ctx) {
       const { events, modules, settings } = ctx;
@@ -53,12 +53,12 @@
       let peaks = [];
       let peakTime = [];
       let running = false;
-      let drawn = ''; // zuletzt gezeichnetes Bild (als Zahlenfolge)
+      let drawn = ''; // image drawn last (as a sequence of numbers)
       let lastFrame = 0;
       let colors = null;
       let wanted = null;
 
-      // Neuer Skin → Farben beim nächsten Zeichnen neu lesen.
+      // New skin → read the colours again at the next drawing.
       events.on('skin:changed', () => {
         colors = null;
         drawn = '';
@@ -73,7 +73,7 @@
         };
       }
 
-      /** Canvas an die echte Pixelgröße anpassen (scharf auch bei Skalierung). */
+      /** Adjust the canvas to the real pixel size (sharp even when scaled). */
       function fitCanvas() {
         const dpr = window.devicePixelRatio || 1;
         const w = Math.max(1, Math.round(slot.clientWidth * dpr));
@@ -81,7 +81,7 @@
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
           canvas.height = h;
-          drawn = ''; // Größe geändert → Zeichenfläche ist leer
+          drawn = ''; // Size changed → the canvas is empty
         }
         return dpr;
       }
@@ -109,7 +109,7 @@
 
         let active = false;
         for (let i = 0; i < target.length; i++) {
-          // Steigen sofort, Fallen sanft.
+          // Rise immediately, fall gently.
           levels[i] = Math.max(target[i], (levels[i] || 0) - FALL_PER_SEC * dt);
           if (levels[i] >= (peaks[i] || 0)) {
             peaks[i] = levels[i];
@@ -120,7 +120,7 @@
           if (levels[i] > 0 || peaks[i] > 0) active = true;
         }
         draw();
-        // Weiterzeichnen, solange Musik läuft oder noch etwas herunterfällt.
+        // Keep drawing while music is playing or something is still falling.
         running = active || (playing && wanted === true);
         return running;
       }
@@ -144,7 +144,7 @@
         const step = seg + segGap;
         const segCount = Math.floor((h + segGap) / step);
 
-        // Leuchten genau dieselben Segmente wie eben? Dann nichts neu zeichnen.
+        // Are exactly the same segments lit as before? Then do not redraw anything.
         const lit = levels.map((v) => Math.round(v * segCount));
         const tops = peaks.map((v) => Math.round(v * segCount));
         const picture = `${lit}|${tops}`;
@@ -172,7 +172,7 @@
         }
       }
 
-      // --- Meldungen -----------------------------------------------------
+      // --- Messages ------------------------------------------------------
       events.on('engine:spectrum', (bands) => {
         if (!wanted || !Array.isArray(bands)) return;
         if (bands.length !== levels.length) {
@@ -186,7 +186,7 @@
 
       events.on('engine:state', ({ state }) => {
         playing = state === 'playing';
-        if (!playing) target = target.map(() => 0); // Balken fallen herunter
+        if (!playing) target = target.map(() => 0); // Bars fall down
         kick();
       });
 
@@ -206,7 +206,7 @@
         draw();
       });
 
-      // Theme gewechselt → Farben neu lesen.
+      // Theme changed → read the colours again.
       events.on('app:theme', () => {
         colors = null;
         drawn = '';

@@ -1,20 +1,20 @@
-//! Liest einen klassischen Skin (.wsz) und zeigt, was darin steckt.
+//! Reads a classic skin (.wsz) and shows what it contains.
 //!
-//! `cargo run -p pegel-core --example wsz_check -- /pfad/zum/skin.wsz`
+//! `cargo run -p pegel-core --example wsz_check -- /path/to/skin.wsz`
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 fn main() {
-    let path = std::env::args().nth(1).expect("Skin-Datei angeben");
-    let bytes = std::fs::read(&path).expect("Datei nicht lesbar");
+    let path = std::env::args().nth(1).expect("skin file missing");
+    let bytes = std::fs::read(&path).expect("file cannot be read");
     match pegel_core::wsz::read(&bytes) {
         Ok(skin) => {
             for (name, img) in &skin.images {
                 println!("{name:10} {}×{}", img.width, img.height);
             }
-            println!("Playlist-Farben: {:?}", skin.playlist_colors);
-            println!("Visualisierung: {} Farben", skin.vis_colors.len());
+            println!("Playlist colours: {:?}", skin.playlist_colors);
+            println!("Visualisation: {} colours", skin.vis_colors.len());
         }
-        Err(e) => println!("Fehler: {e}"),
+        Err(e) => println!("Error: {e}"),
     }
 }

@@ -1,16 +1,15 @@
 /*
- * Modul: Durchsichtiges Programmfenster (Overlay).
+ * Module: transparent program window (overlay).
  *
- * In der Desktop-App ist das Programmfenster durchsichtig und randlos.
- * Dieses Modul
- *  - macht den Hintergrund der Arbeitsfläche durchsichtig,
- *  - meldet dem Rust-Kern nach jeder Änderung die Umrisse der sichtbaren
- *    Pegel-Fenster ("Klick-Maske"), damit Klicks auf leere Stellen zum
- *    Desktop bzw. zu anderen Programmen durchgehen (offene Menüs zählen mit),
- *  - beendet Pegel auf den Befehl "cmd:quit".
- *  - schickt Pegel samt aller Fenster in die Taskleiste ("cmd:minimize-app").
+ * In the desktop app, the program window is transparent and borderless. This module
+ *  - makes the background of the desktop area transparent,
+ *  - reports the outlines of the visible Pegel windows to the Rust core after
+ *    every change ("click mask"), so that clicks on empty areas go through to
+ *    the desktop or other programs (open menus count as well),
+ *  - quits Pegel on the command "cmd:quit",
+ *  - sends Pegel with all its windows to the taskbar ("cmd:minimize-app").
  *
- * Ohne Rust-Kern (Vorschau im Browser) tut es nichts.
+ * Without the Rust core (preview in the browser) it does nothing.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -20,7 +19,7 @@
   Pegel.modules.register({
     id: 'general.overlay',
     type: 'general',
-    name: 'Durchsichtiges Programmfenster',
+    name: 'Transparent program window',
 
     start(ctx) {
       const { platform, events, windows, config } = ctx;
@@ -31,20 +30,20 @@
       function sendRegions() {
         platform
           .invoke('set_hit_regions', { regions: [...windows.visibleRects(), ...(Pegel.menu ? Pegel.menu.rects() : [])] })
-          .catch((err) => console.error(`[${config.appName}] Klick-Maske konnte nicht gesetzt werden:`, err));
+          .catch((err) => console.error(`[${config.appName}] Click mask could not be set:`, err));
       }
 
       events.on('windows:layout', sendRegions);
       events.on('app:ready', sendRegions);
-      events.on('menu:layout', sendRegions); // offenes Menü ragt über die Fenster hinaus
+      events.on('menu:layout', sendRegions); // an open menu extends beyond the windows
 
-      // Alle Pegel-Fenster liegen in einem Programmfenster – das wird als Ganzes minimiert.
+      // All Pegel windows are inside one program window – it is minimised as a whole.
       events.on('cmd:minimize-app', () => {
-        platform.invoke('minimize_app').catch((err) => console.error(`[${config.appName}] Minimieren fehlgeschlagen:`, err));
+        platform.invoke('minimize_app').catch((err) => console.error(`[${config.appName}] Minimising failed:`, err));
       });
 
       events.on('cmd:quit', () => {
-        platform.invoke('quit').catch((err) => console.error(`[${config.appName}] Beenden fehlgeschlagen:`, err));
+        platform.invoke('quit').catch((err) => console.error(`[${config.appName}] Quitting failed:`, err));
       });
 
       return { sendRegions };

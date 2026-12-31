@@ -1,10 +1,9 @@
-//! Eigene Skins: CSS-Dateien im Skin-Ordner von Pegel
-//! (unter Linux `~/.local/share/io.github.valen-projects.pegel/skins/`) und klassische
-//! Skins (`.wsz`) im Unterordner `klassisch/`.
+//! Your own skins: CSS files in Pegel's skin folder (on Linux
+//! `~/.local/share/io.github.valen-projects.pegel/skins/`) and classic skins (`.wsz`) in the
+//! subfolder `klassisch/`.
 //!
-//! Ein Skin belegt einfach die Farb-Variablen aus `ui/css/themes/default.css`
-//! mit anderen Werten. Der Name steht in der Datei in einer Zeile
-//! `Name: Mein Skin` (sonst gilt der Dateiname).
+//! A skin simply assigns other values to the colour variables from `ui/css/themes/default.css`.
+//! The name is given in the file in a line `Name: My skin` (otherwise the file name is used).
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -12,7 +11,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use base64::Engine;
-use pegel_core::i18n::t;
+use pegel_core::i18n::{from_english, t};
 use pegel_core::{tr, wsz};
 use serde::Serialize;
 use tauri::State;
@@ -20,26 +19,26 @@ use tauri_plugin_dialog::DialogExt;
 
 use crate::state::AppState;
 
-/// Größer ist kein vernünftiger Skin (schützt vor versehentlich falschen Dateien).
+/// No sensible skin is larger than this (protects against choosing a wrong file by mistake).
 const MAX_SKIN_BYTES: u64 = 512 * 1024;
-/// Die Vorlage heißt je nach Sprache anders; angelegt wird nur eine.
+/// The template has a different name in each language; only one is created.
 const EXAMPLE_FILES: [&str; 4] = ["example.css", "beispiel.css", "ejemplo.css", "exemple.css"];
 
-/// Das Grund-Design – Ausgangspunkt für die Vorlage.
+/// The basic design – starting point for the template.
 const DEFAULT_THEME: &str = include_str!("../../ui/css/themes/default.css");
 
 #[derive(Serialize)]
 pub struct UserSkin {
-    /// Eindeutig: "eigen:<dateiname>" bzw. "klassisch:<dateiname>"
+    /// Unique: "eigen:<file name>" or "klassisch:<file name>"
     pub id: String,
     pub name: String,
-    /// "css" (eigener Pegel-Skin) oder "classic" (.wsz)
+    /// "css" (your own Pegel skin) or "classic" (.wsz)
     pub kind: &'static str,
-    /// Nur bei "css"
+    /// Only for "css"
     pub css: String,
 }
 
-/// Skin-Datei lesen – zu große gar nicht erst laden.
+/// Read a skin file – do not even load one that is too large.
 fn read_skin(path: &Path) -> Result<Vec<u8>, String> {
     let size = std::fs::metadata(path).map_err(|e| tr!("Datei nicht lesbar ({e})", e = e))?.len();
     if size > wsz::MAX_ARCHIVE_BYTES {
@@ -56,7 +55,7 @@ fn classic_dir(state: &AppState) -> PathBuf {
     skin_dir(state).join("klassisch")
 }
 
-/// Name aus einer Zeile "Name: …" in den ersten Zeilen, sonst der Dateiname.
+/// Name from a line "Name: …" in the first lines, otherwise the file name.
 fn skin_name(css: &str, path: &Path) -> String {
     css.lines()
         .take(30)
@@ -68,11 +67,11 @@ fn skin_name(css: &str, path: &Path) -> String {
         .unwrap_or_else(|| path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default())
 }
 
-/// Alle eigenen Skins (alphabetisch).
+/// All of the user's own skins (alphabetical).
 #[tauri::command]
 pub fn skins_list(state: State<'_, AppState>) -> Vec<UserSkin> {
     let Ok(entries) = std::fs::read_dir(skin_dir(&state)) else {
-        return Vec::new(); // Ordner gibt es (noch) nicht
+        return Vec::new(); // The folder does not exist (yet)
     };
     let mut skins: Vec<UserSkin> = entries
         .filter_map(Result::ok)
@@ -90,7 +89,7 @@ pub fn skins_list(state: State<'_, AppState>) -> Vec<UserSkin> {
     skins
 }
 
-/// Eingefügte klassische Skins (nur Namen – geladen wird bei Bedarf).
+/// Classic skins that have been added (names only – loaded on demand).
 fn classic_skins(state: &AppState) -> Vec<UserSkin> {
     let Ok(entries) = std::fs::read_dir(classic_dir(state)) else { return Vec::new() };
     entries
@@ -105,17 +104,17 @@ fn classic_skins(state: &AppState) -> Vec<UserSkin> {
         .collect()
 }
 
-/// Ergebnis beim Einfügen klassischer Skins.
+/// Result of adding classic skins.
 #[derive(Serialize, Default)]
 pub struct ImportReport {
-    /// ids der eingefügten Skins
+    /// ids of the added skins
     pub imported: Vec<String>,
-    /// Fehlermeldungen ("Datei: Grund")
+    /// Error messages ("file: reason")
     pub errors: Vec<String>,
 }
 
-/// Klassische Skins (.wsz) einfügen. Ohne `paths` öffnet sich die Dateiauswahl.
-/// Die Dateien werden geprüft und in den Skin-Ordner kopiert.
+/// Add classic skins (.wsz). Without `paths` the file dialog opens. The files are checked and
+/// copied to the skin folder.
 #[tauri::command]
 pub async fn skins_import_classic(
     app: tauri::AppHandle,
@@ -164,7 +163,7 @@ pub async fn skins_import_classic(
     .map_err(|e| e.to_string())
 }
 
-/// Dateiname ohne Zeichen, die in Dateisystemen Ärger machen.
+/// File name without characters that cause trouble in file systems.
 fn safe_file_name(name: &str) -> String {
     let cleaned: String = name
         .chars()
@@ -192,7 +191,7 @@ pub struct ClassicSkinView {
     pub vis_colors: Vec<[u8; 3]>,
 }
 
-/// Klassischen Skin laden: Bilder (als PNG-data-Adressen) und Farben.
+/// Load a classic skin: images (as PNG data URLs) and colours.
 #[tauri::command]
 pub async fn skin_classic_load(state: State<'_, AppState>, id: String) -> Result<ClassicSkinView, String> {
     let file = id.strip_prefix("klassisch:").ok_or_else(|| tr!("Kein klassischer Skin."))?.to_string();
@@ -218,7 +217,7 @@ pub async fn skin_classic_load(state: State<'_, AppState>, id: String) -> Result
     .map_err(|e| e.to_string())?
 }
 
-/// Skin-Ordner anlegen (mit kommentierter Vorlage) und im Dateimanager öffnen.
+/// Create the skin folder (with a commented template) and open it in the file manager.
 #[tauri::command]
 pub fn skins_open_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
@@ -233,7 +232,7 @@ pub fn skins_open_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> R
         .map_err(|e| e.to_string())
 }
 
-/// Kopf der Vorlage (übersetzt in crates/pegel-core/src/i18n.rs).
+/// Header of the template (translated in crates/pegel-core/src/i18n.rs).
 const EXAMPLE_HEAD: &str = "/*
  * Name: Beispiel (Vorlage)
  *
@@ -251,15 +250,15 @@ const EXAMPLE_HEAD: &str = "/*
  * Bitte nur eigene Ideen verwenden, keine Grafiken oder Designs anderer Programme.
  */";
 
-/// Vorlage: Erklärung + alle Variablen des Grund-Designs, in der eingestellten Sprache.
+/// Template: explanation + all variables of the basic design, in the selected language.
 fn example_skin() -> String {
     let vars = DEFAULT_THEME.split_once(":root").map_or(DEFAULT_THEME, |(_, rest)| rest);
     let mut out = format!("{}\n\n:root", t(EXAMPLE_HEAD));
-    // Auch die Kommentare zu den Variablen übersetzen.
+    // Also translate the comments on the variables.
     let mut rest = vars;
     while let Some((before, comment, after)) = rest.split_once("/*").and_then(|(b, r)| r.split_once("*/").map(|(c, a)| (b, c, a))) {
         out.push_str(before);
-        out.push_str(&format!("/* {} */", t(comment.trim())));
+        out.push_str(&format!("/* {} */", from_english(comment.trim())));
         rest = after;
     }
     out.push_str(rest);
@@ -289,8 +288,7 @@ mod tests {
     fn example_contains_all_variables() {
         let ex = example_skin();
         assert!(ex.contains("Name: Example (template)"));
-        assert!(ex.contains("/* Buttons */")); // Kommentare sind übersetzt
-        assert!(!ex.contains("Knöpfe"));
+        assert!(ex.contains("/* Buttons */")); // Comments are translated
         assert!(ex.contains(":root {"));
         assert!(ex.contains("--pg-display-text"));
         assert!(ex.contains("--pg-input-bg"));
