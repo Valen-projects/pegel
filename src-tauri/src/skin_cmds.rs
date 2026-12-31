@@ -37,6 +37,15 @@ pub struct UserSkin {
     pub css: String,
 }
 
+/// Skin-Datei lesen – zu große gar nicht erst laden.
+fn read_skin(path: &Path) -> Result<Vec<u8>, String> {
+    let size = std::fs::metadata(path).map_err(|e| format!("nicht lesbar ({e})"))?.len();
+    if size > wsz::MAX_ARCHIVE_BYTES {
+        return Err("Die Skin-Datei ist zu groß.".into());
+    }
+    std::fs::read(path).map_err(|e| format!("nicht lesbar ({e})"))
+}
+
 fn skin_dir(state: &AppState) -> PathBuf {
     state.data_dir.join("skins")
 }
@@ -133,8 +142,7 @@ pub async fn skins_import_classic(
         let mut report = ImportReport::default();
         for path in paths {
             let shown = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            let result = std::fs::read(&path)
-                .map_err(|e| format!("nicht lesbar ({e})"))
+            let result = read_skin(&path)
                 .and_then(|bytes| wsz::read(&bytes).map(|_| bytes).map_err(|e| e.to_string()))
                 .and_then(|bytes| {
                     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -191,7 +199,7 @@ pub async fn skin_classic_load(state: State<'_, AppState>, id: String) -> Result
     }
     let path = classic_dir(&state).join(&file);
     tauri::async_runtime::spawn_blocking(move || {
-        let bytes = std::fs::read(&path).map_err(|e| format!("Skin nicht lesbar ({e})"))?;
+        let bytes = read_skin(&path)?;
         let skin = wsz::read(&bytes).map_err(|e| e.to_string())?;
         let b64 = base64::engine::general_purpose::STANDARD;
         let images = skin

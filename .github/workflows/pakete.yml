@@ -21,17 +21,20 @@ permissions:
   contents: read
 
 env:
-  FFMPEG_ZIP: ffmpeg-n8.1-latest-win64-lgpl-shared-8.1.zip
+  # Feste Fassung mit Prüfsumme – GitHub baut nur mit genau dieser Datei.
+  FFMPEG_TAG: autobuild-2026-11-30-12-45
+  FFMPEG_ZIP: ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip
+  FFMPEG_SHA256: ee25bbe9f737686b2184ff119cada3f3db3371e73d9a5839c63feaee84537d4e
 
 jobs:
   linux:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: Bau-Werkzeuge
         run: |
@@ -42,9 +45,9 @@ jobs:
         run: cargo test --locked -p pegel-core
 
       - name: Pegel bauen
-        run: npx --yes @tauri-apps/cli@2 build --bundles appimage,deb,rpm --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        run: npx --yes @tauri-apps/cli@2.12.4 build --bundles appimage,deb,rpm --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pegel-linux
           path: |
@@ -56,17 +59,18 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: FFmpeg holen
         shell: pwsh
         run: |
-          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$env:FFMPEG_ZIP"
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/$env:FFMPEG_TAG/$env:FFMPEG_ZIP"
           Invoke-WebRequest $url -OutFile ffmpeg.zip
+          if ((Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash -ne $env:FFMPEG_SHA256) { throw "FFmpeg: falsche Prüfsumme" }
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp
           $root = Get-ChildItem ffmpeg-tmp | Select-Object -First 1
           New-Item -ItemType Directory -Force src-tauri/ffmpeg-win | Out-Null
@@ -77,9 +81,9 @@ jobs:
           Get-ChildItem src-tauri/ffmpeg-win
 
       - name: Pegel bauen
-        run: npx --yes @tauri-apps/cli@2 build --bundles nsis
+        run: npx --yes @tauri-apps/cli@2.12.4 build --bundles nsis
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pegel-windows
           path: target/release/bundle/nsis/*.exe

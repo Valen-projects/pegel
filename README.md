@@ -31,7 +31,7 @@ Windows warnt vermutlich vor einem unbekannten Herausgeber, weil das Programm ni
 
 ### Updates
 
-Das **AppImage** kann sich selbst aktualisieren. Kurz nach dem Start fragt Pegel bei GitHub nach einer neuen Version. Gibt es eine, erscheint ein Hinweis in der Anzeige und oben im Menü **Update auf Version … installieren**. Erst dann lädt Pegel sie, prüft die digitale Unterschrift und startet neu. Alle anderen Pakete aktualisiert man, indem man die neue Fassung drüber installiert.
+Das **AppImage** kann sich selbst aktualisieren. Kurz nach dem Start fragt Pegel bei GitHub nach einer neuen Version. Gibt es eine, erscheint ein Hinweis in der Anzeige und oben im Menü **Update auf Version … installieren**. Erst dann lädt Pegel sie, prüft die digitale Unterschrift und startet neu. Die Suche lässt sich abschalten: Menü → **Einstellungen** → **Beim Start nach Updates suchen**. Alle anderen Pakete aktualisiert man, indem man die neue Fassung drüber installiert.
 
 ### Fehler melden
 

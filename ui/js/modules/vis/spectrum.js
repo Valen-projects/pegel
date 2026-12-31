@@ -52,7 +52,8 @@
       let levels = [];
       let peaks = [];
       let peakTime = [];
-      let rafId = 0;
+      let running = false;
+      let drawn = ''; // zuletzt gezeichnetes Bild (als Zahlenfolge)
       let lastFrame = 0;
       let colors = null;
       let wanted = null;
@@ -60,6 +61,7 @@
       // Neuer Skin → Farben beim nächsten Zeichnen neu lesen.
       events.on('skin:changed', () => {
         colors = null;
+        drawn = '';
       });
 
       function readColors() {
@@ -79,6 +81,7 @@
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
           canvas.height = h;
+          drawn = ''; // Größe geändert → Zeichenfläche ist leer
         }
         return dpr;
       }
@@ -93,14 +96,14 @@
       }
 
       function kick() {
-        if (!rafId) {
+        if (!running) {
+          running = true;
           lastFrame = performance.now();
-          rafId = requestAnimationFrame(frame);
+          Pegel.ticker.add(frame);
         }
       }
 
       function frame(now) {
-        rafId = 0;
         const dt = Math.min(0.1, (now - lastFrame) / 1000);
         lastFrame = now;
 
@@ -118,14 +121,18 @@
         }
         draw();
         // Weiterzeichnen, solange Musik läuft oder noch etwas herunterfällt.
-        if (active || (playing && wanted)) rafId = requestAnimationFrame(frame);
+        running = active || (playing && wanted === true);
+        return running;
       }
 
       function draw() {
         const dpr = fitCanvas();
         const { width: w, height: h } = canvas;
-        g.clearRect(0, 0, w, h);
-        if (mode === 'off' || !target.length) return;
+        if (mode === 'off' || !target.length) {
+          if (drawn !== 'leer') g.clearRect(0, 0, w, h);
+          drawn = 'leer';
+          return;
+        }
         if (!colors) readColors();
 
         const n = target.length;
@@ -137,6 +144,14 @@
         const step = seg + segGap;
         const segCount = Math.floor((h + segGap) / step);
 
+        // Leuchten genau dieselben Segmente wie eben? Dann nichts neu zeichnen.
+        const lit = levels.map((v) => Math.round(v * segCount));
+        const tops = peaks.map((v) => Math.round(v * segCount));
+        const picture = `${lit}|${tops}`;
+        if (picture === drawn) return;
+        drawn = picture;
+        g.clearRect(0, 0, w, h);
+
         const grad = g.createLinearGradient(0, h, 0, 0);
         grad.addColorStop(0, colors.low);
         grad.addColorStop(0.55, colors.low);
@@ -145,13 +160,12 @@
         g.fillStyle = grad;
         for (let i = 0; i < n; i++) {
           const x = offsetX + i * (barW + gap);
-          const lit = Math.round(levels[i] * segCount);
-          for (let s = 0; s < lit; s++) g.fillRect(x, h - s * step - seg, barW, seg);
+          for (let s = 0; s < lit[i]; s++) g.fillRect(x, h - s * step - seg, barW, seg);
         }
 
         g.fillStyle = colors.peak;
         for (let i = 0; i < n; i++) {
-          const p = Math.round(peaks[i] * segCount);
+          const p = tops[i];
           if (p <= 0) continue;
           const x = offsetX + i * (barW + gap);
           g.fillRect(x, h - (p - 1) * step - seg, barW, Math.max(1, Math.round(dpr)));
@@ -195,6 +209,7 @@
       // Theme gewechselt → Farben neu lesen.
       events.on('app:theme', () => {
         colors = null;
+        drawn = '';
         draw();
       });
 

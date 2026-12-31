@@ -20,6 +20,8 @@ use serde::Serialize;
 /// Schutz vor kaputten oder böswilligen Archiven.
 const MAX_ENTRIES: usize = 1000;
 const MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
+/// Größte Skin-Datei, die überhaupt eingelesen wird.
+pub const MAX_ARCHIVE_BYTES: u64 = 40 * 1024 * 1024;
 const MAX_TOTAL_BYTES: u64 = 40 * 1024 * 1024;
 
 /// Ein Bild aus dem Skin, als PNG.
@@ -115,7 +117,7 @@ pub fn read(bytes: &[u8]) -> Result<ClassicSkin, WszError> {
 }
 
 fn to_png(data: &[u8]) -> Option<SkinImage> {
-    let img = image::load_from_memory(data).ok()?.to_rgba8();
+    let img = crate::cover::decode_limited(data, 4096, 32 * 1024 * 1024)?.to_rgba8();
     let (width, height) = img.dimensions();
     let mut png = Vec::new();
     img.write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png).ok()?;

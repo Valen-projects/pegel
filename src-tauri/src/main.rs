@@ -23,12 +23,34 @@ mod updater;
 
 use tauri::{Emitter, Manager};
 
+/// Stürzt der Anzeige-Prozess (WebKit) ab, bliebe das Fenster leer. Dann die
+/// Oberfläche neu laden – höchstens dreimal, falls es sofort wieder passiert.
+#[cfg(target_os = "linux")]
+fn recover_from_crashes(app: &tauri::App) {
+    use webkit2gtk::WebViewExt;
+
+    let Some(window) = app.get_webview_window("main") else { return };
+    let _ = window.with_webview(|webview| {
+        let reloads = std::cell::Cell::new(0);
+        webview.inner().connect_web_process_terminated(move |view, reason| {
+            eprintln!("[pegel] Anzeige abgestürzt ({reason:?}).");
+            if reloads.get() < 3 {
+                reloads.set(reloads.get() + 1);
+                view.reload();
+            }
+        });
+    });
+}
+
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
+            #[cfg(target_os = "linux")]
+            recover_from_crashes(app);
             // Audio-Thread starten. Seine Meldungen gehen als Ereignis "player"
             // an die Oberfläche.
             let handle = app.handle().clone();
@@ -122,6 +144,7 @@ fn main() {
             commands::player,
             auto_pause::auto_pause_set,
             resume::resume_last,
+            updater::update_supported,
             updater::update_check,
             updater::update_install,
             commands::readme_text,

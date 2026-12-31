@@ -158,10 +158,14 @@ fn send_list(child: &mut Child, list: &str) {
     }
 }
 
+/// Lokale Musikdateien: Eine präparierte Datei könnte in Wahrheit eine
+/// Abspielliste sein. Sie darf nichts aus dem Netz nachladen.
+const FILE_INPUT: &[&str] = &["-protocol_whitelist", "file,crypto,data"];
+
 const PROBE_ARGS: &[&str] = &["-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-select_streams", "a:0"];
 
 fn probe(path: &Path) -> Result<Probe, String> {
-    let out = command("ffprobe").args(PROBE_ARGS).arg(path).stdin(Stdio::null()).output().map_err(start_error)?;
+    let out = command("ffprobe").args(PROBE_ARGS).args(FILE_INPUT).arg("-i").arg(path).stdin(Stdio::null()).output().map_err(start_error)?;
     probe_result(out)
 }
 
@@ -295,6 +299,7 @@ impl FfmpegSource {
             let url = self.input.to_str().ok_or("Ungültige Server-Adresse.")?;
             Some(url_list(url, self.duration.map(|d| d.as_secs_f64()), supports_options())?)
         } else {
+            cmd.args(FILE_INPUT);
             None
         };
         if !at.is_zero() {

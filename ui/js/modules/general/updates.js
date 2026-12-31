@@ -20,14 +20,17 @@
     name: 'Updates',
 
     start(ctx) {
-      const { platform, events } = ctx;
+      const { platform, events, settings } = ctx;
       const available = Boolean(platform && platform.available);
       let update = null; // { version, currentVersion, notes }
       let installing = false;
+      let supported = false;
+      const searching = () => settings.get('updateCheck', true) !== false;
 
       const notice = (message) => events.emit('playlist:notice', { message });
 
       async function check() {
+        if (!searching()) return;
         try {
           update = await platform.invoke('update_check');
         } catch (err) {
@@ -49,12 +52,26 @@
         }
       }
 
-      if (available) events.on('core:ready', () => setTimeout(check, CHECK_DELAY_MS));
+      if (available) {
+        events.on('core:ready', () => {
+          platform.invoke('update_supported').then((yes) => { supported = yes; }).catch(() => {});
+          setTimeout(check, CHECK_DELAY_MS);
+        });
+      }
 
       return {
         /** Gefundenes Update oder null. */
         pending: () => (installing ? null : update),
         install,
+        /** Kann sich dieses Paket selbst aktualisieren? (nur das AppImage) */
+        supported: () => supported,
+        /** Beim Start nach neuen Versionen suchen? */
+        searching,
+        setSearching(on) {
+          settings.set('updateCheck', Boolean(on));
+          if (on) check();
+          else update = null;
+        },
       };
     },
   });

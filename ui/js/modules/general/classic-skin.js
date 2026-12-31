@@ -346,6 +346,7 @@
 
       // Lauftext
       let marqueeTimer = 0;
+      let marqueeResting = false;
       let marqueeOffset = 0;
       function marqueeText() {
         const t = st.track;
@@ -356,6 +357,7 @@
       }
       function renderMarquee() {
         clearInterval(marqueeTimer);
+        marqueeResting = false;
         marqueeOffset = 0;
         const chars = fontChars(marqueeText());
         if (chars.length <= MARQUEE_CHARS) {
@@ -367,9 +369,16 @@
         el.marquee.replaceChildren(strip);
         const width = loop.length * CH_W;
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        let rounds = 0;
         marqueeTimer = setInterval(() => {
+          if (document.hidden) return;
           marqueeOffset = (marqueeOffset + 1) % width;
           strip.style.transform = `translateX(-${px(marqueeOffset)})`;
+          // Ohne laufende Musik nach zwei Durchläufen ruhen (spart Leistung).
+          if (marqueeOffset === 0 && ++rounds >= 2 && st.state !== 'playing') {
+            clearInterval(marqueeTimer);
+            marqueeResting = true;
+          }
         }, 55);
       }
 
@@ -587,6 +596,7 @@
         if (state === 'stopped') st.position = 0;
         renderState();
         renderPos();
+        if (state === 'playing' && marqueeResting && el) renderMarquee();
         if (state !== 'playing') drawVis(null);
       });
       events.on('engine:track', ({ index, track }) => {

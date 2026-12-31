@@ -189,6 +189,11 @@
                 onSelect: () => media.setAutoPause(!media.autoPause()),
               },
               { note: 'Z. B. ein Video im Browser. Ist es aus oder angehalten, spielt Pegel weiter.' },
+              updates && updates.supported() && {
+                label: 'Beim Start nach Updates suchen',
+                checked: updates.searching(),
+                onSelect: () => updates.setSearching(!updates.searching()),
+              },
               player && { separator: true },
               player && {
                 label: 'Gleiche Lautstärke',

@@ -83,6 +83,18 @@ pub fn folder_image(dir: &Path) -> Option<PathBuf> {
         .map(|(_, p)| p)
 }
 
+/// Bild entpacken, aber nur bis zu einer festen Größe. Eine winzige Datei kann
+/// sonst ein riesiges Bild enthalten und den Arbeitsspeicher füllen.
+pub(crate) fn decode_limited(bytes: &[u8], max_side: u32, max_memory: u64) -> Option<image::DynamicImage> {
+    let mut reader = image::ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(max_side);
+    limits.max_image_height = Some(max_side);
+    limits.max_alloc = Some(max_memory);
+    reader.limits(limits);
+    reader.decode().ok()
+}
+
 fn read_limited(path: &Path) -> Option<Vec<u8>> {
     let meta = std::fs::metadata(path).ok()?;
     if meta.len() > MAX_IMAGE_BYTES {
@@ -93,7 +105,7 @@ fn read_limited(path: &Path) -> Option<Vec<u8>> {
 
 /// Verkleinertes Bild (längste Seite höchstens `max` Bildpunkte) als JPEG.
 pub fn thumbnail(bytes: &[u8], max: u32) -> Option<Vec<u8>> {
-    let img = image::load_from_memory(bytes).ok()?;
+    let img = decode_limited(bytes, 12_000, 256 * 1024 * 1024)?;
     let img = if img.width() > max || img.height() > max {
         img.resize(max, max, image::imageops::FilterType::Triangle)
     } else {
@@ -161,5 +173,6 @@ mod tests {
         let small = thumbnail(&png(50, 50), 200).unwrap();
         assert_eq!(image::load_from_memory(&small).unwrap().width(), 50);
         assert!(thumbnail(b"kaputt", 200).is_none());
+        assert!(decode_limited(&png(300, 10), 200, 1 << 20).is_none(), "zu breit");
     }
 }

@@ -69,6 +69,12 @@ pub fn start(app: &AppHandle) {
     });
 }
 
+/// Kann Pegel sich hier selbst aktualisieren? (Dann zeigt das Menü den Schalter.)
+#[tauri::command]
+pub fn update_supported() -> bool {
+    active()
+}
+
 /// Gibt es eine neuere Version? (`None`, wenn nicht – oder Updates aus sind.)
 #[tauri::command]
 pub async fn update_check(app: AppHandle) -> Result<Option<UpdateInfo>, String> {

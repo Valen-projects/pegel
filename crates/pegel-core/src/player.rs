@@ -279,7 +279,13 @@ impl AudioThread {
 
     fn run(mut self, rx: Receiver<Command>) {
         loop {
-            match rx.recv_timeout(TICK) {
+            // Läuft nichts, schläft der Thread, bis ein Befehl kommt.
+            let received = if self.state == PlaybackState::Playing {
+                rx.recv_timeout(TICK)
+            } else {
+                rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
+            };
+            match received {
                 Ok(Command::Shutdown) | Err(RecvTimeoutError::Disconnected) => break,
                 Ok(command) => self.handle(command),
                 Err(RecvTimeoutError::Timeout) => {}

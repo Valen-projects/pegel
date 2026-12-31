@@ -32,6 +32,8 @@ souvlaki = { version = "0.9.3", default-features = false, features = ["use_zbus"
 # durchsichtigen Programmfensters). Version passend zu Tauri 2.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
+# Abgestürzte Anzeige erkennen und neu laden. Version passend zu Tauri 2.
+webkit2gtk = "2.0"
 # Andere Medienspieler beobachten (automatisch pausieren); kommt ohnehin mit souvlaki
 zbus = "5.19"
 

@@ -180,8 +180,15 @@
       });
 
       // --- Lauftext ------------------------------------------------------
+      const MARQUEE_REST_AFTER = 2; // Durchläufe ohne laufende Musik, dann ruht der Text
+      let stopMarquee = () => {};
+      let startMarquee = () => {};
+
       function setMarquee(text) {
         const track = refs.marqueeTrack;
+        stopMarquee();
+        startMarquee = () => {};
+        track.style.transform = '';
         track.classList.remove('is-scrolling');
         track.replaceChildren();
 
@@ -193,16 +200,38 @@
 
         // Erst nach dem Zeichnen messen, ob der Text zu lang ist.
         requestAnimationFrame(() => {
+          if (!first.isConnected) return; // inzwischen kam schon ein neuer Text
           if (reduceMotion.matches) return; // Wer keine Bewegung möchte, bekommt "…".
           const textWidth = first.scrollWidth;
           if (textWidth <= first.clientWidth) return; // passt komplett hinein
           const copy = first.cloneNode(true); // zweite Kopie für nahtloses Endlos-Laufen
           copy.setAttribute('aria-hidden', 'true');
           track.append(copy);
-          track.style.setProperty('--pg-marquee-duration', `${Math.max(6, textWidth / 35)}s`);
           track.classList.add('is-scrolling');
+          const loop = copy.offsetLeft - first.offsetLeft; // Abstand bis zur zweiten Kopie
+          if (!(loop > 0)) return;
+          let offset = 0;
+          let rounds = 0;
+          // Ein ganzer Bildpunkt je Takt: gleichmäßig und immer scharf.
+          const step = () => {
+            offset += 1;
+            if (offset >= loop) {
+              offset = 0;
+              rounds += 1;
+            }
+            track.style.transform = offset ? `translateX(-${offset}px)` : '';
+            // Ohne laufende Musik nicht endlos weiterlaufen (spart Leistung).
+            return !(offset === 0 && rounds >= MARQUEE_REST_AFTER && win.root.dataset.state !== 'playing');
+          };
+          startMarquee = () => {
+            rounds = 0;
+            stopMarquee = Pegel.ticker.add(step);
+          };
+          startMarquee();
         });
       }
+      // Ruht der Text, läuft er beim Darüberfahren mit der Maus noch einmal.
+      refs.marquee.addEventListener('mouseenter', () => startMarquee());
 
       // --- Anzeige-Funktionen für andere Module --------------------------
       const STATE_LABELS = { playing: 'Spielt', paused: 'Pausiert', stopped: 'Gestoppt' };
@@ -216,12 +245,16 @@
 
       function setTime(current, total) {
         duration = total;
-        refs.miniTime.textContent = ui.formatTime(current);
+        // Kommt fünfmal pro Sekunde: nur anfassen, was sich wirklich geändert hat.
+        const text = ui.formatTime(current);
+        if (refs.miniTime.textContent !== text) refs.miniTime.textContent = text;
         if (seeking) return;
-        refs.time.textContent = ui.formatTime(current);
+        if (refs.time.textContent !== text) refs.time.textContent = text;
         const canSeek = Number.isFinite(total) && total > 0;
-        refs.seek.disabled = !canSeek;
-        refs.seek.value = canSeek ? Math.round((current / total) * 1000) : 0;
+        if (refs.seek.disabled === canSeek) refs.seek.disabled = !canSeek;
+        const value = String(canSeek ? Math.round((current / total) * 1000) : 0);
+        if (refs.seek.value === value) return;
+        refs.seek.value = value;
         ui.setRangeFill(refs.seek);
       }
 
@@ -292,6 +325,7 @@
       let lastTrackText = '';
       events.on('engine:state', ({ state }) => {
         setState(state);
+        if (state === 'playing') startMarquee();
         if (state === 'stopped') setTime(0, duration);
       });
       events.on('engine:time', ({ position, duration: total }) => setTime(position, total));

@@ -370,16 +370,10 @@ html.pg-overlay body { background: transparent; }
 }
 .pg-marquee-track { display: inline-flex; max-width: 100%; }
 .pg-marquee-text { overflow: hidden; text-overflow: ellipsis; }
-.pg-marquee-track.is-scrolling {
-  max-width: none;
-  animation: pg-marquee var(--pg-marquee-duration, 12s) linear infinite;
-}
+/* Bewegt wird der Text im gemeinsamen Takt (js/kernel/ticker.js), nicht per CSS-Animation:
+   Die würde das bildschirmgroße Fenster bei jedem Monitorbild neu zeichnen lassen. */
+.pg-marquee-track.is-scrolling { max-width: none; }
 .pg-marquee-track.is-scrolling .pg-marquee-text { overflow: visible; padding-right: 4em; }
-
-@keyframes pg-marquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
 
 .pg-info {
   display: flex;
@@ -979,8 +973,4 @@ html.pg-overlay body { background: transparent; }
   .pg-display { grid-template-columns: 1fr; }
   .pg-lib { grid-template-columns: 1fr; }
   .pg-lib-nav { max-height: 120px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pg-marquee-track.is-scrolling { animation: none; }
 }
