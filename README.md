@@ -1,260 +1,267 @@
 # Pegel
 
-> **Pegel ist kostenlos.** Die offizielle Quelle ist **https://github.com/Valen-projects/pegel**.
-> Falls du für Pegel bezahlt hast: Dort bekommst du ihn kostenlos.
+[English](README.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md)
 
-Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er: ein Player mit Leuchtanzeige, Lauftext und Spektrum-Balken, dazu Playlist, Equalizer und Bibliothek als eigenständige Fenster, die sich frei anordnen und aneinander andocken lassen. Das Design ist eigenständig, modern und gut lesbar.
+> **Pegel is free of charge.** The official source is **https://github.com/Valen-projects/pegel**.
+> If you paid for Pegel: you can get it there for free.
 
-*[English summary](README.en.md)*
+A compact, fast open-source music player in the spirit of the classic desktop players of the late 90s: a player with a glowing display, scrolling title and spectrum bars, plus playlist, equalizer and library as separate windows that you can arrange freely and snap together. The design is original, modern and easy to read.
 
-![Pegel mit Player, Equalizer, Playlist und Bibliothek](bilder/pegel.png)
+![Pegel with player, equalizer, playlist and library](bilder/pegel.png)
 
-> **Version 0.2.0** – die erste veröffentlichte Fassung. Entwickelt und getestet unter **Linux**. Das **Windows-Paket ist noch ungetestet** – Rückmeldungen sind willkommen.
+> **Version 0.2.0** – the first published release. Developed and tested on **Linux**. The **Windows package is still untested** – feedback is welcome.
 
-## Herunterladen und installieren
+## Download and install
 
-Alle Pakete gibt es kostenlos unter **[Releases](https://github.com/Valen-projects/pegel/releases/latest)**.
+All packages are available free of charge under **[Releases](https://github.com/Valen-projects/pegel/releases/latest)**.
 
 ### Linux
 
-- **AppImage** – eine einzige Datei ohne Installation: ausführbar machen (`chmod +x Pegel_*.AppImage` oder im Dateimanager unter „Eigenschaften“) und starten.
-- **.deb** für Debian 12, Ubuntu 22.04, Linux Mint 21 und neuere Fassungen.
-- **.rpm** für Fedora, openSUSE und ähnliche.
+- **AppImage** – a single file, no installation: make it executable (`chmod +x Pegel_*.AppImage` or in your file manager under “Properties”) and start it.
+- **.deb** for Debian 12, Ubuntu 22.04, Linux Mint 21 and newer.
+- **.rpm** for Fedora, openSUSE and similar.
 
-Für Opus, WMA und Jellyfin braucht Pegel zusätzlich das Programm **FFmpeg** (Paket `ffmpeg`), das meist schon installiert ist.
+For Opus, WMA and Jellyfin, Pegel also needs the program **FFmpeg** (package `ffmpeg`), which is usually installed already.
 
-### Windows (ungetestet)
+### Windows (untested)
 
-`Pegel_…_x64-setup.exe` ist für Windows 10 und 11 (64 Bit) gedacht und braucht keine Administrator-Rechte. FFmpeg ist enthalten. **Diese Fassung wurde bisher nur gebaut, aber noch auf keinem Windows-Rechner ausprobiert.** Lässt sich etwas nicht anklicken, weil Pegel im Weg ist: mit **Alt+F4** oder über den Task-Manager beenden.
+`Pegel_…_x64-setup.exe` is meant for Windows 10 and 11 (64-bit) and needs no administrator rights. FFmpeg is included. **So far this version has only been built, never tried on a Windows PC.** If you cannot click something because Pegel is in the way, quit it with **Alt+F4** or the Task Manager.
 
-Windows warnt vermutlich vor einem unbekannten Herausgeber, weil das Programm nicht kostenpflichtig signiert ist. Lade Pegel deshalb nur von der offiziellen Quelle oben. Ob es klappt oder nicht: Schreib es bitte in die [Issues](https://github.com/Valen-projects/pegel/issues).
+Windows will probably warn about an unknown publisher, because the program has no paid signature. So please download Pegel only from the official source above. Whether it works or not: please tell us in the [Issues](https://github.com/Valen-projects/pegel/issues).
+
+### Language
+
+Pegel is available in **English, German, Spanish and French**. It starts in English the very first time. To change it: at the top of the info window, or in the menu (palette button) → **Language**. Pegel remembers your choice, also after updates. The music keeps playing while you switch.
 
 ### Updates
 
-Das **AppImage** kann sich selbst aktualisieren. Kurz nach dem Start fragt Pegel bei GitHub nach einer neuen Version. Gibt es eine, erscheint ein Hinweis in der Anzeige und oben im Menü **Update auf Version … installieren**. Erst dann lädt Pegel sie, prüft die digitale Unterschrift und startet neu. Die Suche lässt sich abschalten: Menü → **Einstellungen** → **Beim Start nach Updates suchen**. Alle anderen Pakete aktualisiert man, indem man die neue Fassung drüber installiert.
+The **AppImage** can update itself. Shortly after startup, Pegel asks GitHub whether there is a new version. If so, a message appears in the display and **Install update to version …** at the top of the menu. Only then does Pegel download it, check its digital signature and restart. You can switch the check off: menu → **Settings** → **Check for updates at startup**. All other packages are updated by installing the new version over the old one.
 
-### Fehler melden
+### Reporting problems
 
-Fehler und Wünsche bitte in die [Issues](https://github.com/Valen-projects/pegel/issues) schreiben: welches System, welches Paket, was du gemacht hast und was passiert ist.
+Please post bugs and wishes in the [Issues](https://github.com/Valen-projects/pegel/issues): which system, which package, what you did and what happened.
 
-### Selbst bauen (Linux)
+### Building it yourself (Linux)
 
-Einmalig nötig: Rust und die Tauri-Abhängigkeiten. Unter Arch/CachyOS:
+Needed once: Rust and the Tauri dependencies. On Arch/CachyOS:
 
 ```sh
 sudo pacman -S --needed rust base-devel webkit2gtk-4.1 librsvg libappindicator-gtk3 gst-plugins-base gst-plugins-good
 ```
 
-Dann im Pegel-Ordner:
+Then in the Pegel folder:
 
 ```sh
-./werkzeuge/installieren.sh             # bauen und installieren – auch zum Aktualisieren
-./werkzeuge/installieren.sh --entfernen # wieder entfernen
+./werkzeuge/installieren.sh             # build and install – also for updating
+./werkzeuge/installieren.sh --entfernen # uninstall
 ```
 
-Das Bauen dauert einige Minuten. Danach ist **Pegel** im Anwendungsmenü zu finden. Installiert wird nur für deinen Benutzer (`~/.local/bin/pegel`), ohne Administrator-Rechte. Deine Einstellungen bleiben beim Aktualisieren und Entfernen erhalten.
+Building takes a few minutes. Afterwards you will find **Pegel** in the application menu. It is installed for your user only (`~/.local/bin/pegel`), without administrator rights. Your settings are kept when you update or uninstall.
 
-## Musik laden und Playlist
+## Loading music and the playlist
 
-Klicke im Player auf das **Ordner-Symbol** und wähle deinen Musikordner. Pegel durchsucht ihn samt Unterordnern nach **MP3, FLAC, OGG, M4A (AAC und ALAC), WAV, AIFF, Opus und WMA** und liest Titel, Interpret, Album und Länge aus. Fehlen diese Angaben, nimmt Pegel den Dateinamen (zum Beispiel „Interpret - Titel.mp3“). Versteckte Ordner werden übersprungen.
+Click the **folder icon** in the player and choose your music folder. Pegel searches it and its subfolders for **MP3, FLAC, OGG, M4A (AAC and ALAC), WAV, AIFF, Opus and WMA** and reads title, artist, album and length. If this information is missing, Pegel uses the file name (for example “Artist - Title.mp3”). Hidden folders are skipped.
 
-**Pegel merkt sich die Playlist** samt allen Änderungen und lädt sie beim nächsten Start wieder. Dateien, die es inzwischen nicht mehr gibt, werden dabei aussortiert.
+**Pegel remembers the playlist** including all changes and loads it again at the next start. Files that no longer exist are sorted out.
 
-In der Playlist:
+In the playlist:
 
-- **+ Hinzufügen:** Dateien oder Ordner ans Ende anhängen. Oder die Liste ersetzen: Ordner öffnen bzw. eine Playlist-Datei (M3U) öffnen.
-- **Hineinziehen:** Dateien und Ordner aus dem Dateimanager in die Playlist ziehen. Sie landen genau dort, wo du sie loslässt. Auf dem Player losgelassen, kommen sie ans Ende und spielen sofort.
-- **Auswählen:** Klick wählt einen Titel, **Strg**+Klick fügt einzelne hinzu, **Shift**+Klick wählt einen Bereich, **Strg+A** alle.
-- **Umsortieren:** ausgewählte Titel mit der Maus an eine neue Stelle ziehen. Eine Linie zeigt, wo sie landen.
-- **− Entfernen:** die Auswahl entfernen (auch mit der Taste **Entf**), alle außer der Auswahl, nicht abspielbare Titel oder die ganze Liste.
-- **Liste:** als Playlist-Datei (M3U) speichern, nach Interpret, Titel, Album oder Ordner sortieren, Reihenfolge umkehren.
-- **Suchen:** ins Suchfeld oben tippen (oder **Strg+F**). Die Liste zeigt nur noch passende Titel. **Enter** spielt den ersten Treffer, **Esc** leert die Suche.
+- **+ Add:** append files or folders. Or replace the list: open a folder or a playlist file (M3U).
+- **Drag and drop:** drag files and folders from your file manager into the playlist. They land exactly where you drop them. Dropped on the player, they are added at the end and play immediately.
+- **Select:** a click selects a track, **Ctrl**+click adds single tracks, **Shift**+click selects a range, **Ctrl+A** selects all.
+- **Reorder:** drag selected tracks to a new position. A line shows where they will land.
+- **− Remove:** remove the selection (also with the **Del** key), everything except the selection, unplayable tracks or the whole list.
+- **List:** save as a playlist file (M3U), sort by artist, title, album or folder, reverse the order.
+- **Search:** type into the search field at the top (or press **Ctrl+F**). The list then only shows matching tracks. **Enter** plays the first match, **Esc** clears the search.
 
-Die Musik läuft beim Bearbeiten weiter. Entfernst du den laufenden Titel, spielt er zu Ende, danach geht es mit dem Titel weiter, der jetzt an seiner Stelle steht.
+The music keeps playing while you edit. If you remove the current track, it plays to the end; then the track that has taken its place follows.
 
-## Abspielen
+## Playing
 
-- **Doppelklick** auf einen Titel in der Playlist (oder auswählen und **Enter**) spielt ihn ab.
-- **Play** startet den ausgewählten Titel bzw. setzt eine Pause fort. Läuft schon ein Titel, beginnt er von vorn.
-- **Pause** hält an und setzt beim zweiten Klick fort. **Stop** hält an und springt an den Anfang.
-- **Vor** springt zum nächsten Titel. **Zurück** springt an den Anfang des Titels, in den ersten 3 Sekunden zum vorherigen.
-- Am **Fortschrittsbalken** springst du an eine Stelle im Titel, der **Lautstärkeregler** wird gespeichert.
-- Nach dem Ende eines Titels geht es automatisch weiter. Dateien, die sich nicht abspielen lassen, werden übersprungen und in der Playlist durchgestrichen.
-- **Weiterspielen, wo du aufgehört hast:** Pegel merkt sich den Titel und die Stelle. Nach dem nächsten Start steht der Titel pausiert an dieser Stelle bereit – **Play** spielt dort weiter. (Es startet nichts von selbst.) Abschalten: Menü → **Einstellungen** → **Beim Start an der letzten Stelle fortsetzen**.
-- **Opus und WMA** spielt Pegel über das Programm **FFmpeg** ab, das unter Linux meist schon installiert ist (sonst Paket `ffmpeg` installieren) und unter Windows mitgeliefert wird. Fehlt es, sagt Pegel das beim Abspielen.
-- **Klangqualität:** Verlustfreie Formate wie FLAC werden verlustfrei gelesen, auch mit 24 Bit und hohen Abtastraten. Hat eine Datei eine andere Abtastrate als das Ausgabegerät (typisch: Musik mit 44,1 kHz, System mit 48 kHz), rechnet Pegel mit einem hochwertigen Verfahren um (FFT-Resampler, wie in Studio-Programmen) – sauber bis in die höchsten Töne. Passen die Raten zusammen, gehen die Daten unverändert durch.
-- **Gleiche Lautstärke (ReplayGain):** Viele Musikdateien tragen eine Angabe, wie laut sie im Vergleich zu anderen sind (geschrieben z. B. von Ripping- oder Tagging-Programmen). Pegel gleicht damit die Lautstärke an, sodass du nicht bei jedem Titel nachregeln musst. Einstellung: Menü → **Einstellungen** → **Gleiche Lautstärke**:
-  - **Automatisch** (Standard): Alben bleiben in sich stimmig – ein leises Zwischenstück bleibt leise. Bei Zufallswiedergabe gilt jeder Titel für sich.
-  - **Jeder Titel gleich laut** bzw. **Jedes Album gleich laut**.
-  - **Aus**.
-  Lauter gemacht wird höchstens so weit, dass nichts übersteuert. Titel ohne Angabe bleiben, wie sie sind.
-- **Cover:** Hat ein Titel ein Cover-Bild, zeigt Pegel es links in der Anzeige des Players (bei schmalem Player kleiner, bei sehr schmalem gar nicht), in der Bibliothek unten links für den gewählten Titel bzw. das gewählte Album und im Medien-Bedienfeld des Systems. Pegel nimmt zuerst das in die Musikdatei eingebettete Bild, sonst ein Bild im selben Ordner wie `cover.jpg`, `folder.jpg` oder `front.jpg` (auch `.png`, Groß-/Kleinschreibung egal). Verkleinerte Fassungen landen im Datenordner unter `covers/`, damit es beim nächsten Mal schneller geht.
+- **Double-click** a track in the playlist (or select it and press **Enter**) to play it.
+- **Play** starts the selected track or resumes after a pause. If a track is already playing, it starts again from the beginning.
+- **Pause** stops for a moment and continues at the second click. **Stop** stops and jumps to the beginning.
+- **Next** jumps to the next track. **Previous** jumps to the beginning of the track, or to the previous track during the first 3 seconds.
+- Use the **progress bar** to jump to a position in the track. The **volume** is remembered.
+- When a track ends, the next one follows automatically. Files that cannot be played are skipped and crossed out in the playlist.
+- **Resume where you left off:** Pegel remembers the track and the position. After the next start the track is ready there, paused – **Play** continues from that point. (Nothing starts by itself.) To switch it off: menu → **Settings** → **Resume where I left off at startup**.
+- **Opus and WMA** are played through the program **FFmpeg**, which is usually installed on Linux (otherwise install the package `ffmpeg`) and included on Windows. If it is missing, Pegel tells you when you try to play such a file.
+- **Sound quality:** lossless formats such as FLAC are read without loss, including 24 bit and high sample rates. If a file has a different sample rate than the output device (typically music at 44.1 kHz, system at 48 kHz), Pegel converts it with a high-quality method (FFT resampler, as in studio software) – clean up to the highest notes. If the rates match, the data passes through unchanged.
+- **Even volume (ReplayGain):** many music files contain a value that says how loud they are compared with others (written by ripping or tagging programs, for example). Pegel uses it to even out the volume, so you do not have to adjust it for every track. Menu → **Settings** → **Even volume**:
+  - **Automatic** (default): albums keep their balance – a quiet interlude stays quiet. With shuffle, each track counts on its own.
+  - **Every track equally loud** or **Every album equally loud**.
+  - **Off**.
+  Tracks are only made louder as far as possible without distortion. Tracks without this value stay as they are.
+- **Cover:** if a track has a cover image, Pegel shows it on the left of the player display (smaller in a narrow player, not at all in a very narrow one), at the bottom left of the library for the selected track or album, and in the media controls of your system. Pegel first uses the image embedded in the music file, otherwise an image in the same folder such as `cover.jpg`, `folder.jpg` or `front.jpg` (also `.png`, upper or lower case). Smaller copies are kept in the data folder under `covers/` so that it is faster next time.
 
-### Zufall und Wiederholen
+### Shuffle and repeat
 
-- **Zufall** (Knopf mit den gekreuzten Pfeilen oder Taste **S**) mischt die Playlist wie einen Kartenstapel: Jeder Titel kommt einmal dran, bevor sich etwas wiederholt. **Zurück** führt zum Titel, der wirklich vorher lief.
-- **Wiederholen** (Knopf mit dem Kreis-Pfeil oder Taste **R**) wechselt bei jedem Druck: **aus** → **ganze Playlist** → **nur dieser Titel** (am Knopf erscheint eine kleine **1**) → aus.
-- Beide Einstellungen werden gespeichert.
+- **Shuffle** (button with the crossed arrows or the **S** key) mixes the playlist like a deck of cards: every track is played once before anything repeats. **Previous** takes you to the track that really played before.
+- **Repeat** (button with the circular arrow or the **R** key) changes with every press: **off** → **whole playlist** → **this track only** (a small **1** appears on the button) → off.
+- Both settings are remembered.
 
-### Tastenkürzel
+### Keyboard shortcuts
 
-| Taste | Wirkung |
+| Key | Effect |
 |---|---|
-| Leertaste | Play / Pause |
-| ← → | 5 Sekunden zurück / vor |
-| ↑ ↓ | lauter / leiser |
-| Z (oder Y) · X · C · V · B | Zurück · Play · Pause · Stop · Vor |
-| S | Zufall an/aus |
-| R | Wiederholen umschalten |
-| Enter | in der Playlist: ausgewählten Titel spielen |
-| Entf | in der Playlist: ausgewählte Titel entfernen |
-| Strg+A · Strg+F | in der Playlist: alles auswählen · suchen |
+| Space bar | play / pause |
+| ← → | 5 seconds back / forward |
+| ↑ ↓ | louder / quieter |
+| Z (or Y) · X · C · V · B | previous · play · pause · stop · next |
+| S | shuffle on/off |
+| R | change repeat |
+| Enter | in the playlist: play the selected track |
+| Del | in the playlist: remove the selected tracks |
+| Ctrl+A · Ctrl+F | in the playlist: select all · search |
 
-In der Playlist wählen ↑ ↓ einen Titel aus. Beim Tippen in ein Eingabefeld sind die Kürzel aus.
+In the playlist, ↑ ↓ select a track. The shortcuts are off while you type into an input field.
 
-### Medientasten
+### Media keys
 
-Die Medientasten der Tastatur (**Play/Pause**, **Vor**, **Zurück**, **Stop**) steuern Pegel – auch wenn ein anderes Programm vorne ist. Pegel meldet sich dafür beim System als Medienspieler an (unter Linux über die Standard-Schnittstelle MPRIS); der laufende Titel erscheint dann auch im Medien-Bedienfeld der Arbeitsfläche. Die **Lautstärke-Tasten** bleiben bewusst beim Computer: So regelst du die Gesamtlautstärke dort und Pegel getrennt im Player.
+The media keys of your keyboard (**play/pause**, **next**, **previous**, **stop**) control Pegel – even when another program is in front. To do this, Pegel registers with the system as a media player (on Linux through the standard interface MPRIS); the current track then also appears in the media controls of your desktop. The **volume keys** deliberately stay with the computer: you control the overall volume there and Pegel separately in the player.
 
-**Pausieren, wenn ein anderes Programm abspielt:** Startet z. B. ein Video im Browser, pausiert Pegel von selbst. Hältst du das Video an, ist es zu Ende oder schließt du den Tab, spielt Pegel nach etwa 2 Sekunden weiter – aber nur, wenn Pegel sich selbst pausiert hatte. Kurze Aussetzer (Browser melden z. B. beim Tab-Wechsel kurz „pausiert“) lösen nichts aus. So läuft immer nur eins, und die Medientasten steuern immer das, was gerade läuft. Abschalten: Menü (Paletten-Knopf) → **Einstellungen** → **Pausieren, wenn ein anderes Programm abspielt**.
+**Pause when another program is playing:** if you start a video in the browser, for example, Pegel pauses by itself. When you pause the video, it ends or you close the tab, Pegel continues after about 2 seconds – but only if it had paused itself. Short interruptions (browsers briefly report “paused” when you switch tabs, for example) have no effect. This way only one thing plays at a time, and the media keys always control what is playing. To switch it off: menu (palette button) → **Settings** → **Pause when another program is playing**.
 
-## Bibliothek
+## Library
 
-Die Bibliothek ist deine ganze Sammlung, unabhängig von der Playlist. Öffnen mit **BIB** im Player.
+The library is your whole collection, independent of the playlist. Open it with **LIB** in the player.
 
-- **Musikordner festlegen:** links unter „Quellen“ auf **Musikordner**, dann **+ Musikordner hinzufügen**. Pegel liest den Ordner samt Unterordnern im Hintergrund ein. Unten rechts steht, wie weit es ist.
-- **Schnell beim nächsten Start:** Pegel merkt sich die gelesenen Titel-Infos. Beim Start schaut es nur nach neuen, geänderten und gelöschten Dateien. Ist ein Ordner gerade nicht erreichbar (z. B. eine externe Festplatte), bleiben seine Titel trotzdem in der Bibliothek. **Neu einlesen** sieht alle Ordner noch einmal durch. **Entfernen** nimmt einen Ordner aus der Bibliothek, die Dateien selbst bleiben unberührt.
-- **Ansichten:** **Alle Titel**, **Interpreten**, **Alben**, **Genres** und **Zuletzt gespielt**. Ein Doppelklick auf einen Interpreten, ein Album oder ein Genre zeigt dessen Titel. **← Zurück** oder die Rücktaste führt zurück.
-- **Sortieren:** Klick auf einen Spaltenkopf, noch ein Klick sortiert andersherum.
-- **Suchen:** Das Suchfeld findet Titel, Interpret, Album, Genre und Jahr. Mehrere Wörter grenzen ein, z. B. „björk 1997“. **Strg+F** springt ins Suchfeld, wenn die Bibliothek gerade bedient wird.
-- **Abspielen:** Doppelklick auf einen Titel hängt ihn ans Ende der Playlist und spielt ihn sofort. Die übrige Playlist bleibt erhalten.
-- **▶ Abspielen** ersetzt die Playlist durch die Auswahl, **+ Anhängen** setzt die Auswahl ans Ende der Playlist. Ist nichts ausgewählt, gilt es für alles Angezeigte. Auswählen geht wie in der Playlist (Strg, Shift, Strg+A).
+- **Set music folders:** on the left under “Sources”, click **Music folders**, then **+ Add music folder**. Pegel reads the folder and its subfolders in the background. The progress is shown at the bottom right.
+- **Fast at the next start:** Pegel remembers the track information it has read. At startup it only looks for new, changed and deleted files. If a folder is not available at the moment (e.g. an external drive), its tracks stay in the library anyway. **Rescan** goes through all folders again. **Remove** takes a folder out of the library; the files themselves are not touched.
+- **Views:** **All tracks**, **Artists**, **Albums**, **Genres** and **Recently played**. Double-click an artist, album or genre to see its tracks. **← Back** or the backspace key takes you back.
+- **Sort:** click a column header; click again to reverse the order.
+- **Search:** the search field finds title, artist, album, genre and year. Several words narrow the result, e.g. “björk 1997”. **Ctrl+F** jumps to the search field while you are using the library.
+- **Play:** double-click a track to add it to the end of the playlist and play it immediately. The rest of the playlist is kept.
+- **▶ Play** replaces the playlist with the selection, **+ Append** adds the selection to the end of the playlist. If nothing is selected, it applies to everything shown. Selecting works as in the playlist (Ctrl, Shift, Ctrl+A).
 
 ## Jellyfin
 
-Liegt deine Musik auf einem [Jellyfin](https://jellyfin.org)-Server, kann Pegel sie von dort abspielen (streamen) und einzelne Titel herunterladen.
+If your music is on a [Jellyfin](https://jellyfin.org) server, Pegel can play it from there (streaming) and download individual tracks.
 
-- **Verbinden:** In der Bibliothek links unter „Jellyfin“ auf **Verbindung**. Server-Adresse (z. B. `http://192.168.1.20:8096`), Benutzername und Passwort eingeben, **Anmelden**. Pegel speichert nur einen Zugangsschlüssel, nicht dein Passwort. **Abmelden** macht den Schlüssel ungültig.
-- **Stöbern und hören:** **Alle Titel**, **Interpreten**, **Alben** und **Genres** funktionieren wie bei den eigenen Musikordnern. Abspielen, Anhängen und Doppelklick ebenso. Die Titel werden in Originalqualität gestreamt, nicht umgewandelt. Spulen geht auch.
-- **Herunterladen:** Titel oder ein Album auswählen (oder ein Album öffnen) und unten **⤓ Herunterladen**. Heruntergeladene Titel haben ein ✓ und stehen unter **Heruntergeladen**. Sie spielen auch ohne Verbindung zum Server, Pegel nimmt dann automatisch die Datei.
-- **Download-Ordner:** Standard ist `Musik/Jellyfin` im Benutzerordner, unter **Verbindung** änderbar. Darin liegen die Titel als `Interpret/Album/01 - Titel.flac`. **✕ Download löschen** (unter „Heruntergeladen“) entfernt die Datei wieder. Auf dem Server bleibt alles, wie es ist.
-- **Ohne Verbindung:** Die Titelliste bleibt vom letzten Mal gespeichert. Titel, die nicht heruntergeladen sind, werden beim Abspielen übersprungen.
-- **Titelliste auffrischen:** passiert bei jedem Start. Neue Alben auf dem Server holt man sofort mit **Titel neu laden** unter „Verbindung“.
-- Zum Abspielen braucht Pegel **FFmpeg** (wie bei Opus und WMA). Die Lautstärke-Angleichung des Servers wird übernommen, wenn „Gleiche Lautstärke“ eingeschaltet ist.
+- **Connect:** in the library, on the left under “Jellyfin”, click **Connection**. Enter the server address (e.g. `http://192.168.1.20:8096`), user name and password, then **Sign in**. Pegel only stores an access key, not your password. **Sign out** makes the key invalid.
+- **Browse and listen:** **All tracks**, **Artists**, **Albums** and **Genres** work the same way as with your own music folders. So do playing, appending and double-clicking. Tracks are streamed in original quality, without conversion. Seeking works too.
+- **Download:** select tracks or an album (or open an album) and click **⤓ Download** at the bottom. Downloaded tracks have a ✓ and are listed under **Downloaded**. They also play without a connection to the server; Pegel then uses the file automatically.
+- **Download folder:** the default is `Jellyfin` in the music folder of your user account; you can change it under **Connection**. Tracks are stored there as `Artist/Album/01 - Title.flac`. **✕ Delete download** (under “Downloaded”) removes the file again. Everything on the server stays as it is.
+- **Without a connection:** the track list is remembered from last time. Tracks that are not downloaded are skipped during playback.
+- **Refresh the track list:** happens at every start. To fetch new albums from the server immediately, use **Reload tracks** under “Connection”.
+- Pegel needs **FFmpeg** for playback (as with Opus and WMA). The volume adjustment of the server is used if “Even volume” is switched on.
 
-## Spektrum-Anzeige
+## Spectrum display
 
-Unter der Zeit im Player tanzen während der Wiedergabe 20 Leuchtbalken: links die Bässe, rechts die Höhen. Die hellen Striche oben zeigen kurz die letzten Spitzen. Ein **Klick auf die Anzeige** schaltet sie aus und wieder ein. Ist sie aus oder der Player eingeklappt, rechnet Pegel das Spektrum gar nicht erst aus.
+During playback, 20 glowing bars dance below the time in the player: bass on the left, treble on the right. The bright lines at the top briefly show the latest peaks. **Click the display** to switch it off and on again. If it is off or the player is collapsed, Pegel does not calculate the spectrum at all.
 
 ## Equalizer
 
-Zehn Regler von 31 Hz (tiefer Bass) bis 16 kHz (feine Höhen), dazu links die **Vorverstärkung**. Jeder Regler hebt oder senkt um bis zu 12 dB. Die Änderung ist sofort zu hören, auch mitten im Titel.
+Ten sliders from 31 Hz (deep bass) to 16 kHz (fine treble), plus the **preamp** on the left. Each slider raises or lowers by up to 12 dB. You hear the change immediately, even in the middle of a track.
 
-- **AN/AUS** schaltet den Equalizer ein und aus. Die Einstellungen bleiben dabei erhalten.
-- Regler **ziehen**, mit dem **Mausrad** in 1-dB-Schritten verstellen oder per **Doppelklick** auf 0 setzen. Rechts oben steht kurz der eingestellte Wert.
-- **Voreinstellungen** klappt ein Menü auf: unter **Klangbilder** fertige Klangbilder (Rock, Pop, Jazz, Klassik, Elektronisch, Hip-Hop, Mehr Bass, Mehr Höhen, Leise hören, Kopfhörer, Kleine Lautsprecher, Sprache & Podcast), unter **Eigene** deine gespeicherten. Ganz unten kannst du die aktuelle Einstellung unter einem eigenen Namen **speichern**; **Eigene löschen** entfernt sie wieder.
-- Bei starker Anhebung den Klang mit der Vorverstärkung etwas leiser machen, sonst kann es verzerren. Die fertigen Klangbilder tun das schon von selbst.
+- **ON/OFF** switches the equalizer on and off. The settings are kept.
+- **Drag** a slider, move it in steps of 1 dB with the **mouse wheel**, or set it to 0 with a **double-click**. The value is shown briefly at the top right.
+- **Presets** opens a menu: ready-made sounds under **Sound presets** (Rock, Pop, Jazz, Classical, Electronic, Hip-hop, More bass, More treble, Quiet listening, Headphones, Small speakers, Speech & podcast) and your saved ones under **My presets**. At the bottom you can **save** the current setting under a name of your own; **Delete my presets** removes them again.
+- If you raise the sliders a lot, lower the preamp a little, otherwise the sound may distort. The built-in presets already take care of this.
 
-Die Spektrum-Anzeige zeigt den Klang nach dem Equalizer, also das, was du hörst.
+The spectrum display shows the sound after the equalizer – that is, what you hear.
 
-## Skins (Aussehen)
+## Skins (appearance)
 
-Der Knopf mit der **Farbpalette** im Player (neben ↺) öffnet das Menü. Es klappt nach unten auf, die Einträge mit ▸ haben Untermenüs: **Fenster**, **Pegel-Skins**, **Eigene Skins** und **Klassische Skins (.wsz)**. Ein Klick auf einen Skin wechselt sofort, Pegel merkt sich die Wahl.
+The button with the **colour palette** in the player (next to ↺) opens the menu. Entries with ▸ have submenus: **Windows**, **Pegel skins**, **My skins**, **Classic skins (.wsz)**, **Language** and **Settings**. Click a skin to switch immediately; Pegel remembers your choice.
 
-Mitgeliefert sind sieben eigene Pegel-Designs: **Graphit** (Standard), **Phosphor** (grüner Terminal-Bildschirm), **Kassette** (warmes Hi-Fi-Deck in Creme und Nussbaum), **Polar** (hell, mit LCD-Anzeige), **Neon**, **Tiefsee** und **Hoher Kontrast** (besonders gut lesbar).
+Seven original Pegel designs are included: **Graphite** (default), **Phosphor** (green terminal screen), **Cassette** (warm hi-fi deck in cream and walnut), **Polar** (light, with LCD display), **Neon**, **Deep Sea** and **High contrast** (especially easy to read).
 
-**Eigene Skins bauen:**
+**Making your own skins:**
 
-1. Im Menü unter **Eigene Skins** auf **Skin-Ordner öffnen …** klicken. Pegel legt dort die Vorlage `beispiel.css` an. Darin stehen alle Farben mit kurzen Erklärungen.
-2. Die Vorlage kopieren, z. B. als `mein-skin.css`, oben bei „Name:“ einen eigenen Namen eintragen und Farben ändern. Zeilen, die du nicht brauchst, darfst du löschen, dann gilt dafür das Standard-Design.
-3. Im Menü unter **Eigene Skins** auf **Neu laden** klicken und den eigenen Skin wählen. Nach jeder Änderung an der Datei genügt wieder **Neu laden**.
+1. In the menu under **My skins**, click **Open skin folder …**. Pegel puts the template `example.css` there. It contains all colours with short explanations.
+2. Copy the template, e.g. as `my-skin.css`, enter a name of your own next to “Name:” at the top and change the colours. You can delete lines you do not need; the default design is used for them.
+3. In the menu under **My skins**, click **Reload** and choose your skin. After every change to the file, just click **Reload** again.
 
-Ein Skin ändert nur Farben (und auf Wunsch Schriften). Bitte nur eigene Ideen verwenden, keine Grafiken oder Designs anderer Programme.
+A skin only changes colours (and fonts, if you like). Please use your own ideas only, not graphics or designs from other programs.
 
-### Klassische Skins (.wsz)
+### Classic skins (.wsz)
 
-Pegel kann auch klassische Skins im verbreiteten `.wsz`-Format anzeigen. **Pegel liefert selbst keine solchen Skins mit.** Wer einen besitzt, fügt ihn so ein:
+Pegel can also show classic skins in the common `.wsz` format. **Pegel itself does not include any such skins.** If you have one, add it like this:
 
-- im Menü unter **Klassische Skins (.wsz)** auf **Klassischen Skin einfügen …** klicken und die `.wsz`-Datei wählen, **oder**
-- die `.wsz`-Datei einfach aus dem Dateimanager auf ein Pegel-Fenster ziehen.
+- in the menu under **Classic skins (.wsz)**, click **Add classic skin …** and choose the `.wsz` file, **or**
+- simply drag the `.wsz` file from your file manager onto a Pegel window.
 
-Pegel prüft die Datei, legt eine Kopie im Skin-Ordner (Unterordner `klassisch`) ab und schaltet den Skin gleich ein. Player, Equalizer und Playlist werden dann aus den Bildern des Skins gezeichnet. Im Player: Knöpfe, Zeitanzeige, Lauftext, Lautstärke, Balance, Fortschrittsbalken, Mono/Stereo, Zufall/Wiederholen und das Spektrum mit den Farben des Skins. Playlist und Bibliothek übernehmen die Listenfarben des Skins.
+Pegel checks the file, stores a copy in the skin folder (subfolder `klassisch`) and switches to the skin right away. Player, equalizer and playlist are then drawn from the images of the skin. In the player: buttons, time, scrolling title, volume, balance, progress bar, mono/stereo, shuffle/repeat and the spectrum in the colours of the skin. Playlist and library use the list colours of the skin.
 
-- **Menü** im klassischen Player: der kleine Knopf oben links in der Titelleiste. Unter **Fenster** stehen dort auch Playlist, Equalizer, Bibliothek und Info.
-- **Balance:** der kleine Regler neben der Lautstärke verschiebt den Ton nach links oder rechts. In der Mitte rastet er ein, ein Doppelklick stellt ihn auf Mitte.
-- **Größe:** Im Menü gibt es unter **Größe** die Stufen **1×, 2×, 3×**. Klassische Skins sind sehr klein (275 × 116 Bildpunkte), deshalb ist 2× voreingestellt.
-- **Equalizer:** ganz aus den Skin-Bildern – Regler (ziehen, Mausrad, Doppelklick = 0 dB), **ON** schaltet ein und aus, die Kurve zeigt die Einstellung, **PRESETS** öffnet die Voreinstellungen. Den Knopf **AUTO** gibt es in Pegel nicht.
-- **Playlist:** im Rahmen des Skins. Unten links öffnen **+** (hinzufügen) und **−** (entfernen) die Menüs, unten rechts das Listen-Menü (Speichern, Öffnen, Sortieren); daneben die kleinen Bedienknöpfe, Titelzahl, Gesamtlänge und Spielzeit.
-- **Bibliothek und Info** bekommen ebenfalls den Rahmen des Skins und seine Farben.
+- **Menu** in the classic player: the small button at the top left of the title bar. Under **Windows** you also find playlist, equalizer, library and info there.
+- **Balance:** the small slider next to the volume moves the sound to the left or right. It clicks into place in the middle; a double-click centres it.
+- **Size:** the menu offers **1×, 2×, 3×** under **Size**. Classic skins are very small (275 × 116 pixels), so 2× is the default.
+- **Equalizer:** drawn entirely from the skin images – sliders (drag, mouse wheel, double-click = 0 dB), **ON** switches it on and off, the curve shows the setting, **PRESETS** opens the presets. The **AUTO** button has no function in Pegel.
+- **Playlist:** in the frame of the skin. At the bottom left, **+** (add) and **−** (remove) open the menus, at the bottom right the list menu (save, open, sort); next to it are the small control buttons, number of tracks, total length and playing time.
+- **Library and info** also get the frame and the colours of the skin.
 
-## Fenster
+## Windows
 
-Player, Equalizer, Playlist und Bibliothek sind eigenständige Fenster:
+Player, equalizer, playlist and library are separate windows:
 
-- **Verschieben:** an der Titelleiste ziehen. Fenster rasten magnetisch aneinander und am Rand ein.
-- **Mitnehmen:** Verschiebst du den Player, wandern alle angedockten Fenster mit.
-- **Ein-/Ausblenden:** mit den Schaltern **EQ**, **PL** und **BIB** im Player oder mit **×** in der Titelleiste.
-- **Einklappen:** mit dem Strich oben in der Titelleiste oder einem Doppelklick auf die Titelleiste. Das Fenster schrumpft auf seine Titelleiste. Der Player lässt sich nur einklappen, nicht ausblenden.
-- **In die Taskleiste:** der Knopf mit dem Strich unten im Player schickt Pegel mit allen Fenstern in die Taskleiste. Ein Klick auf Pegel in der Taskleiste holt alles zurück.
-- **Größe ändern:** alle Fenster am Griff unten rechts. Im größeren Player wachsen Spektrum-Anzeige und Lauftext mit, im Equalizer werden die Regler länger. Kleiner als ihre Grundgröße werden Player und Equalizer nicht. Fenster, die unten oder rechts angedockt sind, rücken beim Vergrößern mit. Die Kanten rasten magnetisch an anderen Fenstern und am Bildschirmrand ein, so wird die Playlist z. B. leicht genau so breit wie der Player. Mit gedrückter **Shift**-Taste geht es ohne Magnet.
-- **Zurücksetzen:** der Knopf ↺ im Player stellt die Standard-Anordnung wieder her.
-- **Info:** der Schalter **INFO** im Player zeigt diese Anleitung. Beim allerersten Start öffnet sie sich automatisch.
-- **Beenden:** der Knopf **⏻** oben rechts im Player.
+- **Move:** drag the title bar. Windows snap to each other and to the edge of the screen.
+- **Move together:** when you move the player, all attached windows move with it.
+- **Show/hide:** with the buttons **EQ**, **PL** and **LIB** in the player or with **×** in the title bar.
+- **Collapse:** with the line at the top of the title bar or a double-click on the title bar. The window shrinks to its title bar. The player can only be collapsed, not hidden.
+- **To the taskbar:** the button with the line at the bottom in the player sends Pegel with all its windows to the taskbar. Click Pegel in the taskbar to bring everything back.
+- **Resize:** all windows with the handle at the bottom right. In a larger player, the spectrum display and the scrolling title grow too; in the equalizer the sliders get longer. Player and equalizer cannot get smaller than their basic size. Windows attached below or to the right move along. The edges snap to other windows and to the edge of the screen, so it is easy to make the playlist exactly as wide as the player. Hold **Shift** to resize without snapping.
+- **Reset:** the ↺ button in the player restores the default layout.
+- **Info:** the **INFO** button in the player shows this manual. It opens by itself at the very first start.
+- **Quit:** the **⏻** button at the top right of the player.
 
-Positionen und Sichtbarkeit werden gespeichert.
+Positions and visibility are remembered.
 
-## Geplant
+## Planned
 
-- weitere Musikquelle: Navidrome
-- Android-App mit angepasster Oberfläche
+- another music source: Navidrome
+- Android app with an adapted interface
 
-## Technik
+## Technology
 
-- **Kern in Rust** (`crates/pegel-core`): Audio, Playlist und Musikquellen. Der Kern hat keine Oberfläche und kann deshalb später unverändert auch auf Android laufen.
-- **Oberfläche in HTML, CSS und JavaScript** (`ui/`): Fenster-System, Design und Module.
-- **[Tauri 2](https://tauri.app)** (`src-tauri/`) verbindet beides zu einer Desktop-App und unterstützt später auch Android.
+- **Core in Rust** (`crates/pegel-core`): audio, playlist and music sources. The core has no user interface, so it can later run unchanged on Android as well.
+- **User interface in HTML, CSS and JavaScript** (`ui/`): window system, design and modules.
+- **[Tauri 2](https://tauri.app)** (`src-tauri/`) combines both into a desktop app and will also support Android later.
 
-## Aufbau
+## Structure
 
-| Pfad | Inhalt |
+| Path | Content |
 |---|---|
-| `crates/pegel-core/` | Rust-Kern: Audio, Equalizer, Spektrum, Playlist, Bibliothek, Abspiel-Reihenfolge, Musikquellen |
-| `src-tauri/` | Desktop-App: Fenster, Befehle zwischen Oberfläche und Kern, Symbol |
-| `ui/js/config.js` | zentrale Einstellungen der Oberfläche (Name, Version, Schrittweiten) |
-| `ui/js/kernel/` | Kern der Oberfläche: Nachrichtenbus, Modul-Verwaltung, Fenster-Manager, Einstellungen |
-| `ui/js/platform/` | Brücke zum Rust-Kern |
-| `ui/js/modules/` | alle Module: Wiedergabe (`core`), Musikquellen (`sources`), Fenster (`windows`), Visualisierung (`vis`), Tastenkürzel und mehr (`general`) |
-| `ui/css/base.css` | Aufbau der Oberfläche (ohne Farben) |
-| `ui/css/themes/` | Grund-Design. Alle Farben und Schriften sind Variablen. |
-| `ui/css/skins/` | mitgelieferte Skins (überschreiben nur Variablen) |
-| `werkzeuge/` | Hilfsskripte |
+| `crates/pegel-core/` | Rust core: audio, equalizer, spectrum, playlist, library, play order, music sources |
+| `src-tauri/` | desktop app: window, commands between interface and core, icon |
+| `ui/js/config.js` | central settings of the interface (name, version, step sizes) |
+| `ui/js/kernel/` | core of the interface: message bus, module management, window manager, settings, language |
+| `ui/js/lang/` | translations of the interface (those of the core: `crates/pegel-core/src/i18n.rs`) |
+| `ui/js/platform/` | bridge to the Rust core |
+| `ui/js/modules/` | all modules: playback (`core`), music sources (`sources`), windows (`windows`), visualisation (`vis`), keyboard shortcuts and more (`general`) |
+| `ui/css/base.css` | layout of the interface (without colours) |
+| `ui/css/themes/` | basic design. All colours and fonts are variables. |
+| `ui/css/skins/` | included skins (only override variables) |
+| `werkzeuge/` | helper scripts |
 
-Die Oberfläche ist modular aufgebaut. Ein kleiner Kern verwaltet Module, die sich selbst anmelden. Die Module sprechen über Nachrichten miteinander und lassen sich einzeln austauschen oder ergänzen.
+The interface is modular. A small core manages modules that register themselves. The modules talk to each other through messages and can be replaced or extended individually. Code comments are in German.
 
-## Für Entwickler
+## For developers
 
 ```sh
-./pegel-starten.sh      # Entwickler-Version: baut bei Änderungen automatisch neu und startet
-cargo test              # Tests des Rust-Kerns
+./pegel-starten.sh      # development version: rebuilds automatically after changes and starts
+cargo test              # tests of the Rust core
 ```
 
-`./werkzeuge/startsymbol-einrichten.sh` legt ein Startsymbol für die Entwickler-Version an (ersetzt das der installierten Version).
+`./werkzeuge/startsymbol-einrichten.sh` creates a launcher for the development version (replaces the one of the installed version).
 
-Im Ordner `crates/pegel-core/examples/` liegen kleine Prüfprogramme, die ohne Oberfläche laufen (u. a. `wsz_check` für klassische Skins), z. B. `cargo run -p pegel-core --example scan -- <Musikordner>` oder `--example library_check -- <Musikordner>` (Einlesen mit und ohne Zwischenspeicher).
+The folder `crates/pegel-core/examples/` contains small test programs that run without the interface (e.g. `wsz_check` for classic skins), such as `cargo run -p pegel-core --example scan -- <music folder>` or `--example library_check -- <music folder>` (reading with and without the cache).
 
-Wird `ui/index.html` direkt im Browser geöffnet, sieht man nur eine Vorschau der Oberfläche. Ohne Rust-Kern spielt sie keine Musik.
+**Translations:** the code contains the German text; the translations are in `ui/js/lang/` and `crates/pegel-core/src/i18n.rs`. `./werkzeuge/uebersetzungen-pruefen.py` reports missing entries. The manual in the info window is the README of the respective language.
 
-Die Pakete zum Weitergeben baut GitHub (`.github/workflows/pakete.yml`); `./werkzeuge/pakete-holen.sh` startet das und holt sie ab. `./werkzeuge/pakete-bauen.sh` baut die Linux-Pakete auf dem eigenen Rechner. Diese laufen aber nur auf Systemen, die mindestens so neu sind. Nach Änderungen an den Abhängigkeiten frischt `./werkzeuge/lizenzen-sammeln.py` die Lizenztexte auf.
+If you open `ui/index.html` directly in a browser, you only see a preview of the interface. Without the Rust core it does not play any music.
 
-## Lizenz
+The packages for distribution are built by GitHub (`.github/workflows/pakete.yml`); `./werkzeuge/pakete-holen.sh` starts the build and downloads them. `./werkzeuge/pakete-bauen.sh` builds the Linux packages on your own computer, but those only run on systems that are at least as new. After changing dependencies, `./werkzeuge/lizenzen-sammeln.py` refreshes the licence texts.
 
-Rechteinhaber: **Valen-Projects** (Kontakt über die [Issues](https://github.com/Valen-projects/pegel/issues)).
+## Licence
 
-[GPL-3.0-or-later](LICENSE), ohne zusätzliche Bedingungen.
+Copyright holder: **Valen-Projects** (contact through the [Issues](https://github.com/Valen-projects/pegel/issues)).
 
-- Du darfst Pegel frei nutzen, verändern und weitergeben. Veränderte Fassungen müssen ebenfalls unter der GPL mit offenem Quellcode weitergegeben werden.
-- Verbindlich ist allein der Text der Lizenz.
+[GPL-3.0-or-later](LICENSE), without additional terms.
 
-Pegel enthält Bausteine anderer freier Projekte, ihre Lizenzen stehen in [DRITTANBIETER-LIZENZEN.txt](DRITTANBIETER-LIZENZEN.txt).
+- You may use, modify and share Pegel freely. If you share modified versions, they must also be under the GPL with open source code.
+- Only the text of the licence is binding.
 
-Pegel ist ein eigenständiges Projekt. Es steht in keiner Verbindung zu anderen Musikplayern und verwendet keine fremden Namen, Logos oder Grafiken.
+Pegel contains components of other free projects; their licences are in [DRITTANBIETER-LIZENZEN.txt](DRITTANBIETER-LIZENZEN.txt).
+
+Pegel is an independent project. It is not connected with any other music player and does not use any third-party names, logos or graphics.

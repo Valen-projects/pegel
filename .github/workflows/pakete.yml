@@ -42,7 +42,9 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libasound2-dev libxdo-dev libssl-dev patchelf file rpm ffmpeg
 
       - name: Tests
-        run: cargo test --locked -p pegel-core
+        run: |
+          ./werkzeuge/uebersetzungen-pruefen.py
+          cargo test --locked -p pegel-core
 
       - name: Pegel bauen
         run: npx --yes @tauri-apps/cli@2.12.4 build --bundles appimage,deb,rpm --config '{"bundle":{"createUpdaterArtifacts":false}}'

@@ -20,6 +20,8 @@
 (function (Pegel) {
   'use strict';
 
+  const { t: tr } = Pegel;
+
   const W = 275;
   const EQ_TITLE_H = 14;
   const EQ_BODY_H = 102;
@@ -244,13 +246,13 @@
         const el = document.createElement('div');
         el.className = 'pg-cl-eqmain';
         const slider = (key, left, label) =>
-          `<span class="pg-cl-eq-slider" data-key="${key}" style="left:${px(left)}" title="${label} (ziehen, Mausrad, Doppelklick = 0 dB)"><span class="pg-cl-eq-thumb"></span></span>`;
+          `<span class="pg-cl-eq-slider" data-key="${key}" style="left:${px(left)}" title="${label} (${tr('ziehen, Mausrad, Doppelklick = 0 dB')})"><span class="pg-cl-eq-thumb"></span></span>`;
         el.innerHTML = `
-          <button type="button" class="pg-cl-eq-on" aria-pressed="false" title="Equalizer ein/aus"></button>
+          <button type="button" class="pg-cl-eq-on" aria-pressed="false" title="${tr('Equalizer ein-/ausschalten')}"></button>
           <span class="pg-cl-eq-auto" aria-hidden="true"></span>
           <canvas class="pg-cl-eq-graph" width="113" height="19" aria-hidden="true"></canvas>
-          <button type="button" class="pg-cl-eq-presets" aria-haspopup="menu" title="Voreinstellungen"></button>
-          ${slider('pre', 21, 'Vorverstärkung')}
+          <button type="button" class="pg-cl-eq-presets" aria-haspopup="menu" title="${tr('Voreinstellungen')}"></button>
+          ${slider('pre', 21, tr('Vorverstärkung'))}
           ${['31 Hz', '62 Hz', '125 Hz', '250 Hz', '500 Hz', '1 kHz', '2 kHz', '4 kHz', '8 kHz', '16 kHz'].map((n, i) => slider(i, 78 + i * 18, n)).join('')}
         `;
         el.querySelector('.pg-cl-eq-on').addEventListener('click', () => eqApi() && eqApi().togglePower());
@@ -367,19 +369,19 @@
         const bar = document.createElement('div');
         bar.className = 'pg-cl-plbar';
         bar.innerHTML = `
-          <button type="button" class="pg-cl-pl-add" data-menu="add" aria-haspopup="menu" aria-expanded="false" title="Musik hinzufügen"></button>
-          <button type="button" class="pg-cl-pl-rem" data-menu="remove" aria-haspopup="menu" aria-expanded="false" title="Titel entfernen"></button>
-          <button type="button" class="pg-cl-pl-sel" data-menu="select" aria-haspopup="menu" aria-expanded="false" title="Auswahl"></button>
-          <button type="button" class="pg-cl-pl-misc" data-menu="sort" aria-haspopup="menu" aria-expanded="false" title="Sortieren"></button>
-          <button type="button" class="pg-cl-pl-list" data-menu="list" aria-haspopup="menu" aria-expanded="false" title="Speichern, öffnen, sortieren"></button>
+          <button type="button" class="pg-cl-pl-add" data-menu="add" aria-haspopup="menu" aria-expanded="false" title="${tr('Musik hinzufügen')}"></button>
+          <button type="button" class="pg-cl-pl-rem" data-menu="remove" aria-haspopup="menu" aria-expanded="false" title="${tr('Titel entfernen')}"></button>
+          <button type="button" class="pg-cl-pl-sel" data-menu="select" aria-haspopup="menu" aria-expanded="false" title="${tr('Auswahl')}"></button>
+          <button type="button" class="pg-cl-pl-misc" data-menu="sort" aria-haspopup="menu" aria-expanded="false" title="${tr('Sortieren')}"></button>
+          <button type="button" class="pg-cl-pl-list" data-menu="list" aria-haspopup="menu" aria-expanded="false" title="${tr('Speichern, öffnen, sortieren')}"></button>
           <span class="pg-cl-pl-info"></span>
           <span class="pg-cl-pl-time"></span>
-          <button type="button" class="pg-cl-pl-prev" data-cmd="prev" aria-label="Zurück"></button>
+          <button type="button" class="pg-cl-pl-prev" data-cmd="prev" aria-label="${tr('Zurück')}"></button>
           <button type="button" class="pg-cl-pl-play" data-cmd="play" aria-label="Play"></button>
           <button type="button" class="pg-cl-pl-pause" data-cmd="pause" aria-label="Pause"></button>
           <button type="button" class="pg-cl-pl-stop" data-cmd="stop" aria-label="Stop"></button>
-          <button type="button" class="pg-cl-pl-next" data-cmd="next" aria-label="Vor"></button>
-          <button type="button" class="pg-cl-pl-eject" data-cmd="open-folder" aria-label="Musikordner öffnen" title="Musikordner öffnen"></button>
+          <button type="button" class="pg-cl-pl-next" data-cmd="next" aria-label="${tr('Vor')}"></button>
+          <button type="button" class="pg-cl-pl-eject" data-cmd="open-folder" aria-label="${tr('Musikordner öffnen')}" title="${tr('Musikordner öffnen')}"></button>
         `;
         return bar;
       }
@@ -396,7 +398,7 @@
       function renderPlBar() {
         if (!plBar) return;
         const summary = document.querySelector('#pg-win-playlist [data-ref="summary"]');
-        const text = summary ? summary.textContent.replace(/\s+/g, ' ').replace('Titel', '').trim() : '';
+        const text = summary ? summary.textContent.replace(/^(\d+) \p{L}+(?= ·|$)/u, '$1').replace(/\s+/g, ' ').trim() : '';
         setStrip(plBar.querySelector('.pg-cl-pl-info'), text.slice(0, 18));
         const t = Math.max(0, Math.floor(playPos));
         setStrip(plBar.querySelector('.pg-cl-pl-time'), playPos > 0 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : '', 5);

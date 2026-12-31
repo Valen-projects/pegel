@@ -63,9 +63,9 @@ pub enum WszError {
 impl std::fmt::Display for WszError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            WszError::NotAZip(e) => write!(f, "Die Datei ist kein gültiger Skin ({e})."),
-            WszError::TooLarge => write!(f, "Die Skin-Datei ist zu groß."),
-            WszError::NoMainImage => write!(f, "Die Datei enthält kein main.bmp – das ist kein klassischer Skin."),
+            WszError::NotAZip(e) => f.write_str(&crate::tr!("Die Datei ist kein gültiger Skin ({e}).", e = e)),
+            WszError::TooLarge => f.write_str(&crate::tr!("Die Skin-Datei ist zu groß.")),
+            WszError::NoMainImage => f.write_str(&crate::tr!("Die Datei enthält kein main.bmp – das ist kein klassischer Skin.")),
         }
     }
 }

@@ -12,7 +12,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use base64::Engine;
-use pegel_core::wsz;
+use pegel_core::i18n::t;
+use pegel_core::{tr, wsz};
 use serde::Serialize;
 use tauri::State;
 use tauri_plugin_dialog::DialogExt;
@@ -21,7 +22,8 @@ use crate::state::AppState;
 
 /// Größer ist kein vernünftiger Skin (schützt vor versehentlich falschen Dateien).
 const MAX_SKIN_BYTES: u64 = 512 * 1024;
-const EXAMPLE_FILE: &str = "beispiel.css";
+/// Die Vorlage heißt je nach Sprache anders; angelegt wird nur eine.
+const EXAMPLE_FILES: [&str; 4] = ["example.css", "beispiel.css", "ejemplo.css", "exemple.css"];
 
 /// Das Grund-Design – Ausgangspunkt für die Vorlage.
 const DEFAULT_THEME: &str = include_str!("../../ui/css/themes/default.css");
@@ -39,11 +41,11 @@ pub struct UserSkin {
 
 /// Skin-Datei lesen – zu große gar nicht erst laden.
 fn read_skin(path: &Path) -> Result<Vec<u8>, String> {
-    let size = std::fs::metadata(path).map_err(|e| format!("nicht lesbar ({e})"))?.len();
+    let size = std::fs::metadata(path).map_err(|e| tr!("Datei nicht lesbar ({e})", e = e))?.len();
     if size > wsz::MAX_ARCHIVE_BYTES {
-        return Err("Die Skin-Datei ist zu groß.".into());
+        return Err(tr!("Die Skin-Datei ist zu groß."));
     }
-    std::fs::read(path).map_err(|e| format!("nicht lesbar ({e})"))
+    std::fs::read(path).map_err(|e| tr!("Datei nicht lesbar ({e})", e = e))
 }
 
 fn skin_dir(state: &AppState) -> PathBuf {
@@ -126,8 +128,8 @@ pub async fn skins_import_classic(
             let picked = tauri::async_runtime::spawn_blocking(move || {
                 app.dialog()
                     .file()
-                    .set_title("Klassischen Skin einfügen")
-                    .add_filter("Klassischer Skin (.wsz, .zip)", &["wsz", "zip"])
+                    .set_title(tr!("Klassischen Skin einfügen"))
+                    .add_filter(tr!("Klassischer Skin (.wsz, .zip)"), &["wsz", "zip"])
                     .blocking_pick_files()
             })
             .await
@@ -193,9 +195,9 @@ pub struct ClassicSkinView {
 /// Klassischen Skin laden: Bilder (als PNG-data-Adressen) und Farben.
 #[tauri::command]
 pub async fn skin_classic_load(state: State<'_, AppState>, id: String) -> Result<ClassicSkinView, String> {
-    let file = id.strip_prefix("klassisch:").ok_or("Kein klassischer Skin.")?.to_string();
+    let file = id.strip_prefix("klassisch:").ok_or_else(|| tr!("Kein klassischer Skin."))?.to_string();
     if file.contains(['/', '\\']) || file.starts_with('.') {
-        return Err("Ungültiger Skin-Name.".into());
+        return Err(tr!("Ungültiger Skin-Name."));
     }
     let path = classic_dir(&state).join(&file);
     tauri::async_runtime::spawn_blocking(move || {
@@ -222,24 +224,17 @@ pub fn skins_open_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> R
     use tauri_plugin_opener::OpenerExt;
 
     let dir = skin_dir(&state);
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Skin-Ordner nicht anlegbar ({e})"))?;
-    let example = dir.join(EXAMPLE_FILE);
-    if !example.exists() {
-        std::fs::write(&example, example_skin()).map_err(|e| format!("Vorlage nicht schreibbar ({e})"))?;
+    std::fs::create_dir_all(&dir).map_err(|e| tr!("Skin-Ordner nicht anlegbar ({e})", e = e))?;
+    if !EXAMPLE_FILES.iter().any(|name| dir.join(name).exists()) {
+        std::fs::write(dir.join(t("beispiel.css")), example_skin()).map_err(|e| tr!("Vorlage nicht schreibbar ({e})", e = e))?;
     }
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(|e| e.to_string())
 }
 
-/// Vorlage: Erklärung + alle Variablen des Grund-Designs.
-fn example_skin() -> String {
-    let vars = DEFAULT_THEME
-        .split_once(":root")
-        .map(|(_, rest)| format!(":root{rest}"))
-        .unwrap_or_else(|| DEFAULT_THEME.to_string());
-    format!(
-        "/*
+/// Kopf der Vorlage (übersetzt in crates/pegel-core/src/i18n.rs).
+const EXAMPLE_HEAD: &str = "/*
  * Name: Beispiel (Vorlage)
  *
  * So baust du einen eigenen Pegel-Skin:
@@ -250,13 +245,25 @@ fn example_skin() -> String {
  *    oder rgba(255, 136, 0, 0.5) (mit Durchsichtigkeit).
  *    Zeilen, die du nicht brauchst, darfst du löschen – dann gilt das
  *    Standard-Design.
- * 4. In Pegel: Skin-Knopf im Player → \"Neu laden\" → deinen Skin wählen.
+ * 4. In Pegel: Skin-Knopf im Player → \"Eigene Skins\" → \"Neu laden\",
+ *    dann deinen Skin wählen.
  *
  * Bitte nur eigene Ideen verwenden, keine Grafiken oder Designs anderer Programme.
- */
+ */";
 
-{vars}"
-    )
+/// Vorlage: Erklärung + alle Variablen des Grund-Designs, in der eingestellten Sprache.
+fn example_skin() -> String {
+    let vars = DEFAULT_THEME.split_once(":root").map_or(DEFAULT_THEME, |(_, rest)| rest);
+    let mut out = format!("{}\n\n:root", t(EXAMPLE_HEAD));
+    // Auch die Kommentare zu den Variablen übersetzen.
+    let mut rest = vars;
+    while let Some((before, comment, after)) = rest.split_once("/*").and_then(|(b, r)| r.split_once("*/").map(|(c, a)| (b, c, a))) {
+        out.push_str(before);
+        out.push_str(&format!("/* {} */", t(comment.trim())));
+        rest = after;
+    }
+    out.push_str(rest);
+    out
 }
 
 #[cfg(test)]
@@ -281,10 +288,12 @@ mod tests {
     #[test]
     fn example_contains_all_variables() {
         let ex = example_skin();
-        assert!(ex.contains("Name: Beispiel (Vorlage)"));
+        assert!(ex.contains("Name: Example (template)"));
+        assert!(ex.contains("/* Buttons */")); // Kommentare sind übersetzt
+        assert!(!ex.contains("Knöpfe"));
         assert!(ex.contains(":root {"));
         assert!(ex.contains("--pg-display-text"));
         assert!(ex.contains("--pg-input-bg"));
-        assert_eq!(skin_name(&ex, Path::new("beispiel.css")), "Beispiel (Vorlage)");
+        assert_eq!(skin_name(&ex, Path::new("example.css")), "Example (template)");
     }
 }

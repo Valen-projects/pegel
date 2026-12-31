@@ -109,6 +109,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::core_info,
+            commands::set_language,
+            commands::player_announce,
             commands::choose_folder,
             playlist_cmds::playlist_restore,
             playlist_cmds::playlist_add,

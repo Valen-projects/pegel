@@ -24,11 +24,13 @@
 (function (Pegel) {
   'use strict';
 
+  const { t: tr } = Pegel; // hier heißt "t" überall: ein Titel
+
   const ROW = 18; // Zeilenhöhe in Pixeln (muss zu .pg-lib-row passen)
   const OVERSCAN = 6; // zusätzliche Zeilen ober-/unterhalb
   const NOTICE_MS = 6000;
 
-  const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
+  const collator = new Intl.Collator(Pegel.i18n.language, { numeric: true, sensitivity: 'base' });
 
   /** Vergleich, bei dem leere Werte immer hinten landen. */
   function cmpText(a, b) {
@@ -74,53 +76,56 @@
     duration: by.duration,
   };
 
+  // „Année“ braucht mehr Platz als „Jahr“ oder „Year“.
+  const yearWidth = tr('Jahr').length > 4 ? '4.6em' : '4em';
+
   const TRACK_COLUMNS = [
-    { key: 'artist', label: 'Interpret', width: 'minmax(0, 1.1fr)' },
-    { key: 'title', label: 'Titel', width: 'minmax(0, 1.6fr)' },
-    { key: 'album', label: 'Album', width: 'minmax(0, 1.2fr)' },
-    { key: 'track', label: 'Nr.', width: '3em', num: true },
-    { key: 'year', label: 'Jahr', width: '4em', num: true },
-    { key: 'duration', label: 'Länge', width: '4.6em', num: true },
+    { key: 'artist', label: tr('Interpret'), width: 'minmax(0, 1.1fr)' },
+    { key: 'title', label: tr('Titel'), width: 'minmax(0, 1.6fr)' },
+    { key: 'album', label: tr('Album'), width: 'minmax(0, 1.2fr)' },
+    { key: 'track', label: tr('Nr.'), width: '3em', num: true },
+    { key: 'year', label: tr('Jahr'), width: yearWidth, num: true },
+    { key: 'duration', label: tr('Länge'), width: '4.6em', num: true },
   ];
   /** Jellyfin: vorne ein Häkchen für heruntergeladene Titel. */
-  const OFFLINE_COLUMN = { key: 'offline', label: '⤓', width: '1.6em', name: 'Heruntergeladen' };
+  const OFFLINE_COLUMN = { key: 'offline', label: '⤓', width: '1.6em', name: tr('Heruntergeladen') };
 
   /** Gruppen-Ansichten: Interpreten, Alben, Genres. */
   const GROUPS = {
     artists: {
-      title: 'Interpreten',
-      unknown: '(Unbekannter Interpret)',
+      title: tr('Interpreten'),
+      unknown: tr('(Unbekannter Interpret)'),
       keyOf: (t) => t.artist,
       // Titel eines Interpreten: nach Jahr und Album
       order: chain(by.year, by.album, albumOrder),
       columns: [
-        { key: 'name', label: 'Interpret', width: 'minmax(0, 1fr)' },
-        { key: 'albums', label: 'Alben', width: '3.6em', num: true },
-        { key: 'count', label: 'Titel', width: '3.6em', num: true },
-        { key: 'duration', label: 'Länge', width: '4.6em', num: true },
+        { key: 'name', label: tr('Interpret'), width: 'minmax(0, 1fr)' },
+        { key: 'albums', label: tr('Alben'), width: '4.6em', num: true },
+        { key: 'count', label: tr('Titel|Anzahl'), width: '4.4em', num: true },
+        { key: 'duration', label: tr('Länge'), width: '4.6em', num: true },
       ],
     },
     albums: {
-      title: 'Alben',
-      unknown: '(Ohne Album)',
+      title: tr('Alben'),
+      unknown: tr('(Ohne Album)'),
       keyOf: (t) => t.album,
       order: albumOrder,
       columns: [
-        { key: 'name', label: 'Album', width: 'minmax(0, 1.4fr)' },
-        { key: 'artist', label: 'Interpret', width: 'minmax(0, 1fr)' },
-        { key: 'year', label: 'Jahr', width: '4em', num: true },
-        { key: 'count', label: 'Titel', width: '3.8em', num: true },
+        { key: 'name', label: tr('Album'), width: 'minmax(0, 1.4fr)' },
+        { key: 'artist', label: tr('Interpret'), width: 'minmax(0, 1fr)' },
+        { key: 'year', label: tr('Jahr'), width: yearWidth, num: true },
+        { key: 'count', label: tr('Titel|Anzahl'), width: '4.4em', num: true },
       ],
     },
     genres: {
-      title: 'Genres',
-      unknown: '(Ohne Genre)',
+      title: tr('Genres'),
+      unknown: tr('(Ohne Genre)'),
       keyOf: (t) => t.genre,
       order: TRACK_SORTS.artist,
       columns: [
-        { key: 'name', label: 'Genre', width: 'minmax(0, 1fr)' },
-        { key: 'artists', label: 'Interpreten', width: '5.8em', num: true },
-        { key: 'count', label: 'Titel', width: '3.6em', num: true },
+        { key: 'name', label: tr('Genre'), width: 'minmax(0, 1fr)' },
+        { key: 'artists', label: tr('Interpreten'), width: '5.8em', num: true },
+        { key: 'count', label: tr('Titel|Anzahl'), width: '4.4em', num: true },
       ],
     },
   };
@@ -135,19 +140,19 @@
   };
 
   const VIEWS = [
-    { id: 'all', label: 'Alle Titel' },
-    { id: 'artists', label: 'Interpreten' },
-    { id: 'albums', label: 'Alben' },
-    { id: 'genres', label: 'Genres' },
-    { id: 'recent', label: 'Zuletzt gespielt' },
+    { id: 'all', label: tr('Alle Titel') },
+    { id: 'artists', label: tr('Interpreten') },
+    { id: 'albums', label: tr('Alben') },
+    { id: 'genres', label: tr('Genres') },
+    { id: 'recent', label: tr('Zuletzt gespielt') },
   ];
   const JF_VIEWS = [
-    { id: 'jf:all', label: 'Alle Titel' },
-    { id: 'jf:artists', label: 'Interpreten' },
-    { id: 'jf:albums', label: 'Alben' },
-    { id: 'jf:genres', label: 'Genres' },
-    { id: 'jf:offline', label: 'Heruntergeladen' },
-    { id: 'jf:settings', label: 'Verbindung' },
+    { id: 'jf:all', label: tr('Alle Titel') },
+    { id: 'jf:artists', label: tr('Interpreten') },
+    { id: 'jf:albums', label: tr('Alben') },
+    { id: 'jf:genres', label: tr('Genres') },
+    { id: 'jf:offline', label: tr('Heruntergeladen') },
+    { id: 'jf:settings', label: tr('Verbindung') },
   ];
   const PANELS = ['folders', 'jf:settings'];
   const DEFAULT_SORTS = {
@@ -170,7 +175,7 @@
 
       const win = windows.create({
         id: 'library',
-        title: 'Bibliothek',
+        title: tr('Bibliothek'),
         className: 'pg-library',
         placement: 'side',
         resizable: true,
@@ -182,8 +187,8 @@
 
       win.body.innerHTML = `
         <div class="pg-lib">
-          <nav class="pg-lib-nav" aria-label="Bereiche der Bibliothek">
-            <div class="pg-lib-group">Meine Musik</div>
+          <nav class="pg-lib-nav" aria-label="${tr('Bereiche der Bibliothek')}">
+            <div class="pg-lib-group">${tr('Meine Musik')}</div>
             <ul>
               ${VIEWS.map((v) => `<li><button type="button" data-view="${v.id}">${v.label}</button></li>`).join('')}
             </ul>
@@ -191,32 +196,32 @@
             <ul>
               ${JF_VIEWS.map((v) => `<li><button type="button" data-view="${v.id}">${v.label}</button></li>`).join('')}
             </ul>
-            <div class="pg-lib-group">Quellen</div>
+            <div class="pg-lib-group">${tr('Quellen')}</div>
             <ul>
-              <li><button type="button" data-view="folders">Musikordner</button></li>
-              <li class="is-soon" title="Folgt in einer späteren Version">Navidrome <small>(bald)</small></li>
+              <li><button type="button" data-view="folders">${tr('Musikordner')}</button></li>
+              <li class="is-soon" title="${tr('Folgt in einer späteren Version')}">Navidrome <small>${tr('(bald)')}</small></li>
             </ul>
             <div class="pg-lib-cover" data-ref="cover" role="img" hidden></div>
           </nav>
           <div class="pg-lib-main">
             <div class="pg-lib-bar">
-              <button class="pg-btn pg-btn-text" type="button" data-ref="back" hidden title="Zurück (Rücktaste)">← Zurück</button>
+              <button class="pg-btn pg-btn-text" type="button" data-ref="back" hidden title="${tr('Zurück (Rücktaste)')}">${tr('← Zurück')}</button>
               <span class="pg-lib-crumb" data-ref="crumb"></span>
-              <input class="pg-lib-search" type="search" data-ref="search" placeholder="Suchen … (Strg+F)" aria-label="Bibliothek durchsuchen" spellcheck="false">
+              <input class="pg-lib-search" type="search" data-ref="search" placeholder="${tr('Suchen … (Strg+F)')}" aria-label="${tr('Bibliothek durchsuchen')}" spellcheck="false">
             </div>
             <div class="pg-lib-table" data-ref="table">
               <div class="pg-lib-head" data-ref="head" role="row"></div>
-              <div class="pg-lib-rows" data-ref="rows" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Titel der Bibliothek">
+              <div class="pg-lib-rows" data-ref="rows" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="${tr('Titel der Bibliothek')}">
                 <div class="pg-lib-spacer" data-ref="spacer"></div>
               </div>
               <div class="pg-lib-empty" data-ref="empty" hidden></div>
             </div>
             <div class="pg-lib-folders" data-ref="folders" hidden></div>
             <div class="pg-playlist-footer pg-lib-footer">
-              <button class="pg-btn pg-btn-text" type="button" data-ref="play">▶ Abspielen</button>
-              <button class="pg-btn pg-btn-text" type="button" data-ref="append">+ Anhängen</button>
-              <button class="pg-btn pg-btn-text" type="button" data-ref="download" hidden>⤓ Herunterladen</button>
-              <button class="pg-btn pg-btn-text" type="button" data-ref="undownload" hidden>✕ Download löschen</button>
+              <button class="pg-btn pg-btn-text" type="button" data-ref="play">${tr('▶ Abspielen')}</button>
+              <button class="pg-btn pg-btn-text" type="button" data-ref="append">${tr('+ Anhängen')}</button>
+              <button class="pg-btn pg-btn-text" type="button" data-ref="download" hidden>${tr('⤓ Herunterladen')}</button>
+              <button class="pg-btn pg-btn-text" type="button" data-ref="undownload" hidden>${tr('✕ Download löschen')}</button>
               <span class="pg-playlist-summary" data-ref="status"></span>
             </div>
           </div>
@@ -291,7 +296,7 @@
         const list = [...map.values()].map((g) => {
           let artist = '';
           if (g.artistSet.size === 1) artist = src.tracks[g.ids[0]].artist || '';
-          else if (g.artistSet.size > 1) artist = 'Verschiedene Interpreten';
+          else if (g.artistSet.size > 1) artist = tr('Verschiedene Interpreten');
           return { ...g, count: g.ids.length, artists: g.artistSet.size, albums: g.albumSet.size, artist };
         });
         groupCache[type] = list;
@@ -375,7 +380,7 @@
             b.setAttribute('role', 'columnheader');
             const arrow = sort.key === c.key ? (sort.dir > 0 ? ' ▲' : ' ▼') : '';
             b.textContent = c.label + arrow;
-            b.title = `Nach „${c.name || c.label}“ sortieren`;
+            b.title = tr('Nach „{name}“ sortieren', { name: c.name || c.label });
             if (arrow) b.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending');
             return b;
           }),
@@ -409,15 +414,15 @@
 
       function tooltipFor(item) {
         if (mode === 'groups') {
-          return `${item.name}\n${item.count} Titel${item.duration ? ` · ${ui.formatTime(item.duration)}` : ''}\nDoppelklick: Titel zeigen`;
+          return `${item.name}\n${tr('{n} Titel', { n: item.count })}${item.duration ? ` · ${ui.formatTime(item.duration)}` : ''}\n${tr('Doppelklick: Titel zeigen')}`;
         }
         const t = item;
         return [
           t.artist ? `${t.artist} – ${t.title}` : t.title,
-          t.album ? `Album: ${t.album}${t.year ? ` (${t.year})` : ''}` : '',
-          t.genre ? `Genre: ${t.genre}` : '',
-          [t.format, t.bitrateKbps ? `${t.bitrateKbps} kbit/s` : '', t.sampleRate ? `${(t.sampleRate / 1000).toLocaleString('de')} kHz` : ''].filter(Boolean).join(' · '),
-          isJf() ? (jfDown.has(t.id) ? 'Heruntergeladen – spielt auch ohne Verbindung' : 'Wird vom Jellyfin-Server gestreamt') : t.fileName,
+          t.album ? tr('Album: {name}', { name: `${t.album}${t.year ? ` (${t.year})` : ''}` }) : '',
+          t.genre ? tr('Genre: {name}', { name: t.genre }) : '',
+          [t.format, t.bitrateKbps ? `${t.bitrateKbps} kbit/s` : '', t.sampleRate ? `${(t.sampleRate / 1000).toLocaleString(Pegel.i18n.language)} kHz` : ''].filter(Boolean).join(' · '),
+          isJf() ? (jfDown.has(t.id) ? tr('Heruntergeladen – spielt auch ohne Verbindung') : tr('Wird vom Jellyfin-Server gestreamt')) : t.fileName,
         ].filter(Boolean).join('\n');
       }
 
@@ -491,42 +496,42 @@
       }
 
       function emptyMessage() {
-        if (!platform || !platform.available) return { text: 'Die Bibliothek gibt es nur in der Pegel-App.' };
+        if (!platform || !platform.available) return { text: tr('Die Bibliothek gibt es nur in der Pegel-App.') };
         if (isJf()) {
-          if (!jfLoadedOnce) return { text: 'Lade …' };
+          if (!jfLoadedOnce) return { text: tr('Lade …') };
           if (!jf.connected) {
             return {
-              text: 'Noch nicht mit Jellyfin verbunden. Melde dich bei deinem Server an – dann kannst du deine Musik von dort hören und einzelne Titel herunterladen.',
-              button: { view: 'jf:settings', label: 'Mit Jellyfin verbinden …' },
+              text: tr('Noch nicht mit Jellyfin verbunden. Melde dich bei deinem Server an – dann kannst du deine Musik von dort hören und einzelne Titel herunterladen.'),
+              button: { view: 'jf:settings', label: tr('Mit Jellyfin verbinden …') },
             };
           }
           if (!jf.tracks.length) {
-            return jf.loading || jfProgress ? { text: 'Lade Titel vom Jellyfin-Server …' } : { text: 'Auf dem Jellyfin-Server wurde keine Musik gefunden.' };
+            return jf.loading || jfProgress ? { text: tr('Lade Titel vom Jellyfin-Server …') } : { text: tr('Auf dem Jellyfin-Server wurde keine Musik gefunden.') };
           }
-          if (words().length) return { text: 'Nichts gefunden.' };
+          if (words().length) return { text: tr('Nichts gefunden.') };
           if (base() === 'offline' && !drill) {
-            return { text: 'Noch nichts heruntergeladen. Wähle Titel oder ein Album und klicke unten auf „⤓ Herunterladen“ – dann spielen sie auch ohne Verbindung.' };
+            return { text: tr('Noch nichts heruntergeladen. Wähle Titel oder ein Album und klicke unten auf „⤓ Herunterladen“ – dann spielen sie auch ohne Verbindung.') };
           }
-          return { text: 'Keine Titel.' };
+          return { text: tr('Keine Titel.') };
         }
-        if (!loadedOnce) return { text: 'Lade Bibliothek …' };
+        if (!loadedOnce) return { text: tr('Lade Bibliothek …') };
         if (!lib.folders.length) {
           return {
-            text: 'Noch keine Musikordner. Lege fest, wo deine Musik liegt – Pegel liest sie ein und merkt sich alles.',
+            text: tr('Noch keine Musikordner. Lege fest, wo deine Musik liegt – Pegel liest sie ein und merkt sich alles.'),
             button: ADD_FOLDER,
           };
         }
         if (!lib.tracks.length) {
           return lib.scanning || progress
-            ? { text: 'Lese Musikordner …' }
-            : { text: 'In den Musikordnern wurde keine Musik gefunden (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA).', button: ADD_FOLDER };
+            ? { text: tr('Lese Musikordner …') }
+            : { text: tr('In den Musikordnern wurde keine Musik gefunden (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA).'), button: ADD_FOLDER };
         }
-        if (words().length) return { text: 'Nichts gefunden.' };
-        if (view === 'recent' && !drill) return { text: 'Noch nichts gespielt. Titel, die du hörst, erscheinen hier.' };
-        return { text: 'Keine Titel.' };
+        if (words().length) return { text: tr('Nichts gefunden.') };
+        if (view === 'recent' && !drill) return { text: tr('Noch nichts gespielt. Titel, die du hörst, erscheinen hier.') };
+        return { text: tr('Keine Titel.') };
       }
 
-      const ADD_FOLDER = { cmd: 'library-add-folder', label: '+ Musikordner hinzufügen …' };
+      const ADD_FOLDER = { cmd: 'library-add-folder', label: tr('+ Musikordner hinzufügen …') };
 
       function renderEmpty() {
         const panel = isPanel();
@@ -555,7 +560,7 @@
         refs.back.hidden = !drill;
         const prefix = isJf() ? 'Jellyfin · ' : '';
         if (drill) refs.crumb.textContent = `${prefix}${GROUPS[drill.group.type].title}: ${drill.label}`;
-        else refs.crumb.textContent = view === 'folders' ? 'Musikordner' : prefix + allViews.find((v) => v.id === view).label;
+        else refs.crumb.textContent = view === 'folders' ? tr('Musikordner') : prefix + allViews.find((v) => v.id === view).label;
         refs.search.hidden = isPanel();
       }
 
@@ -570,26 +575,26 @@
         box.replaceChildren();
         const intro = document.createElement('p');
         intro.className = 'pg-lib-note';
-        intro.textContent = 'Pegel liest diese Ordner samt Unterordnern ein und merkt sich die Titel. Beim Start werden nur neue und geänderte Dateien nachgelesen. Entfernen löscht keine Dateien.';
+        intro.textContent = tr('Pegel liest diese Ordner samt Unterordnern ein und merkt sich die Titel. Beim Start werden nur neue und geänderte Dateien nachgelesen. Entfernen löscht keine Dateien.');
         const list = document.createElement('ul');
         list.className = 'pg-lib-folder-list';
         if (!lib.folders.length) {
           const li = document.createElement('li');
           li.className = 'pg-lib-note';
-          li.textContent = 'Noch keine Musikordner.';
+          li.textContent = tr('Noch keine Musikordner.');
           list.append(li);
         }
         for (const path of lib.folders) {
           const li = document.createElement('li');
           const name = document.createElement('span');
           name.className = 'pg-lib-folder-path';
-          name.textContent = path + (offline.has(path) ? '  (nicht erreichbar)' : '');
+          name.textContent = path + (offline.has(path) ? `  ${tr('(nicht erreichbar)')}` : '');
           name.title = path;
           const rm = document.createElement('button');
           rm.type = 'button';
           rm.className = 'pg-btn pg-btn-text';
-          rm.textContent = 'Entfernen';
-          rm.title = 'Ordner aus der Bibliothek nehmen (die Dateien bleiben, wo sie sind)';
+          rm.textContent = tr('Entfernen');
+          rm.title = tr('Ordner aus der Bibliothek nehmen (die Dateien bleiben, wo sie sind)');
           rm.addEventListener('click', () => events.emit('cmd:library-remove-folder', path));
           li.append(name, rm);
           list.append(li);
@@ -597,8 +602,8 @@
         const actions = document.createElement('div');
         actions.className = 'pg-lib-folder-actions';
         actions.innerHTML = `
-          <button class="pg-btn pg-btn-text" type="button" data-cmd="library-add-folder">+ Musikordner hinzufügen …</button>
-          <button class="pg-btn pg-btn-text" type="button" data-cmd="library-rescan" ${lib.folders.length ? '' : 'disabled'} title="Alle Ordner noch einmal durchsehen">Neu einlesen</button>`;
+          <button class="pg-btn pg-btn-text" type="button" data-cmd="library-add-folder">${tr('+ Musikordner hinzufügen …')}</button>
+          <button class="pg-btn pg-btn-text" type="button" data-cmd="library-rescan" ${lib.folders.length ? '' : 'disabled'} title="${tr('Alle Ordner noch einmal durchsehen')}">${tr('Neu einlesen')}</button>`;
         box.append(intro, list, actions);
       }
 
@@ -607,8 +612,7 @@
       let panelStamp = null;
 
       // Unverschlüsselt (http://) zu einem Server außerhalb des Heimnetzes? (Gleiche Regel wie im Kern.)
-      const INSECURE_NOTE = 'Achtung: Die Verbindung ist unverschlüsselt (http://) und geht über das Internet. '
-        + 'Passwort und Zugangsschlüssel könnten unterwegs mitgelesen werden – besser eine https://-Adresse verwenden.';
+      const INSECURE_NOTE = tr('Achtung: Die Verbindung ist unverschlüsselt (http://) und geht über das Internet. Passwort und Zugangsschlüssel könnten unterwegs mitgelesen werden – besser eine https://-Adresse verwenden.');
       function looksInsecure(address) {
         let a = String(address || '').trim().toLowerCase();
         if (!a) return false;
@@ -654,7 +658,7 @@
 
         if (!jf.connected) {
           const last = settings.get('jellyfinLogin', {}) || {};
-          box.append(el('p', 'pg-lib-note', 'Melde dich bei deinem Jellyfin-Server an. Pegel merkt sich nur einen Zugangsschlüssel – nicht dein Passwort.'));
+          box.append(el('p', 'pg-lib-note', tr('Melde dich bei deinem Jellyfin-Server an. Pegel merkt sich nur einen Zugangsschlüssel – nicht dein Passwort.')));
           const form = el('form', 'pg-lib-form');
           form.autocomplete = 'off';
           const field = (name, label, type, value, placeholder) => {
@@ -670,16 +674,16 @@
             form.append(l);
             return input;
           };
-          const server = field('server', 'Server-Adresse', 'text', last.server, 'z. B. http://192.168.1.20:8096');
+          const server = field('server', tr('Server-Adresse'), 'text', last.server, tr('z. B. http://192.168.1.20:8096'));
           const warn = el('p', 'pg-lib-error', INSECURE_NOTE);
           const updateWarn = () => { warn.hidden = !looksInsecure(server.value); };
           server.addEventListener('input', updateWarn);
           updateWarn();
           form.append(warn);
-          const user = field('user', 'Benutzername', 'text', last.user);
-          const password = field('password', 'Passwort', 'password', '');
+          const user = field('user', tr('Benutzername'), 'text', last.user);
+          const password = field('password', tr('Passwort'), 'password', '');
           const actions = el('div', 'pg-lib-folder-actions');
-          const submit = el('button', 'pg-btn pg-btn-text', jfBusy ? 'Verbinde …' : 'Anmelden');
+          const submit = el('button', 'pg-btn pg-btn-text', jfBusy ? tr('Verbinde …') : tr('Anmelden'));
           submit.type = 'submit';
           submit.disabled = jfBusy;
           actions.append(submit);
@@ -689,7 +693,7 @@
             e.preventDefault();
             if (jfBusy) return;
             if (!server.value.trim() || !user.value.trim()) {
-              jfError = 'Bitte Server-Adresse und Benutzername eingeben.';
+              jfError = tr('Bitte Server-Adresse und Benutzername eingeben.');
               renderJfSettings();
               return;
             }
@@ -704,25 +708,25 @@
         }
 
         const who = el('p', 'pg-lib-note');
-        who.textContent = `Verbunden mit „${jf.serverName || jf.server}“ (${jf.server}) als ${jf.userName}.`;
+        who.textContent = tr('Verbunden mit „{name}“ ({server}) als {user}.', { name: jf.serverName || jf.server, server: jf.server, user: jf.userName });
         const count = el('p', 'pg-lib-note', jf.loading && !jf.tracks.length
-          ? 'Lade Titel …'
-          : `${jf.tracks.length} Titel auf dem Server, ${jfDown.size} davon heruntergeladen.`);
+          ? tr('Lade Titel …')
+          : tr('{n} Titel auf dem Server, davon heruntergeladen: {count}.', { n: jf.tracks.length, count: jfDown.size }));
         const actions = el('div', 'pg-lib-folder-actions');
-        const reload = button('Titel neu laden', () => events.emit('cmd:jellyfin-refresh'), 'Titelliste vom Server neu holen (z. B. nach neuen Alben)');
+        const reload = button(tr('Titel neu laden'), () => events.emit('cmd:jellyfin-refresh'), tr('Titelliste vom Server neu holen (z. B. nach neuen Alben)'));
         reload.disabled = jf.loading;
         actions.append(
           reload,
-          button('Abmelden', () => events.emit('cmd:jellyfin-logout'), 'Verbindung trennen. Heruntergeladene Dateien bleiben im Download-Ordner.'),
+          button(tr('Abmelden'), () => events.emit('cmd:jellyfin-logout'), tr('Verbindung trennen. Heruntergeladene Dateien bleiben im Download-Ordner.')),
         );
-        const head = el('div', 'pg-lib-group', 'Download-Ordner');
+        const head = el('div', 'pg-lib-group', tr('Download-Ordner'));
         const dirRow = el('ul', 'pg-lib-folder-list');
         const li = el('li');
-        const path = el('span', 'pg-lib-folder-path', jf.downloadDir || '(keiner)');
+        const path = el('span', 'pg-lib-folder-path', jf.downloadDir || tr('(keiner)'));
         path.title = jf.downloadDir || '';
-        li.append(path, button('Ändern …', () => events.emit('cmd:jellyfin-choose-dir'), 'Anderen Ordner für Downloads wählen'));
+        li.append(path, button(tr('Ändern …'), () => events.emit('cmd:jellyfin-choose-dir'), tr('Anderen Ordner für Downloads wählen')));
         dirRow.append(li);
-        const note = el('p', 'pg-lib-note', 'Heruntergeladene Titel landen dort als Interpret/Album/Titel und spielen auch ohne Verbindung zum Server. Alles andere wird gestreamt.');
+        const note = el('p', 'pg-lib-note', tr('Heruntergeladene Titel landen dort als Interpret/Album/Titel und spielen auch ohne Verbindung zum Server. Alles andere wird gestreamt.'));
         box.append(who);
         if (jf.insecure) box.append(el('p', 'pg-lib-error', INSECURE_NOTE));
         box.append(count, actions, head, dirRow, note);
@@ -731,29 +735,29 @@
       function renderStatus() {
         let text;
         const b = base();
-        if (isJf() && jfDownload) text = `Lade herunter … ${jfDownload.done + 1} / ${jfDownload.total}: ${jfDownload.title}`;
-        else if (isJf() && jfProgress && jfProgress.total) text = `Lade Titel von Jellyfin … ${jfProgress.done} / ${jfProgress.total}`;
-        else if (isJf() && jf.loading) text = 'Lade Titel von Jellyfin …';
-        else if (!isJf() && progress && progress.total) text = `Lese Musikordner … ${progress.done} / ${progress.total}`;
-        else if (!isJf() && (progress || lib.scanning)) text = 'Lese Musikordner …';
+        if (isJf() && jfDownload) text = `${tr('Lade herunter …')} ${jfDownload.done + 1} / ${jfDownload.total}: ${jfDownload.title}`;
+        else if (isJf() && jfProgress && jfProgress.total) text = `${tr('Lade Titel von Jellyfin …')} ${jfProgress.done} / ${jfProgress.total}`;
+        else if (isJf() && jf.loading) text = tr('Lade Titel von Jellyfin …');
+        else if (!isJf() && progress && progress.total) text = `${tr('Lese Musikordner …')} ${progress.done} / ${progress.total}`;
+        else if (!isJf() && (progress || lib.scanning)) text = tr('Lese Musikordner …');
         else if (notice) text = notice;
-        else if (view === 'folders') text = `${lib.tracks.length} Titel in ${lib.folders.length} Ordner${lib.folders.length === 1 ? '' : 'n'}`;
-        else if (view === 'jf:settings') text = jf.connected ? `${jf.tracks.length} Titel · ${jfDown.size} heruntergeladen` : 'Nicht verbunden';
+        else if (view === 'folders') text = `${tr('{n} Titel', { n: lib.tracks.length })} · ${tr('{n} Ordner', { n: lib.folders.length })}`;
+        else if (view === 'jf:settings') text = jf.connected ? `${tr('{n} Titel', { n: jf.tracks.length })} · ${tr('{n} heruntergeladen', { n: jfDown.size })}` : tr('Nicht verbunden');
         else if (mode === 'groups') {
-          text = `${rows.length} ${GROUPS[b].title}`;
-          if (selected.size) text = `${selected.size}/${rows.length} gewählt`;
+          text = `${GROUPS[b].title}: ${rows.length}`;
+          if (selected.size) text = tr('{count} gewählt', { count: `${selected.size}/${rows.length}` });
         } else {
           const total = rows.reduce((s, t) => s + (Number.isFinite(t.duration) ? t.duration : 0), 0);
-          text = selected.size ? `${selected.size}/${rows.length} gewählt` : `${rows.length} Titel${total ? ` · ${ui.formatTime(total)}` : ''}`;
+          text = selected.size ? tr('{count} gewählt', { count: `${selected.size}/${rows.length}` }) : `${tr('{n} Titel', { n: rows.length })}${total ? ` · ${ui.formatTime(total)}` : ''}`;
         }
         refs.status.textContent = text;
         refs.status.title = text;
         const has = !isPanel() && rows.length > 0;
         refs.play.disabled = !has;
         refs.append.disabled = !has;
-        const what = selected.size ? 'Auswahl' : 'Alle angezeigten Titel';
-        refs.play.title = `${what}: Playlist ersetzen und abspielen`;
-        refs.append.title = `${what}: ans Ende der Playlist`;
+        const what = selected.size ? tr('Auswahl') : tr('Alle angezeigten Titel');
+        refs.play.title = `${what}: ${tr('Playlist ersetzen und abspielen')}`;
+        refs.append.title = `${what}: ${tr('ans Ende der Playlist')}`;
         // Herunterladen / löschen: nur Auswahl oder geöffnetes Album – nie versehentlich alles
         const jfList = isJf() && !isPanel();
         const canPick = has && (selected.size > 0 || !!drill);
@@ -761,9 +765,9 @@
         refs.undownload.hidden = !jfList || b !== 'offline';
         refs.download.disabled = !canPick;
         refs.undownload.disabled = !canPick;
-        const pick = selected.size ? 'Auswahl' : drill ? `„${drill.label}“` : 'Erst Titel oder Album auswählen';
-        refs.download.title = `${pick}: herunterladen, damit sie auch ohne Verbindung spielen`;
-        refs.undownload.title = `${pick}: heruntergeladene Dateien wieder löschen (bleiben auf dem Server)`;
+        const pick = selected.size ? tr('Auswahl') : drill ? drill.label : tr('Erst Titel oder Album auswählen');
+        refs.download.title = `${pick}: ${tr('herunterladen, zum Hören ohne Verbindung')}`;
+        refs.undownload.title = `${pick}: ${tr('heruntergeladene Dateien wieder löschen (bleiben auf dem Server)')}`;
         queueCover();
       }
 
@@ -892,7 +896,7 @@
       function listName() {
         if (drill) return drill.label;
         if (selected.size === 1 && mode === 'groups') return rows[[...selected][0]].name;
-        return isJf() ? 'Jellyfin' : 'Bibliothek';
+        return isJf() ? 'Jellyfin' : tr('Bibliothek');
       }
 
       const playCmd = () => (isJf() ? 'cmd:jellyfin-play' : 'cmd:library-play');
@@ -1146,11 +1150,11 @@
         progress = null;
         offline = new Set(r.offline || []);
         const parts = [];
-        if (r.added) parts.push(`${r.added} neu`);
-        if (r.updated) parts.push(`${r.updated} geändert`);
-        if (r.removed) parts.push(`${r.removed} entfernt`);
-        if (r.offline && r.offline.length) parts.push(`${r.offline.length} Ordner nicht erreichbar`);
-        if (parts.length) setNotice(`Bibliothek: ${parts.join(', ')}`);
+        if (r.added) parts.push(tr('{n} neu', { n: r.added }));
+        if (r.updated) parts.push(tr('{n} geändert', { n: r.updated }));
+        if (r.removed) parts.push(tr('{n} entfernt', { n: r.removed }));
+        if (r.offline && r.offline.length) parts.push(tr('{n} Ordner nicht erreichbar', { n: r.offline.length }));
+        if (parts.length) setNotice(`${tr('Bibliothek')}: ${parts.join(', ')}`);
       });
       events.on('library:recent', (ids) => {
         lib.recent = ids;

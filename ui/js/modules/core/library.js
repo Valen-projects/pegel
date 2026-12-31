@@ -25,6 +25,8 @@
 (function (Pegel) {
   'use strict';
 
+  const { t } = Pegel;
+
   Pegel.modules.register({
     id: 'core.library',
     type: 'core',
@@ -62,7 +64,7 @@
 
       async function call(command, args) {
         if (!available()) {
-          notice('Die Bibliothek gibt es nur in der Pegel-App (nicht in der Browser-Vorschau).');
+          notice(t('Die Bibliothek gibt es nur in der Pegel-App (nicht in der Browser-Vorschau).'));
           return;
         }
         try {
@@ -78,7 +80,7 @@
           const path = await platform.invoke('choose_folder');
           if (!path) return;
           if (lib.folders.includes(path)) {
-            notice('Dieser Ordner ist schon in der Bibliothek.');
+            notice(t('Dieser Ordner ist schon in der Bibliothek.'));
             return;
           }
           await call('library_add_folder', { path });
@@ -89,7 +91,7 @@
       events.on('cmd:library-remove-folder', (path) => call('library_remove_folder', { path }));
       events.on('cmd:library-rescan', () => call('library_rescan'));
 
-      events.on('cmd:library-play', async ({ ids, replace = false, start = null, name = 'Bibliothek' }) => {
+      events.on('cmd:library-play', async ({ ids, replace = false, start = null, name = t('Bibliothek') }) => {
         if (!available() || !Array.isArray(ids) || !ids.length) return;
         try {
           const view = await platform.invoke('playlist_add_library', {
@@ -100,7 +102,7 @@
           });
           events.emit('playlist:external', { view, replace, name });
           if (start != null && view.firstAdded != null) events.emit('cmd:play-index', view.firstAdded + start);
-          if (!replace && start == null) notice(`${view.added} Titel an die Playlist angehängt.`);
+          if (!replace && start == null) notice(t('{n} Titel an die Playlist angehängt.', { n: view.added }));
         } catch (err) {
           fail(err);
           refresh(); // z. B. wurde die Bibliothek gerade neu eingelesen

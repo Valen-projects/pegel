@@ -38,20 +38,28 @@
     desktop,
   };
 
-  modules.startAll(ctx);
-  windows.applyLayout(); // Fenster an gespeicherte bzw. Standard-Positionen setzen
-  events.emit('app:ready', ctx);
+  function start() {
+    modules.startAll(ctx);
+    windows.applyLayout(); // Fenster an gespeicherte bzw. Standard-Positionen setzen
+    events.emit('app:ready', ctx);
+  }
 
-  // Verbindung zum Rust-Kern prüfen und melden.
   if (ctx.platform && ctx.platform.available) {
+    // Dem Rust-Kern als Allererstes die Sprache mitteilen: Die Module holen sich
+    // gleich beim Start Texte von ihm (z. B. die Anleitung im Info-Fenster).
     ctx.platform
-      .invoke('core_info')
+      .invoke('set_language', { id: Pegel.i18n.language })
+      .catch((err) => console.error(`[${config.appName}] Sprache nicht übernommen:`, err))
+      .then(start)
+      // Verbindung zum Rust-Kern prüfen und melden.
+      .then(() => ctx.platform.invoke('core_info'))
       .then((info) => events.emit('core:ready', info))
       .catch((err) => {
         console.error(`[${config.appName}] Rust-Kern antwortet nicht:`, err);
         events.emit('core:missing', err);
       });
   } else {
+    start();
     events.emit('core:missing', null);
   }
 })(window.Pegel);

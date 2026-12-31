@@ -27,6 +27,8 @@
 (function (Pegel) {
   'use strict';
 
+  const { t } = Pegel;
+
   Pegel.modules.register({
     id: 'core.jellyfin',
     type: 'core',
@@ -64,7 +66,7 @@
 
       async function call(command, args) {
         if (!available()) {
-          notice('Jellyfin gibt es nur in der Pegel-App (nicht in der Browser-Vorschau).');
+          notice(t('Jellyfin gibt es nur in der Pegel-App (nicht in der Browser-Vorschau).'));
           return false;
         }
         try {
@@ -78,7 +80,7 @@
 
       events.on('cmd:jellyfin-login', async ({ server, user, password }) => {
         if (!available()) {
-          events.emit('jellyfin:login', { ok: false, error: 'Jellyfin gibt es nur in der Pegel-App.' });
+          events.emit('jellyfin:login', { ok: false, error: t('Jellyfin gibt es nur in der Pegel-App.') });
           return;
         }
         try {
@@ -105,17 +107,17 @@
         if (!Array.isArray(ids) || !ids.length) return;
         const left = ids.filter((id) => !jf.downloaded.includes(id));
         if (!left.length) {
-          notice('Schon heruntergeladen.');
+          notice(t('Schon heruntergeladen.'));
           return;
         }
         if (await call('jellyfin_download', { version: jf.version, ids: left })) {
-          notice(`${left.length} Titel zum Herunterladen vorgemerkt.`);
+          notice(t('{n} Titel zum Herunterladen vorgemerkt.', { n: left.length }));
         } else refresh();
       });
       events.on('cmd:jellyfin-delete', async (ids) => {
         if (!Array.isArray(ids) || !ids.length) return;
         if (await call('jellyfin_delete_downloads', { version: jf.version, ids })) {
-          notice(`${ids.length} Download${ids.length === 1 ? '' : 's'} gelöscht (die Titel bleiben auf dem Server).`);
+          notice(t('{n} Downloads gelöscht (die Titel bleiben auf dem Server).', { n: ids.length }));
         } else refresh();
       });
 
@@ -125,7 +127,7 @@
           const view = await platform.invoke('playlist_add_jellyfin', { version: jf.version, ids, replace, at: null });
           events.emit('playlist:external', { view, replace, name });
           if (start != null && view.firstAdded != null) events.emit('cmd:play-index', view.firstAdded + start);
-          if (!replace && start == null) notice(`${view.added} Titel an die Playlist angehängt.`);
+          if (!replace && start == null) notice(t('{n} Titel an die Playlist angehängt.', { n: view.added }));
         } catch (err) {
           fail(err);
           refresh(); // z. B. wurde die Liste gerade neu geladen
@@ -153,8 +155,8 @@
               break;
             case 'downloaded': {
               events.emit('jellyfin:download', null);
-              let text = `${ev.ok} Titel heruntergeladen.`;
-              if (ev.failed) text += ` ${ev.failed} fehlgeschlagen${ev.message ? ` – ${ev.message}` : ''}.`;
+              let text = t('{n} Titel heruntergeladen.', { n: ev.ok });
+              if (ev.failed) text += ` ${t('{n} fehlgeschlagen', { n: ev.failed })}${ev.message ? ` – ${ev.message}` : '.'}`;
               notice(text);
               refresh();
               break;

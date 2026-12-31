@@ -12,7 +12,7 @@ Name und Rechteinhaber
     Bisher Platzhalter "Die Pegel-Autoren" in:
       - Cargo.toml (workspace.package.authors)
       - ui/js/config.js (author)
-      - README.md ("Rechteinhaber")
+      - README*.md ("Rechteinhaber")
     Ohne erreichbaren Rechteinhaber kann niemand um Erlaubnis für Name/Logo fragen.
 
 [ ] Name "Pegel" endgültig festlegen.

@@ -23,7 +23,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use pegel_core::jellyfin::{self, Extra, Session};
-use pegel_core::{Location, Track};
+use pegel_core::{tr, Location, Track};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -230,18 +230,18 @@ impl Jellyfin {
 
     /// Wo ein Jellyfin-Titel herkommt: heruntergeladene Datei oder Stream.
     pub fn resolve(&self, track: &Track) -> Result<Location, String> {
-        let id = jellyfin::item_id(&track.path).ok_or("Unbekannte Quelle.")?;
+        let id = jellyfin::item_id(&track.path).ok_or_else(|| tr!("Unbekannte Quelle."))?;
         let i = self.inner.lock().map_err(|e| e.to_string())?;
         if let Some(file) = i.config.downloads.get(id).filter(|p| p.is_file()) {
             return Ok(Location::File(file.clone()));
         }
-        let s = i.config.session.clone().ok_or("Nicht mit Jellyfin verbunden – offline spielen nur heruntergeladene Titel.")?;
+        let s = i.config.session.clone().ok_or_else(|| tr!("Nicht mit Jellyfin verbunden – offline spielen nur heruntergeladene Titel."))?;
         let gain = i.by_item.get(id).and_then(|&n| i.extras[n].normalization_gain);
         drop(i);
         // Ohne Verbindung sofort melden (der Player springt dann zum nächsten
         // spielbaren, z. B. heruntergeladenen Titel) statt lange still zu "spielen".
         if !self.is_reachable(&s) {
-            return Err("Jellyfin-Server nicht erreichbar – ohne Verbindung spielen nur heruntergeladene Titel.".into());
+            return Err(tr!("Jellyfin-Server nicht erreichbar – ohne Verbindung spielen nur heruntergeladene Titel."));
         }
         Ok(Location::Stream { url: jellyfin::stream_url(&s, id), gain })
     }
@@ -301,7 +301,7 @@ pub fn start_fetch(app: &AppHandle) {
                 let _ = app.emit("jellyfin", JellyfinEvent::Loading { done, total });
             })
             .map(|items| (s, items)),
-            None => Err(jellyfin::Error("Nicht angemeldet.".into())),
+            None => Err(jellyfin::Error(tr!("Nicht angemeldet."))),
         };
         let event = match result {
             Ok((s, items)) => {
@@ -383,7 +383,7 @@ pub fn jellyfin_set_download_dir(jf: State<'_, SharedJellyfin>, path: String) ->
 
 fn item_ids(i: &Inner, version: u64, ids: &[u32]) -> Result<Vec<String>, String> {
     if i.version != version {
-        return Err("Die Jellyfin-Liste wurde gerade neu geladen – bitte noch einmal versuchen.".into());
+        return Err(tr!("Die Jellyfin-Liste wurde gerade neu geladen – bitte noch einmal versuchen."));
     }
     Ok(ids.iter().filter_map(|&n| i.extras.get(n as usize)).map(|e| e.item_id.clone()).collect())
 }
@@ -394,7 +394,7 @@ pub fn jellyfin_download(app: AppHandle, jf: State<'_, SharedJellyfin>, version:
     {
         let i = jf.inner.lock().map_err(|e| e.to_string())?;
         if i.config.download_dir.is_none() {
-            return Err("Bitte zuerst einen Download-Ordner festlegen.".into());
+            return Err(tr!("Bitte zuerst einen Download-Ordner festlegen."));
         }
         let wanted = item_ids(&i, version, &ids)?;
         let mut q = jf.queue.lock().map_err(|e| e.to_string())?;
@@ -441,7 +441,7 @@ fn start_downloads(app: &AppHandle) {
                 }
                 Err(e) => {
                     failed += 1;
-                    last_error = Some(format!("„{}“: {e}", track.title));
+                    last_error = Some(tr!("„{title}“: {e}", title = track.title, e = e));
                 }
             }
             done += 1;
@@ -495,7 +495,7 @@ pub fn playlist_add_jellyfin(
     let tracks: Vec<Track> = {
         let i = jf.inner.lock().map_err(|e| e.to_string())?;
         if i.version != version {
-            return Err("Die Jellyfin-Liste wurde gerade neu geladen – bitte noch einmal versuchen.".into());
+            return Err(tr!("Die Jellyfin-Liste wurde gerade neu geladen – bitte noch einmal versuchen."));
         }
         ids.iter().filter_map(|&n| i.tracks.get(n as usize).cloned()).collect()
     };

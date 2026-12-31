@@ -5,7 +5,8 @@
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
-use pegel_core::CoreInfo;
+use pegel_core::i18n::{self, Language};
+use pegel_core::{tr, CoreInfo};
 use serde::Deserialize;
 use tauri::State;
 
@@ -30,7 +31,7 @@ pub async fn choose_folder(app: tauri::AppHandle) -> Option<String> {
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
-            .set_title("Musikordner wählen")
+            .set_title(tr!("Musikordner wählen"))
             .blocking_pick_folder()
     })
     .await
@@ -89,14 +90,29 @@ pub fn player(state: State<'_, AppState>, action: PlayerAction) {
     }
 }
 
-/// Die README – beim Übersetzen fest ins Programm eingebaut.
-/// So bleibt sie im Info-Fenster erreichbar, auch wenn die Datei fehlt.
-const README: &str = include_str!("../../README.md");
+/// Sprache der Meldungen und Dialoge ("en", "de", "es", "fr").
+/// Die Oberfläche meldet sie bei jedem Start als Erstes.
+#[tauri::command]
+pub fn set_language(id: String) {
+    i18n::set_language(&id);
+}
 
-/// Liefert den Text der README für das Info-Fenster.
+/// Die Anleitung (README) in der eingestellten Sprache – fest ins Programm
+/// eingebaut. So bleibt sie im Info-Fenster erreichbar, auch wenn die Datei fehlt.
 #[tauri::command]
 pub fn readme_text() -> &'static str {
-    README
+    match i18n::language() {
+        Language::English => include_str!("../../README.md"),
+        Language::German => include_str!("../../README.de.md"),
+        Language::Spanish => include_str!("../../README.es.md"),
+        Language::French => include_str!("../../README.fr.md"),
+    }
+}
+
+/// Nach dem Neuladen der Oberfläche: Titel, Zustand und Stelle noch einmal melden.
+#[tauri::command]
+pub fn player_announce(state: State<'_, AppState>) {
+    state.player.announce();
 }
 
 /// Öffnet einen Web-Link im normalen Browser.
@@ -106,7 +122,7 @@ pub fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
 
     if !(url.starts_with("https://") || url.starts_with("http://")) {
-        return Err("Es werden nur Web-Links (http/https) geöffnet.".into());
+        return Err(tr!("Es werden nur Web-Links (http/https) geöffnet."));
     }
     app.opener()
         .open_url(url, None::<&str>)

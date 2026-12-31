@@ -16,6 +16,7 @@
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
+use pegel_core::tr;
 use serde::Serialize;
 use tauri::{AppHandle, Url};
 use tauri_plugin_updater::UpdaterExt;
@@ -89,10 +90,10 @@ pub async fn update_check(app: AppHandle) -> Result<Option<UpdateInfo>, String> 
 #[tauri::command]
 pub async fn update_install(app: AppHandle) -> Result<(), String> {
     if !active() {
-        return Err("Updates sind ausgeschaltet.".into());
+        return Err(tr!("Updates sind ausgeschaltet."));
     }
     let Some(update) = updater(&app)?.check().await.map_err(|e| e.to_string())? else {
-        return Err("Keine neuere Version gefunden.".into());
+        return Err(tr!("Keine neuere Version gefunden."));
     };
     update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
     crate::freeze_before_exit(&app);

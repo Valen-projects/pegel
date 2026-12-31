@@ -20,6 +20,8 @@ pub struct AppState {
     pub scanning: AtomicBool,
     /// Während des Einlesens geänderte Ordner → danach gleich noch einmal.
     pub rescan: AtomicBool,
+    /// Playlist vom letzten Mal schon wiederhergestellt? (Nur einmal je Programmstart.)
+    pub restored: AtomicBool,
     /// Datenordner von Pegel (dort liegen Playlist und Bibliothek).
     pub data_dir: PathBuf,
 }
@@ -32,6 +34,7 @@ impl AppState {
             library: Mutex::new(Library::open(&data_dir)),
             scanning: AtomicBool::new(false),
             rescan: AtomicBool::new(false),
+            restored: AtomicBool::new(false),
             data_dir,
         }
     }

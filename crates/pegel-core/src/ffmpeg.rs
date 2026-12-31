@@ -24,13 +24,12 @@ use rodio::source::SeekError;
 use rodio::{ChannelCount, SampleRate, Source};
 use serde::Deserialize;
 
+use crate::i18n::t;
 use crate::tags::TrackInfo;
+use crate::tr;
 
 /// Diese Endungen spielt Pegel über FFmpeg ab.
 pub const EXTENSIONS: &[&str] = &["opus", "wma"];
-
-/// Hinweis, wenn FFmpeg fehlt.
-pub const MISSING: &str = "Für dieses Format wird FFmpeg benötigt (Paket „ffmpeg“ installieren).";
 
 /// FFmpeg-Programm (`ffmpeg` oder `ffprobe`) als Befehl.
 ///
@@ -103,7 +102,7 @@ pub struct StreamInfo {
 }
 
 fn start_error(e: std::io::Error) -> String {
-    if e.kind() == std::io::ErrorKind::NotFound { MISSING.to_string() } else { format!("FFmpeg nicht startbar ({e})") }
+    if e.kind() == std::io::ErrorKind::NotFound { tr!("Für dieses Format wird FFmpeg benötigt (Paket „ffmpeg“ installieren).") } else { tr!("FFmpeg nicht startbar ({e})", e = e) }
 }
 
 // --- Netzadressen -------------------------------------------------------------
@@ -137,7 +136,7 @@ fn version_supports_options(text: &str) -> bool {
 
 fn url_list(url: &str, duration: Option<f64>, options: bool) -> Result<String, String> {
     if !(url.starts_with("http://") || url.starts_with("https://")) || url.chars().any(char::is_control) {
-        return Err("Ungültige Server-Adresse.".into());
+        return Err(tr!("Ungültige Server-Adresse."));
     }
     let mut list = format!("ffconcat version 1.0\nfile '{}'\n", url.replace('\'', "'\\''"));
     if options {
@@ -188,9 +187,9 @@ fn probe_url(url: &str, duration: Option<f64>) -> Result<Probe, String> {
 fn probe_result(out: std::process::Output) -> Result<Probe, String> {
     if !out.status.success() {
         let msg = String::from_utf8_lossy(&out.stderr);
-        return Err(format!("Format nicht abspielbar ({})", msg.lines().next().unwrap_or("unbekannt").trim()));
+        return Err(tr!("Format nicht abspielbar ({e})", e = msg.lines().next().unwrap_or(t("unbekannt")).trim()));
     }
-    serde_json::from_slice(&out.stdout).map_err(|e| format!("FFmpeg-Antwort unlesbar ({e})"))
+    serde_json::from_slice(&out.stdout).map_err(|e| tr!("FFmpeg-Antwort unlesbar ({e})", e = e))
 }
 
 fn num<T: std::str::FromStr>(s: &Option<String>) -> Option<T> {
@@ -317,7 +316,7 @@ impl FfmpegSource {
         if let Some(list) = list {
             send_list(&mut child, &list);
         }
-        let stdout = child.stdout.take().ok_or("FFmpeg ohne Ausgabe")?;
+        let stdout = child.stdout.take().ok_or_else(|| tr!("FFmpeg ohne Ausgabe"))?;
         self.reader = Some(BufReader::with_capacity(64 * 1024, stdout));
         self.child = Some(child);
         Ok(())

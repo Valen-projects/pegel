@@ -9,8 +9,9 @@
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 
-use pegel_core::{load_paths, playlist, SortKey, Track};
+use pegel_core::{load_paths, playlist, tr, SortKey, Track};
 use serde::Serialize;
 use tauri::State;
 use tauri_plugin_dialog::DialogExt;
@@ -38,6 +39,9 @@ pub struct PlaylistView {
     pub missing: usize,
     /// Beim Start: Wurde eine gespeicherte Playlist gefunden?
     pub restored: bool,
+    /// Nur die Oberfläche wurde neu geladen (Sprachwechsel, Absturz der
+    /// Anzeige). Die Wiedergabe läuft weiter wie zuvor.
+    pub running: bool,
 }
 
 impl AppState {
@@ -100,7 +104,7 @@ async fn load_mixed(paths: Vec<PathBuf>, jf: SharedJellyfin) -> Result<pegel_cor
                 flush(&mut local, &mut report);
                 // Unbekannt (z. B. Liste noch nicht geladen): Platzhalter, spielt trotzdem.
                 let track = jf.track_for(&p).unwrap_or_else(|| Track {
-                    title: "Jellyfin-Titel".into(),
+                    title: tr!("Jellyfin-Titel"),
                     format: "Jellyfin".into(),
                     path: p.clone(),
                     ..Default::default()
@@ -120,8 +124,15 @@ async fn load_mixed(paths: Vec<PathBuf>, jf: SharedJellyfin) -> Result<pegel_cor
 /// Beim Start: zuletzt benutzte Playlist wiederherstellen.
 #[tauri::command]
 pub async fn playlist_restore(state: State<'_, AppState>, jf: State<'_, SharedJellyfin>) -> Result<PlaylistView, String> {
+    // Die Oberfläche hat sich neu geladen: Die Liste ist schon da, und die
+    // Musik soll nicht stehen bleiben.
+    if state.restored.load(Ordering::Acquire) {
+        let tracks = state.playlist.lock().map_err(|e| e.to_string())?.tracks().to_vec();
+        return Ok(PlaylistView { restored: !tracks.is_empty(), running: true, tracks, ..Default::default() });
+    }
     let file = state.session_file();
     let Ok(text) = std::fs::read_to_string(&file) else {
+        state.restored.store(true, Ordering::Release);
         return Ok(PlaylistView::default()); // noch nie gespeichert
     };
     let paths = playlist::parse_m3u(&text, file.parent().unwrap_or(Path::new("/")));
@@ -135,7 +146,9 @@ pub async fn playlist_restore(state: State<'_, AppState>, jf: State<'_, SharedJe
         restored: true,
         ..Default::default()
     };
-    Ok(state.commit(&list, true, view))
+    let view = state.commit(&list, true, view);
+    state.restored.store(true, Ordering::Release);
+    Ok(view)
 }
 
 /// Dateien und/oder Ordner hinzufügen. `replace`: Liste ersetzen (Wiedergabe
@@ -170,12 +183,12 @@ pub async fn playlist_add(
 #[tauri::command]
 pub async fn playlist_open_file(state: State<'_, AppState>, jf: State<'_, SharedJellyfin>, path: String) -> Result<PlaylistView, String> {
     let path = PathBuf::from(path);
-    let text = std::fs::read(&path).map_err(|e| format!("Datei nicht lesbar ({e})"))?;
+    let text = std::fs::read(&path).map_err(|e| tr!("Datei nicht lesbar ({e})", e = e))?;
     // Ältere .m3u-Dateien sind manchmal nicht UTF-8 – dann so gut es geht lesen.
     let text = String::from_utf8_lossy(&text);
     let entries = playlist::parse_m3u(&text, path.parent().unwrap_or(Path::new("/")));
     if entries.is_empty() {
-        return Err("In der Datei stehen keine Titel.".into());
+        return Err(tr!("In der Datei stehen keine Titel."));
     }
     let report = load_mixed(entries, jf.inner().clone()).await?;
     let mut list = state.playlist.lock().map_err(|e| e.to_string())?;
@@ -198,7 +211,7 @@ pub fn playlist_save_file(state: State<'_, AppState>, path: String) -> Result<()
         path.set_extension("m3u8");
     }
     let list = state.playlist.lock().map_err(|e| e.to_string())?;
-    std::fs::write(&path, playlist::to_m3u(list.tracks())).map_err(|e| format!("Speichern nicht möglich ({e})"))
+    std::fs::write(&path, playlist::to_m3u(list.tracks())).map_err(|e| tr!("Speichern nicht möglich ({e})", e = e))
 }
 
 #[tauri::command]
@@ -248,8 +261,8 @@ pub async fn choose_files(app: tauri::AppHandle) -> Vec<String> {
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
-            .set_title("Musikdateien hinzufügen")
-            .add_filter("Musik (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA)", MUSIC_EXTENSIONS)
+            .set_title(tr!("Musikdateien hinzufügen"))
+            .add_filter(tr!("Musik (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA)"), MUSIC_EXTENSIONS)
             .blocking_pick_files()
     })
     .await
@@ -269,8 +282,8 @@ pub async fn choose_playlist_file(app: tauri::AppHandle) -> Option<String> {
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
-            .set_title("Playlist öffnen")
-            .add_filter("Playlist (M3U)", PLAYLIST_EXTENSIONS)
+            .set_title(tr!("Playlist öffnen"))
+            .add_filter(tr!("Playlist (M3U)"), PLAYLIST_EXTENSIONS)
             .blocking_pick_file()
     })
     .await
@@ -285,9 +298,9 @@ pub async fn choose_playlist_save(app: tauri::AppHandle) -> Option<String> {
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
-            .set_title("Playlist speichern")
+            .set_title(tr!("Playlist speichern"))
             .set_file_name("Playlist.m3u8")
-            .add_filter("Playlist (M3U)", PLAYLIST_EXTENSIONS)
+            .add_filter(tr!("Playlist (M3U)"), PLAYLIST_EXTENSIONS)
             .blocking_save_file()
     })
     .await

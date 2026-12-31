@@ -18,36 +18,47 @@
 (function (Pegel) {
   'use strict';
 
+  const { t } = Pegel;
+
   // Standard-Frequenzen nach ISO, wie bei vielen 10-Band-Equalizern.
   const BANDS = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
   const BAND_NAMES = ['31 Hz', '62 Hz', '125 Hz', '250 Hz', '500 Hz', '1 kHz', '2 kHz', '4 kHz', '8 kHz', '16 kHz'];
   const MAX_DB = 12;
+  // Gespeichert wird immer der deutsche Name, angezeigt der übersetzte (label).
+  // So bleibt die Wahl erhalten, wenn man die Sprache wechselt.
   const FLAT = 'Flach';
   const CUSTOM = 'Eigene Einstellung';
 
   // Fertige Klangbilder. Die Vorverstärkung ist jeweils so gesenkt, dass
   // starke Anhebungen nicht übersteuern.
   const PRESETS = [
-    { name: FLAT, preamp: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
-    { name: 'Rock', preamp: -4, bands: [5, 4, 3, 1, -1, -1, 1, 3, 4, 5] },
-    { name: 'Pop', preamp: -4, bands: [-1, 0, 2, 4, 5, 4, 2, 0, -1, -1] },
-    { name: 'Jazz', preamp: -2, bands: [3, 2, 1, 2, -1, -1, 0, 1, 2, 3] },
-    { name: 'Klassik', preamp: 0, bands: [0, 0, 0, 0, 0, 0, -2, -3, -3, -5] },
-    { name: 'Elektronisch', preamp: -5, bands: [6, 5, 2, 0, -2, -1, 1, 2, 4, 5] },
-    { name: 'Hip-Hop', preamp: -5, bands: [6, 5, 2, 3, -1, -1, 1, 0, 2, 3] },
-    { name: 'Mehr Bass', preamp: -6, bands: [8, 7, 5, 2, 0, 0, 0, 0, 0, 0] },
-    { name: 'Mehr Höhen', preamp: -5, bands: [0, 0, 0, 0, 0, 1, 3, 5, 6, 7] },
-    { name: 'Leise hören', preamp: -4, bands: [6, 4, 2, 0, -1, 0, 0, 1, 3, 5] },
-    { name: 'Kopfhörer', preamp: -2, bands: [3, 2, 0, -1, -1, 0, 1, 2, 3, 2] },
-    { name: 'Kleine Lautsprecher', preamp: -3, bands: [-4, -2, 1, 3, 3, 2, 1, 2, 3, 4] },
-    { name: 'Sprache & Podcast', preamp: -3, bands: [-6, -4, -1, 1, 3, 4, 3, 1, -1, -3] },
+    { name: FLAT, label: t('Flach'), preamp: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+    { name: 'Rock', label: t('Rock'), preamp: -4, bands: [5, 4, 3, 1, -1, -1, 1, 3, 4, 5] },
+    { name: 'Pop', label: t('Pop'), preamp: -4, bands: [-1, 0, 2, 4, 5, 4, 2, 0, -1, -1] },
+    { name: 'Jazz', label: t('Jazz'), preamp: -2, bands: [3, 2, 1, 2, -1, -1, 0, 1, 2, 3] },
+    { name: 'Klassik', label: t('Klassik'), preamp: 0, bands: [0, 0, 0, 0, 0, 0, -2, -3, -3, -5] },
+    { name: 'Elektronisch', label: t('Elektronisch'), preamp: -5, bands: [6, 5, 2, 0, -2, -1, 1, 2, 4, 5] },
+    { name: 'Hip-Hop', label: t('Hip-Hop'), preamp: -5, bands: [6, 5, 2, 3, -1, -1, 1, 0, 2, 3] },
+    { name: 'Mehr Bass', label: t('Mehr Bass'), preamp: -6, bands: [8, 7, 5, 2, 0, 0, 0, 0, 0, 0] },
+    { name: 'Mehr Höhen', label: t('Mehr Höhen'), preamp: -5, bands: [0, 0, 0, 0, 0, 1, 3, 5, 6, 7] },
+    { name: 'Leise hören', label: t('Leise hören'), preamp: -4, bands: [6, 4, 2, 0, -1, 0, 0, 1, 3, 5] },
+    { name: 'Kopfhörer', label: t('Kopfhörer'), preamp: -2, bands: [3, 2, 0, -1, -1, 0, 1, 2, 3, 2] },
+    { name: 'Kleine Lautsprecher', label: t('Kleine Lautsprecher'), preamp: -3, bands: [-4, -2, 1, 3, 3, 2, 1, 2, 3, 4] },
+    { name: 'Sprache & Podcast', label: t('Sprache & Podcast'), preamp: -3, bands: [-6, -4, -1, 1, 3, 4, 3, 1, -1, -3] },
   ];
 
   const clampDb = (v) => {
     v = Number(v);
     return Number.isFinite(v) ? Math.min(MAX_DB, Math.max(-MAX_DB, Math.round(v * 2) / 2)) : 0;
   };
-  const formatDb = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${String(Math.abs(v)).replace('.', ',')} dB`;
+  const DECIMAL = (0.5).toLocaleString(Pegel.i18n.language).charAt(1);
+  const formatDb = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${String(Math.abs(v)).replace('.', DECIMAL)} dB`;
+  /** Anzeigename einer Voreinstellung (eigene heißen, wie der Nutzer sie nennt). */
+  const presetLabel = (name) => {
+    if (name === CUSTOM) return t('Eigene Einstellung');
+    const p = PRESETS.find((x) => x.name === name);
+    return p ? p.label : name;
+  };
   const sameValues = (a, b) => a.preamp === b.preamp && a.bands.every((v, i) => v === b.bands[i]);
 
   Pegel.modules.register({
@@ -60,7 +71,7 @@
 
       const win = windows.create({
         id: 'equalizer',
-        title: 'Equalizer',
+        title: t('Equalizer'),
         className: 'pg-equalizer',
         resizable: true, // größer = längere Regler
         minWidth: 360,
@@ -77,12 +88,12 @@
       win.body.innerHTML = `
         <div class="pg-eq-top">
           <button class="pg-btn pg-btn-mini" type="button" data-ref="power" aria-pressed="false"
-                  title="Equalizer ein-/ausschalten">AN</button>
-          <button class="pg-btn pg-btn-mini" type="button" data-ref="presetBtn" aria-haspopup="menu" aria-expanded="false">Voreinstellungen ▾</button>
+                  title="${t('Equalizer ein-/ausschalten')}">${t('AN')}</button>
+          <button class="pg-btn pg-btn-mini" type="button" data-ref="presetBtn" aria-haspopup="menu" aria-expanded="false">${t('Voreinstellungen')} ▾</button>
           <span class="pg-eq-name" data-ref="name" aria-live="polite"></span>
         </div>
         <div class="pg-eq-panel" data-ref="panel">
-          ${slider('pre', 'Vorv.', 'Vorverstärkung')}
+          ${slider('pre', t('Vorv.'), t('Vorverstärkung'))}
           <div class="pg-eq-scale" aria-hidden="true"><span>+12</span><span>0 dB</span><span>−12</span></div>
           <div class="pg-eq-bands">
             ${BANDS.map((b, i) => slider(i, b, BAND_NAMES[i])).join('')}
@@ -126,16 +137,16 @@
 
       function render() {
         refs.power.setAttribute('aria-pressed', String(state.enabled));
-        refs.power.textContent = state.enabled ? 'AN' : 'AUS';
+        refs.power.textContent = state.enabled ? t('AN') : t('AUS');
         win.root.classList.toggle('is-eq-off', !state.enabled);
         preSlider.value = state.preamp;
         bandSliders.forEach((s, i) => (s.value = state.bands[i]));
         sliders.forEach((s) => {
           const v = Number(s.value);
-          s.title = `${s.getAttribute('aria-label')}: ${formatDb(v)} (Doppelklick = 0)`;
+          s.title = `${s.getAttribute('aria-label')}: ${formatDb(v)} (${t('Doppelklick = 0')})`;
           s.setAttribute('aria-valuetext', formatDb(v));
         });
-        if (!readoutTimer) refs.name.textContent = state.preset;
+        if (!readoutTimer) refs.name.textContent = presetLabel(state.preset);
       }
 
       /** Zeigt kurz den Wert des gerade bewegten Reglers an. */
@@ -144,7 +155,7 @@
         clearTimeout(readoutTimer);
         readoutTimer = setTimeout(() => {
           readoutTimer = 0;
-          refs.name.textContent = state.preset;
+          refs.name.textContent = presetLabel(state.preset);
         }, 1200);
       }
 
@@ -204,14 +215,14 @@
 
       /** Einträge für das Aufklapp-Menü "Voreinstellungen". */
       function menuItems() {
-        const pick = (p) => ({ label: p.name, checked: state.preset === p.name, onSelect: () => choosePreset(p) });
+        const pick = (p) => ({ label: p.label || p.name, checked: state.preset === p.name, onSelect: () => choosePreset(p) });
         const items = [
-          { label: 'Klangbilder', submenu: PRESETS.map(pick) },
-          { label: 'Eigene', submenu: customPresets.length ? customPresets.map(pick) : [{ note: 'Noch keine gespeichert.' }] },
+          { label: t('Klangbilder'), submenu: PRESETS.map(pick) },
+          { label: t('Eigene'), submenu: customPresets.length ? customPresets.map(pick) : [{ note: t('Noch keine gespeichert.') }] },
         ];
         if (customPresets.length) {
           items.push({
-            label: 'Eigene löschen',
+            label: t('Eigene löschen'),
             submenu: customPresets.map((p) => ({
               label: p.name,
               onSelect: () => {
@@ -225,12 +236,12 @@
         }
         items.push(
           { separator: true },
-          { note: 'Aktuelle Einstellung speichern:' },
+          { note: t('Aktuelle Einstellung speichern:') },
           {
             input: {
-              placeholder: 'Name',
+              placeholder: t('Name'),
               value: state.preset !== CUSTOM && !PRESETS.some((p) => p.name === state.preset) ? state.preset : '',
-              button: 'Speichern',
+              button: t('Speichern'),
               onSubmit: savePreset,
             },
           }
@@ -241,7 +252,8 @@
       /** Speichern unter einem Namen. Gibt bei Problemen einen Hinweis zurück. */
       function savePreset(text) {
         const name = text.trim().slice(0, 40);
-        if (PRESETS.some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'Diesen Namen hat schon ein fertiges Klangbild.';
+        const taken = [CUSTOM, ...PRESETS.flatMap((p) => [p.name, p.label])];
+        if (taken.some((n) => n.toLowerCase() === name.toLowerCase())) return t('Diesen Namen hat schon ein fertiges Klangbild.');
         const entry = { name, preamp: state.preamp, bands: state.bands.slice() };
         const idx = customPresets.findIndex((c) => c.name.toLowerCase() === name.toLowerCase());
         if (idx >= 0) customPresets[idx] = entry; // gleicher Name = überschreiben

@@ -20,15 +20,17 @@
 (function (Pegel) {
   'use strict';
 
+  const { t, i18n } = Pegel;
+
   /** Mitgelieferte Skins – alle eigene Pegel-Designs. */
   const BUILTIN = [
-    { id: 'graphit', name: 'Graphit (Standard)', file: null },
+    { id: 'graphit', name: t('Graphit (Standard)'), file: null },
     { id: 'phosphor', name: 'Phosphor', file: 'css/skins/phosphor.css' },
-    { id: 'kassette', name: 'Kassette', file: 'css/skins/kassette.css' },
-    { id: 'polar', name: 'Polar (hell)', file: 'css/skins/polar.css' },
+    { id: 'kassette', name: t('Kassette'), file: 'css/skins/kassette.css' },
+    { id: 'polar', name: t('Polar (hell)'), file: 'css/skins/polar.css' },
     { id: 'neon', name: 'Neon', file: 'css/skins/neon.css' },
-    { id: 'tiefsee', name: 'Tiefsee', file: 'css/skins/tiefsee.css' },
-    { id: 'kontrast', name: 'Hoher Kontrast', file: 'css/skins/kontrast.css' },
+    { id: 'tiefsee', name: t('Tiefsee'), file: 'css/skins/tiefsee.css' },
+    { id: 'kontrast', name: t('Hoher Kontrast'), file: 'css/skins/kontrast.css' },
   ];
   const DEFAULT_ID = 'graphit';
 
@@ -104,10 +106,10 @@
 
       // --- Menü (Aufklapp-Menü mit Untermenüs, kernel/menu.js) -------------------
       const WINDOW_ITEMS = [
-        ['playlist', 'Playlist'],
-        ['equalizer', 'Equalizer'],
-        ['library', 'Bibliothek'],
-        ['info', 'Info & Anleitung'],
+        ['playlist', t('Playlist')],
+        ['equalizer', t('Equalizer')],
+        ['library', t('Bibliothek')],
+        ['info', t('Info & Anleitung')],
       ];
 
       /** Knopf, unter dem das Menü aufgeht (klassisch: Knopf oben links in der Titelleiste). */
@@ -127,10 +129,10 @@
         const updates = Pegel.modules.get('general.updates');
         const update = updates && updates.pending();
         const items = [
-          update && { label: `Update auf Version ${update.version} installieren`, onSelect: () => updates.install() },
+          update && { label: t('Update auf Version {version} installieren', { version: update.version }), onSelect: () => updates.install() },
           update && { separator: true },
           {
-            label: 'Fenster',
+            label: t('Fenster'),
             submenu: WINDOW_ITEMS.map(([id, label]) => ({
               label,
               checked: windows.isVisible(id),
@@ -138,32 +140,32 @@
             })),
           },
           { separator: true },
-          { label: 'Pegel-Skins', submenu: BUILTIN.map(skinItem) },
+          { label: t('Pegel-Skins'), submenu: BUILTIN.map(skinItem) },
           {
-            label: 'Eigene Skins',
+            label: t('Eigene Skins'),
             submenu: [
               ...own.map(skinItem),
-              own.length ? null : { note: available() ? 'Noch keine. Im Skin-Ordner liegt eine Vorlage zum Kopieren und Anpassen.' : 'Eigene Skins gibt es nur in der Pegel-App.' },
+              own.length ? null : { note: available() ? t('Noch keine. Im Skin-Ordner liegt eine Vorlage zum Kopieren und Anpassen.') : t('Eigene Skins gibt es nur in der Pegel-App.') },
               { separator: true },
-              { label: 'Skin-Ordner öffnen …', disabled: !available(), onSelect: openFolder },
-              { label: 'Neu laden', disabled: !available(), onSelect: reloadUser },
+              { label: t('Skin-Ordner öffnen …'), disabled: !available(), onSelect: openFolder },
+              { label: t('Neu laden'), disabled: !available(), onSelect: reloadUser },
             ],
           },
           {
-            label: 'Klassische Skins (.wsz)',
+            label: t('Klassische Skins (.wsz)'),
             submenu: [
               ...classic.map(skinItem),
-              classic.length ? null : { note: 'Noch keine eingefügt.' },
+              classic.length ? null : { note: t('Noch keine eingefügt.') },
               { separator: true },
-              { label: 'Klassischen Skin einfügen …', disabled: !available(), onSelect: () => importClassic() },
-              { note: 'Pegel liefert keine klassischen Skins mit. Eigene .wsz-Dateien hier einfügen oder ins Pegel-Fenster ziehen.' },
+              { label: t('Klassischen Skin einfügen …'), disabled: !available(), onSelect: () => importClassic() },
+              { note: t('Pegel liefert keine klassischen Skins mit. Eigene .wsz-Dateien hier einfügen oder ins Pegel-Fenster ziehen.') },
             ],
           },
         ];
         if (isClassic) {
           const scale = classicModule() ? classicModule().scale() : 2;
           items.push({
-            label: 'Größe',
+            label: t('Größe'),
             submenu: [1, 2, 3].map((n) => ({
               label: `${n}×`,
               checked: n === scale,
@@ -171,44 +173,52 @@
             })),
           });
         }
+        items.push({ separator: true }, {
+          label: t('Sprache'),
+          submenu: i18n.languages.map(({ id, name }) => ({
+            label: name,
+            checked: id === i18n.language,
+            onSelect: () => i18n.setLanguage(id),
+          })),
+        });
         const media = Pegel.modules.get('general.media-keys');
         const pl = Pegel.modules.get('core.playlist');
         const player = Pegel.modules.get('core.player');
         if (media && media.available()) {
-          items.push({ separator: true }, {
-            label: 'Einstellungen',
+          items.push({
+            label: t('Einstellungen'),
             submenu: [
               pl && {
-                label: 'Beim Start an der letzten Stelle fortsetzen',
+                label: t('Beim Start an der letzten Stelle fortsetzen'),
                 checked: pl.resumeOnStart(),
                 onSelect: () => pl.setResumeOnStart(!pl.resumeOnStart()),
               },
               {
-                label: 'Pausieren, wenn ein anderes Programm abspielt',
+                label: t('Pausieren, wenn ein anderes Programm abspielt'),
                 checked: media.autoPause(),
                 onSelect: () => media.setAutoPause(!media.autoPause()),
               },
-              { note: 'Z. B. ein Video im Browser. Ist es aus oder angehalten, spielt Pegel weiter.' },
+              { note: t('Z. B. ein Video im Browser. Ist es aus oder angehalten, spielt Pegel weiter.') },
               updates && updates.supported() && {
-                label: 'Beim Start nach Updates suchen',
+                label: t('Beim Start nach Updates suchen'),
                 checked: updates.searching(),
                 onSelect: () => updates.setSearching(!updates.searching()),
               },
               player && { separator: true },
               player && {
-                label: 'Gleiche Lautstärke',
+                label: t('Gleiche Lautstärke'),
                 submenu: () => [
                   ...[
-                    ['auto', 'Automatisch'],
-                    ['track', 'Jeder Titel gleich laut'],
-                    ['album', 'Jedes Album gleich laut'],
-                    ['off', 'Aus'],
+                    ['auto', t('Automatisch')],
+                    ['track', t('Jeder Titel gleich laut')],
+                    ['album', t('Jedes Album gleich laut')],
+                    ['off', t('Aus')],
                   ].map(([mode, label]) => ({
                     label,
                     checked: player.getReplayGain() === mode,
                     onSelect: () => player.setReplayGain(mode),
                   })),
-                  { note: 'Nutzt die ReplayGain-Angaben in den Musikdateien. Automatisch: ganze Alben bleiben in sich stimmig, bei Zufall gilt jeder Titel für sich.' },
+                  { note: t('Nutzt die ReplayGain-Angaben in den Musikdateien. Automatisch: ganze Alben bleiben in sich stimmig, bei Zufall gilt jeder Titel für sich.') },
                 ],
               },
             ],
@@ -233,9 +243,9 @@
           await loadUserSkins();
           if (report.imported.length) {
             apply(report.imported[0]);
-            events.emit('playlist:notice', { message: `Skin eingefügt: ${(userSkins.find((s) => s.id === report.imported[0]) || {}).name || ''}` });
+            events.emit('playlist:notice', { message: t('Skin eingefügt: {name}', { name: (userSkins.find((s) => s.id === report.imported[0]) || {}).name || '' }) });
           }
-          if (report.errors.length) events.emit('playlist:notice', { message: `Kein Skin: ${report.errors.join('; ')}` });
+          if (report.errors.length) events.emit('playlist:notice', { message: t('Kein Skin: {e}', { e: report.errors.join('; ') }) });
         } catch (err) {
           console.error('[Pegel] Skin einfügen:', err);
         }

@@ -14,6 +14,8 @@
 (function (Pegel) {
   'use strict';
 
+  const { t } = Pegel;
+
   /** Letzter Teil eines Pfads, z. B. "/home/x/Musik/Rock" → "Rock". */
   function folderName(path) {
     const parts = String(path).split(/[\\/]+/).filter(Boolean);
@@ -31,7 +33,7 @@
       function needsApp() {
         if (platform && platform.available) return false;
         events.emit('source:error', {
-          message: 'Musik öffnen geht nur in der Pegel-App (nicht in der Browser-Vorschau).',
+          message: t('Musik öffnen geht nur in der Pegel-App (nicht in der Browser-Vorschau).'),
         });
         return true;
       }

@@ -16,7 +16,7 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["German", "English"],
+        "languages": ["English", "German", "Spanish", "French"],
         "displayLanguageSelector": false,
         "installerIcon": "icons/icon.ico"
       }

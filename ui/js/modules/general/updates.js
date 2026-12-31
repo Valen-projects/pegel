@@ -11,6 +11,8 @@
 (function (Pegel) {
   'use strict';
 
+  const { t } = Pegel;
+
   /** So lange nach dem Start warten (Pegel soll erst in Ruhe hochfahren). */
   const CHECK_DELAY_MS = 5000;
 
@@ -37,18 +39,18 @@
           console.warn('[Pegel] Nach Updates suchen fehlgeschlagen:', err);
           update = null;
         }
-        if (update) notice(`Neue Version ${update.version} verfügbar – Menü → Update installieren`);
+        if (update) notice(t('Neue Version {version} verfügbar – Menü → Update installieren', { version: update.version }));
       }
 
       async function install() {
         if (!update || installing) return;
         installing = true;
-        notice(`Update auf Version ${update.version} wird geladen …`);
+        notice(t('Update auf Version {version} wird geladen …', { version: update.version }));
         try {
           await platform.invoke('update_install'); // startet Pegel danach neu
         } catch (err) {
           installing = false;
-          notice(`Update fehlgeschlagen: ${err}`);
+          notice(t('Update fehlgeschlagen: {e}', { e: err }));
         }
       }
 

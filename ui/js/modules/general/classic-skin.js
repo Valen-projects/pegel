@@ -23,6 +23,8 @@
 (function (Pegel) {
   'use strict';
 
+  const { t: tr } = Pegel;
+
   const W = 275; // Player-Breite im Original
   const BODY_H = 102; // Höhe unter der Titelleiste (116 − 14)
   const TITLE_H = 14;
@@ -258,19 +260,19 @@
           <span class="pg-cl-khz"></span>
           <span class="pg-cl-mono"></span>
           <span class="pg-cl-stereo"></span>
-          <span class="pg-cl-volume" title="Lautstärke"><span class="pg-cl-abs pg-cl-thumb"></span></span>
-          <span class="pg-cl-balance" title="Balance links/rechts (Doppelklick: Mitte)"><span class="pg-cl-abs pg-cl-thumb"></span></span>
-          <button type="button" class="pg-cl-eq" data-window="equalizer" aria-pressed="false" title="Equalizer"></button>
-          <button type="button" class="pg-cl-pl" data-window="playlist" aria-pressed="false" title="Playlist"></button>
-          <span class="pg-cl-pos" title="Position"><span class="pg-cl-abs pg-cl-thumb"></span></span>
-          <button type="button" class="pg-cl-btn-prev" data-cmd="prev" aria-label="Zurück"></button>
+          <span class="pg-cl-volume" title="${tr('Lautstärke')}"><span class="pg-cl-abs pg-cl-thumb"></span></span>
+          <span class="pg-cl-balance" title="${tr('Balance links/rechts (Doppelklick: Mitte)')}"><span class="pg-cl-abs pg-cl-thumb"></span></span>
+          <button type="button" class="pg-cl-eq" data-window="equalizer" aria-pressed="false" title="${tr('Equalizer')}"></button>
+          <button type="button" class="pg-cl-pl" data-window="playlist" aria-pressed="false" title="${tr('Playlist')}"></button>
+          <span class="pg-cl-pos" title="${tr('Position im Titel')}"><span class="pg-cl-abs pg-cl-thumb"></span></span>
+          <button type="button" class="pg-cl-btn-prev" data-cmd="prev" aria-label="${tr('Zurück')}"></button>
           <button type="button" class="pg-cl-btn-play" data-cmd="play" aria-label="Play"></button>
           <button type="button" class="pg-cl-btn-pause" data-cmd="pause" aria-label="Pause"></button>
           <button type="button" class="pg-cl-btn-stop" data-cmd="stop" aria-label="Stop"></button>
-          <button type="button" class="pg-cl-btn-next" data-cmd="next" aria-label="Vor"></button>
-          <button type="button" class="pg-cl-btn-eject" data-cmd="open-folder" aria-label="Musikordner öffnen" title="Musikordner öffnen"></button>
-          <button type="button" class="pg-cl-shuffle" data-cmd="toggle-shuffle" aria-pressed="false" title="Zufall"></button>
-          <button type="button" class="pg-cl-repeat" data-cmd="toggle-repeat" aria-pressed="false" title="Wiederholen"></button>
+          <button type="button" class="pg-cl-btn-next" data-cmd="next" aria-label="${tr('Vor')}"></button>
+          <button type="button" class="pg-cl-btn-eject" data-cmd="open-folder" aria-label="${tr('Musikordner öffnen')}" title="${tr('Musikordner öffnen')}"></button>
+          <button type="button" class="pg-cl-shuffle" data-cmd="toggle-shuffle" aria-pressed="false" title="${tr('Zufall')}"></button>
+          <button type="button" class="pg-cl-repeat" data-cmd="toggle-repeat" aria-pressed="false" title="${tr('Wiederholen')}"></button>
         `;
         const q = (s) => main.querySelector(s);
         el = {
@@ -414,7 +416,7 @@
         if (!el) return;
         el.shuffle.setAttribute('aria-pressed', String(Boolean(st.shuffle)));
         el.repeat.setAttribute('aria-pressed', String(st.repeat && st.repeat !== 'off'));
-        el.repeat.title = st.repeat === 'one' ? 'Wiederholen: dieser Titel' : st.repeat === 'all' ? 'Wiederholen: ganze Playlist' : 'Wiederholen: aus';
+        el.repeat.title = st.repeat === 'one' ? tr('Wiederholen: dieser Titel') : st.repeat === 'all' ? tr('Wiederholen: ganze Playlist') : tr('Wiederholen: aus');
       }
 
       function renderWindows() {
@@ -536,8 +538,8 @@
           opt.type = 'button';
           opt.className = 'pg-cl-options';
           opt.dataset.cmd = 'skin-menu';
-          opt.title = 'Skin wählen';
-          opt.setAttribute('aria-label', 'Skin wählen');
+          opt.title = tr('Menü: Skins, Sprache, Einstellungen');
+          opt.setAttribute('aria-label', tr('Menü: Skins, Sprache, Einstellungen'));
           win.querySelector('.pg-titlebar').append(opt);
         }
       }
@@ -559,7 +561,7 @@
           skin = await platform.invoke('skin_classic_load', { id });
         } catch (err) {
           console.error('[Pegel] Klassischer Skin:', err);
-          events.emit('playlist:notice', { message: `Skin nicht ladbar: ${err}` });
+          events.emit('playlist:notice', { message: tr('Skin nicht ladbar: {e}', { e: err }) });
           events.emit('cmd:skin', 'graphit');
           return;
         }

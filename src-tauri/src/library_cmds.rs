@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
-use pegel_core::{library, Track};
+use pegel_core::{library, tr, Track};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -150,7 +150,7 @@ pub fn playlist_add_library(
     let tracks = {
         let lib = state.library.lock().map_err(|e| e.to_string())?;
         if lib.version() != version {
-            return Err("Die Bibliothek wurde gerade neu eingelesen – bitte noch einmal versuchen.".into());
+            return Err(tr!("Die Bibliothek wurde gerade neu eingelesen – bitte noch einmal versuchen."));
         }
         lib.tracks_by_ids(&ids)
     };

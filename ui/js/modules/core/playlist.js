@@ -27,6 +27,8 @@
 (function (Pegel) {
   'use strict';
 
+  const { t } = Pegel;
+
   Pegel.modules.register({
     id: 'core.playlist',
     type: 'core',
@@ -70,14 +72,14 @@
         if (!available() || !Array.isArray(paths) || !paths.length) return;
         const token = replace ? ++replaceToken : replaceToken;
         if (replace) events.emit('source:loading', { name });
-        else events.emit('playlist:notice', { message: 'Füge hinzu …' });
+        else events.emit('playlist:notice', { message: t('Füge hinzu …') });
         try {
           const view = await platform.invoke('playlist_add', { paths, replace, at });
           if (replace && token !== replaceToken) return;
           if (replace) loaded(view, name);
           else changed(view);
           if (!view.added) {
-            events.emit('playlist:notice', { message: 'Keine Musik gefunden (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA).' });
+            events.emit('playlist:notice', { message: t('Keine Musik gefunden (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA).') });
           }
           if (play && view.firstAdded != null) events.emit('cmd:play-index', view.firstAdded);
           return view;
@@ -133,14 +135,14 @@
       events.on('cmd:playlist-save-file', async () => {
         if (!available()) return;
         if (!tracks.length) {
-          events.emit('playlist:notice', { message: 'Die Playlist ist leer – nichts zu speichern.' });
+          events.emit('playlist:notice', { message: t('Die Playlist ist leer – nichts zu speichern.') });
           return;
         }
         try {
           const path = await platform.invoke('choose_playlist_save');
           if (!path) return;
           await platform.invoke('playlist_save_file', { path });
-          events.emit('playlist:notice', { message: `Playlist gespeichert: ${String(path).split(/[\\/]/).pop()}` });
+          events.emit('playlist:notice', { message: t('Playlist gespeichert: {name}', { name: String(path).split(/[\\/]/).pop() }) });
         } catch (err) {
           fail(err);
         }
@@ -151,8 +153,15 @@
       events.on('core:ready', async () => {
         try {
           const view = await platform.invoke('playlist_restore');
+          if (view.running) {
+            // Nur die Oberfläche ist neu (z. B. andere Sprache): Die Musik läuft
+            // weiter, der Kern meldet noch einmal, was gerade spielt.
+            if (view.restored) loaded(view, t('Letzte Playlist'));
+            await platform.invoke('player_announce');
+            return;
+          }
           if (view.restored) {
-            loaded(view, 'Letzte Playlist');
+            loaded(view, t('Letzte Playlist'));
             settings.remove('lastFolder');
             // Zuletzt gespielten Titel an der alten Stelle pausiert bereitlegen.
             if (settings.get('resumeOnStart', true) !== false) await platform.invoke('resume_last');

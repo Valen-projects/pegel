@@ -20,6 +20,8 @@
 (function (Pegel) {
   'use strict';
 
+  const { t } = Pegel;
+
   const DRAG_THRESHOLD = 5; // Pixel, ab denen ein Klick zum Ziehen wird
   const AUTOSCROLL_EDGE = 28;
 
@@ -33,7 +35,7 @@
 
       const win = windows.create({
         id: 'playlist',
-        title: 'Playlist',
+        title: t('Playlist'),
         className: 'pg-playlist',
         resizable: true,
         defaultHeight: 280,
@@ -43,15 +45,15 @@
 
       win.body.innerHTML = `
         <div class="pg-pl-search">
-          <input type="search" data-ref="search" placeholder="Suchen … (Strg+F)" aria-label="Playlist durchsuchen" spellcheck="false">
+          <input type="search" data-ref="search" placeholder="${t('Suchen … (Strg+F)')}" aria-label="${t('Playlist durchsuchen')}" spellcheck="false">
         </div>
-        <ol class="pg-tracklist" data-ref="list" role="listbox" aria-multiselectable="true" tabindex="0" aria-label="Titelliste"></ol>
+        <ol class="pg-tracklist" data-ref="list" role="listbox" aria-multiselectable="true" tabindex="0" aria-label="${t('Titelliste')}"></ol>
         <div class="pg-playlist-footer">
-          <button class="pg-btn pg-btn-text" type="button" data-menu="add" aria-haspopup="menu" aria-expanded="false" title="Musik hinzufügen">+ Hinzufügen</button>
-          <button class="pg-btn pg-btn-text" type="button" data-menu="remove" aria-haspopup="menu" aria-expanded="false" title="Titel entfernen">− Entfernen</button>
-          <button class="pg-btn pg-btn-text" type="button" data-menu="list" aria-haspopup="menu" aria-expanded="false" title="Speichern, öffnen, sortieren">Liste ▾</button>
-          <button class="pg-btn" type="button" data-cmd="toggle-shuffle" data-ref="shuffle" aria-pressed="false" aria-label="Zufall">${ui.icon('shuffle')}</button>
-          <button class="pg-btn" type="button" data-cmd="toggle-repeat" data-ref="repeat" aria-pressed="false" aria-label="Wiederholen">${ui.icon('repeat')}</button>
+          <button class="pg-btn pg-btn-text" type="button" data-menu="add" aria-haspopup="menu" aria-expanded="false" title="${t('Musik hinzufügen')}">${t('+ Hinzufügen')}</button>
+          <button class="pg-btn pg-btn-text" type="button" data-menu="remove" aria-haspopup="menu" aria-expanded="false" title="${t('Titel entfernen')}">${t('− Entfernen')}</button>
+          <button class="pg-btn pg-btn-text" type="button" data-menu="list" aria-haspopup="menu" aria-expanded="false" title="${t('Speichern, öffnen, sortieren')}">${t('Liste')} ▾</button>
+          <button class="pg-btn" type="button" data-cmd="toggle-shuffle" data-ref="shuffle" aria-pressed="false" aria-label="${t('Zufall')}">${ui.icon('shuffle')}</button>
+          <button class="pg-btn" type="button" data-cmd="toggle-repeat" data-ref="repeat" aria-pressed="false" aria-label="${t('Wiederholen')}">${ui.icon('repeat')}</button>
           <span class="pg-playlist-summary" data-ref="summary"></span>
         </div>
       `;
@@ -96,7 +98,7 @@
         const name = document.createElement('span');
         name.className = 'pg-track-title';
         name.textContent = displayName(track);
-        name.title = [displayName(track), track.album ? `Album: ${track.album}` : '', track.fileName].filter(Boolean).join('\n');
+        name.title = [displayName(track), track.album ? t('Album: {name}', { name: track.album }) : '', track.fileName].filter(Boolean).join('\n');
 
         const time = document.createElement('span');
         time.className = 'pg-track-time';
@@ -117,7 +119,7 @@
         if (!tracks.length) {
           const empty = document.createElement('li');
           empty.className = 'pg-empty';
-          empty.textContent = 'Noch keine Musik. Über „+ Hinzufügen“ – oder Dateien und Ordner einfach hierher ziehen.';
+          empty.textContent = t('Noch keine Musik. Über „+ Hinzufügen“ – oder Dateien und Ordner einfach hierher ziehen.');
           refs.list.append(empty);
         } else {
           const frag = document.createDocumentFragment();
@@ -165,21 +167,21 @@
       }
 
       function updateSummary() {
-        const total = tracks.reduce((sum, t) => sum + (Number.isFinite(t.duration) ? t.duration : 0), 0);
-        let text = `${tracks.length} Titel`;
-        if (filterWords.length) text = `${visibleItems().length} von ${tracks.length}`;
-        else if (selected.size > 1) text = `${selected.size}/${tracks.length} gewählt`;
+        const total = tracks.reduce((sum, x) => sum + (Number.isFinite(x.duration) ? x.duration : 0), 0);
+        let text = t('{n} Titel', { n: tracks.length });
+        if (filterWords.length) text = t('{count} von {total}', { count: visibleItems().length, total: tracks.length });
+        else if (selected.size > 1) text = t('{count} gewählt', { count: `${selected.size}/${tracks.length}` });
         else if (total > 0) text += ` · ${ui.formatTime(total)}`;
         refs.summary.textContent = text;
-        refs.summary.title = total > 0 ? `${tracks.length} Titel, Gesamtlänge ${ui.formatTime(total)}` : '';
+        refs.summary.title = total > 0 ? t('{n} Titel, Gesamtlänge {time}', { n: tracks.length, time: ui.formatTime(total) }) : '';
       }
 
       // --- Suche -----------------------------------------------------------
       function applyFilter() {
         filterWords = refs.search.value.toLowerCase().split(/\s+/).filter(Boolean);
         items().forEach((el) => {
-          const t = tracks[Number(el.dataset.index)];
-          const hay = `${t.title} ${t.artist || ''} ${t.album || ''} ${t.fileName}`.toLowerCase();
+          const item = tracks[Number(el.dataset.index)];
+          const hay = `${item.title} ${item.artist || ''} ${item.album || ''} ${item.fileName}`.toLowerCase();
           el.hidden = filterWords.length > 0 && !filterWords.every((w) => hay.includes(w));
         });
         win.root.classList.toggle('is-filtered', filterWords.length > 0);
@@ -397,61 +399,61 @@
       function menuItems(name) {
         const hasSel = selected.size > 0;
         const hasTracks = tracks.length > 0;
-        const failedIds = tracks.filter((t) => unplayable.has(t.id)).map((t) => t.id);
+        const failedIds = tracks.filter((x) => unplayable.has(x.id)).map((x) => x.id);
         const run = (fn) => () => fn();
         const sortItems = [
-          { label: 'Nach Interpret', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'artist') },
-          { label: 'Nach Titel', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'title') },
-          { label: 'Nach Album', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'album') },
-          { label: 'Nach Ordner und Dateiname', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'path') },
+          { label: t('Nach Interpret'), disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'artist') },
+          { label: t('Nach Titel'), disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'title') },
+          { label: t('Nach Album'), disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'album') },
+          { label: t('Nach Ordner und Dateiname'), disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-sort', 'path') },
           { separator: true },
-          { label: 'Reihenfolge umkehren', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-reverse') },
+          { label: t('Reihenfolge umkehren'), disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-reverse') },
         ];
         const selectItems = [
-          { label: 'Alles auswählen  ·  Strg+A', disabled: !hasTracks, onSelect: run(selectAll) },
-          { label: 'Suchen  ·  Strg+F', onSelect: () => refs.search.focus() },
+          { label: `${t('Alles auswählen')}  ·  ${t('Strg+A')}`, disabled: !hasTracks, onSelect: run(selectAll) },
+          { label: `${t('Suchen')}  ·  ${t('Strg+F')}`, onSelect: () => refs.search.focus() },
         ];
         switch (name) {
           case 'add':
             return [
-              { label: 'Dateien hinzufügen …', onSelect: () => events.emit('cmd:add-files') },
-              { label: 'Ordner hinzufügen …', onSelect: () => events.emit('cmd:add-folder') },
+              { label: t('Dateien hinzufügen …'), onSelect: () => events.emit('cmd:add-files') },
+              { label: t('Ordner hinzufügen …'), onSelect: () => events.emit('cmd:add-folder') },
               { separator: true },
               {
-                label: 'Liste ersetzen',
+                label: t('Liste ersetzen'),
                 submenu: [
-                  { label: 'Ordner öffnen …', onSelect: () => events.emit('cmd:open-folder') },
-                  { label: 'Playlist-Datei öffnen …', onSelect: () => events.emit('cmd:playlist-open-file') },
+                  { label: t('Ordner öffnen …'), onSelect: () => events.emit('cmd:open-folder') },
+                  { label: t('Playlist-Datei öffnen …'), onSelect: () => events.emit('cmd:playlist-open-file') },
                 ],
               },
-              { note: 'Tipp: Dateien und Ordner lassen sich auch aus dem Dateimanager hierher ziehen.' },
+              { note: t('Tipp: Dateien und Ordner lassen sich auch aus dem Dateimanager hierher ziehen.') },
             ];
           case 'remove':
             return [
-              { label: `Auswahl entfernen${hasSel ? ` (${selected.size})` : ''}  ·  Entf`, disabled: !hasSel, onSelect: run(removeSelected) },
+              { label: `${t('Auswahl entfernen')}${hasSel ? ` (${selected.size})` : ''}  ·  ${t('Entf')}`, disabled: !hasSel, onSelect: run(removeSelected) },
               {
-                label: 'Alle außer Auswahl entfernen',
+                label: t('Alle außer Auswahl entfernen'),
                 disabled: !hasSel,
                 onSelect: () => {
                   const keep = new Set(selectedIds());
-                  events.emit('cmd:playlist-remove', tracks.filter((t) => !keep.has(t.id)).map((t) => t.id));
+                  events.emit('cmd:playlist-remove', tracks.filter((x) => !keep.has(x.id)).map((x) => x.id));
                 },
               },
               {
-                label: `Nicht abspielbare entfernen${failedIds.length ? ` (${failedIds.length})` : ''}`,
+                label: `${t('Nicht abspielbare entfernen')}${failedIds.length ? ` (${failedIds.length})` : ''}`,
                 disabled: !failedIds.length,
                 onSelect: () => events.emit('cmd:playlist-remove', failedIds),
               },
               { separator: true },
-              { label: 'Liste leeren', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-clear') },
+              { label: t('Liste leeren'), disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-clear') },
             ];
           case 'list':
             return [
-              { label: 'Als Playlist-Datei speichern …', disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-save-file') },
-              { label: 'Playlist-Datei öffnen …', onSelect: () => events.emit('cmd:playlist-open-file') },
+              { label: t('Als Playlist-Datei speichern …'), disabled: !hasTracks, onSelect: () => events.emit('cmd:playlist-save-file') },
+              { label: t('Playlist-Datei öffnen …'), onSelect: () => events.emit('cmd:playlist-open-file') },
               { separator: true },
-              { label: 'Sortieren', submenu: sortItems },
-              { label: 'Auswahl', submenu: selectItems },
+              { label: t('Sortieren'), submenu: sortItems },
+              { label: t('Auswahl'), submenu: selectItems },
             ];
           case 'sort': // klassischer Skin: Knopf "MISC"
             return sortItems;
@@ -518,14 +520,14 @@
       // --- Zufall & Wiederholen ----------------------------------------------
       function setShuffle(on) {
         refs.shuffle.setAttribute('aria-pressed', String(Boolean(on)));
-        refs.shuffle.title = `Zufall: ${on ? 'an' : 'aus'} (S)`;
+        refs.shuffle.title = `${on ? t('Zufall: an') : t('Zufall: aus')} (S)`;
       }
 
       /** mode: 'off' | 'all' | 'one' (true/false gehen auch). */
       function setRepeat(mode) {
         if (mode === true) mode = 'all';
         if (!mode) mode = 'off';
-        const titles = { off: 'Wiederholen: aus', all: 'Wiederholen: ganze Playlist', one: 'Wiederholen: dieser Titel' };
+        const titles = { off: t('Wiederholen: aus'), all: t('Wiederholen: ganze Playlist'), one: t('Wiederholen: dieser Titel') };
         refs.repeat.setAttribute('aria-pressed', String(mode !== 'off'));
         refs.repeat.dataset.repeat = mode;
         refs.repeat.title = `${titles[mode] || titles.off} (R)`;
@@ -539,13 +541,13 @@
       });
       events.on('source:loading', ({ name }) => {
         closeMenu();
-        renderMessage(`Lese „${name}“ …`);
+        renderMessage(t('Lese „{name}“ …', { name }));
       });
       events.on('playlist:loaded', ({ tracks: list, name }) => {
         currentIndex = -1;
         unplayable.clear();
         if (list.length) renderTracks(list);
-        else renderMessage(`In „${name}“ wurde keine Musik gefunden (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA).`);
+        else renderMessage(t('In „{name}“ wurde keine Musik gefunden (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA).', { name }));
       });
       events.on('playlist:changed', ({ tracks: list, firstAdded, added }) => {
         renderTracks(list, { keepSelection: !added });
@@ -573,9 +575,9 @@
         }
       });
       events.on('engine:track-failed', ({ index }) => {
-        const t = tracks[index];
-        if (!t) return;
-        unplayable.add(t.id);
+        const track = tracks[index];
+        if (!track) return;
+        unplayable.add(track.id);
         const el = itemAt(index);
         if (el) el.classList.add('is-unplayable');
       });

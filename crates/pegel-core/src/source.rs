@@ -50,8 +50,8 @@ pub enum SourceError {
 impl fmt::Display for SourceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            SourceError::NotFound(p) => write!(f, "Ordner nicht gefunden: {}", p.display()),
-            SourceError::NotADirectory(p) => write!(f, "Kein Ordner: {}", p.display()),
+            SourceError::NotFound(p) => f.write_str(&crate::tr!("Ordner nicht gefunden: {path}", path = p.display())),
+            SourceError::NotADirectory(p) => f.write_str(&crate::tr!("Kein Ordner: {path}", path = p.display())),
         }
     }
 }

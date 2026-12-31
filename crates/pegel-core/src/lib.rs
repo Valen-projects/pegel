@@ -16,12 +16,14 @@
 //! - [`playlist`] – Playlist bearbeiten, M3U speichern/laden
 //! - [`library`] – Bibliothek: Musikordner, Zwischenspeicher, Verlauf
 //! - [`wsz`]    – klassische Skins (.wsz) lesen
+//! - [`i18n`]   – Sprache der Meldungen
 //!
 //! SPDX-License-Identifier: GPL-3.0-or-later
 
 pub mod cover;
 pub mod eq;
 pub mod ffmpeg;
+pub mod i18n;
 pub mod jellyfin;
 pub mod library;
 pub mod local;

@@ -52,13 +52,19 @@ cat >"$DESKTOP" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Pegel
-GenericName=Musikplayer
-Comment=Kompakter Open-Source-Musikplayer
+GenericName=Music Player
+GenericName[de]=Musikplayer
+GenericName[es]=Reproductor de música
+GenericName[fr]=Lecteur de musique
+Comment=Compact open-source music player
+Comment[de]=Kompakter Open-Source-Musikplayer
+Comment[es]=Reproductor de música compacto de código abierto
+Comment[fr]=Lecteur de musique compact et open source
 Exec=$BIN_DIR/pegel
 Icon=pegel
 Terminal=false
 Categories=AudioVideo;Audio;Player;
-Keywords=Musik;Player;MP3;FLAC;
+Keywords=Music;Musik;Música;Musique;Player;MP3;FLAC;
 StartupWMClass=pegel
 DESKTOP
 

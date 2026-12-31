@@ -135,7 +135,7 @@
     input.maxLength = 40;
     input.placeholder = o.placeholder || '';
     input.value = o.value || '';
-    input.setAttribute('aria-label', o.placeholder || 'Eingabe');
+    input.setAttribute('aria-label', o.placeholder || Pegel.t('Eingabe'));
     const btn = document.createElement('button');
     btn.type = 'submit';
     btn.className = 'pg-btn pg-btn-mini';

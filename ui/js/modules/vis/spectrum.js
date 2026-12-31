@@ -39,9 +39,9 @@
 
       const canvas = document.createElement('canvas');
       canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', 'Spektrum-Anzeige');
+      canvas.setAttribute('aria-label', Pegel.t('Spektrum-Anzeige'));
       slot.append(canvas);
-      slot.title = 'Spektrum-Anzeige – klicken zum Ein-/Ausschalten';
+      slot.title = Pegel.t('Spektrum-Anzeige – klicken zum Ein-/Ausschalten');
       slot.style.cursor = 'pointer';
       const g = canvas.getContext('2d');
 

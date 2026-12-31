@@ -19,6 +19,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::t;
+use crate::tr;
 use crate::track::Track;
 
 /// Anfang der Pseudo-Pfade für Jellyfin-Titel.
@@ -69,15 +71,15 @@ impl std::error::Error for Error {}
 
 fn http_error(e: ureq::Error) -> Error {
     match e {
-        ureq::Error::StatusCode(401) => Error("Anmeldung abgelehnt (Benutzername oder Passwort falsch, oder der Zugang ist abgelaufen).".into()),
-        ureq::Error::StatusCode(403) => Error("Der Server erlaubt das für diesen Benutzer nicht.".into()),
-        ureq::Error::StatusCode(404) => Error("Nicht gefunden – ist die Adresse ein Jellyfin-Server?".into()),
-        ureq::Error::StatusCode(code) => Error(format!("Der Server antwortet mit Fehler {code}.")),
-        ureq::Error::Timeout(_) => Error("Der Server antwortet nicht (Zeitüberschreitung).".into()),
-        ureq::Error::Io(e) => Error(format!("Server nicht erreichbar ({e}).")),
-        ureq::Error::HostNotFound => Error("Server-Adresse nicht gefunden.".into()),
-        ureq::Error::ConnectionFailed => Error("Keine Verbindung zum Server.".into()),
-        other => Error(format!("Verbindungsfehler: {other}")),
+        ureq::Error::StatusCode(401) => Error(tr!("Anmeldung abgelehnt (Benutzername oder Passwort falsch, oder der Zugang ist abgelaufen).")),
+        ureq::Error::StatusCode(403) => Error(tr!("Der Server erlaubt das für diesen Benutzer nicht.")),
+        ureq::Error::StatusCode(404) => Error(tr!("Nicht gefunden – ist die Adresse ein Jellyfin-Server?")),
+        ureq::Error::StatusCode(code) => Error(tr!("Der Server antwortet mit Fehler {code}.", code = code)),
+        ureq::Error::Timeout(_) => Error(tr!("Der Server antwortet nicht (Zeitüberschreitung).")),
+        ureq::Error::Io(e) => Error(tr!("Server nicht erreichbar ({e}).", e = e)),
+        ureq::Error::HostNotFound => Error(tr!("Server-Adresse nicht gefunden.")),
+        ureq::Error::ConnectionFailed => Error(tr!("Keine Verbindung zum Server.")),
+        other => Error(tr!("Verbindungsfehler: {e}", e = other)),
     }
 }
 
@@ -107,7 +109,7 @@ fn auth_header(device_id: &str, token: Option<&str>) -> String {
 pub fn normalize_server(input: &str) -> Result<String, Error> {
     let mut s = input.trim().to_string();
     if s.is_empty() {
-        return Err(Error("Bitte die Adresse des Servers angeben.".into()));
+        return Err(Error(tr!("Bitte die Adresse des Servers angeben.")));
     }
     if !s.contains("://") {
         s = format!("http://{s}");
@@ -184,12 +186,12 @@ pub fn login(server: &str, user: &str, password: &str, device_id: &str) -> Resul
         .get(format!("{server}/System/Info/Public"))
         .call()
         .map_err(|e| match e {
-            ureq::Error::StatusCode(404) => Error("Unter dieser Adresse antwortet kein Jellyfin-Server.".into()),
+            ureq::Error::StatusCode(404) => Error(tr!("Unter dieser Adresse antwortet kein Jellyfin-Server.")),
             other => http_error(other),
         })?
         .body_mut()
         .read_json()
-        .map_err(|_| Error("Unter dieser Adresse antwortet kein Jellyfin-Server.".into()))?;
+        .map_err(|_| Error(tr!("Unter dieser Adresse antwortet kein Jellyfin-Server.")))?;
     let auth: AuthResponse = a
         .post(format!("{server}/Users/AuthenticateByName"))
         .header("Authorization", &auth_header(device_id, None))
@@ -197,7 +199,7 @@ pub fn login(server: &str, user: &str, password: &str, device_id: &str) -> Resul
         .map_err(http_error)?
         .body_mut()
         .read_json()
-        .map_err(|e| Error(format!("Unerwartete Antwort beim Anmelden ({e}).")))?;
+        .map_err(|e| Error(tr!("Unerwartete Antwort beim Anmelden ({e}).", e = e)))?;
     Ok(Session {
         server,
         server_name: info.server_name,
@@ -360,7 +362,7 @@ pub fn fetch_tracks(session: &Session, mut progress: impl FnMut(usize, usize)) -
             .with_config()
             .limit(256 * 1024 * 1024)
             .read_json()
-            .map_err(|e| Error(format!("Unerwartete Antwort des Servers ({e}).")))?;
+            .map_err(|e| Error(tr!("Unerwartete Antwort des Servers ({e}).", e = e)))?;
         let n = page.items.len();
         out.extend(page.items.into_iter().filter(|i| valid_id(&i.id)).map(|mut i| {
             i.album_id = i.album_id.filter(|a| valid_id(a));
@@ -390,7 +392,7 @@ pub fn stream_url(session: &Session, item_id: &str) -> String {
 /// Bild eines Eintrags (Titel oder Album), längste Seite `max`.
 pub fn image(session: &Session, item_id: &str, max: u32) -> Result<Vec<u8>, Error> {
     if !valid_id(item_id) {
-        return Err(Error("Ungültige Kennung.".into()));
+        return Err(Error(tr!("Ungültige Kennung.")));
     }
     let mut body = agent(Some(Duration::from_secs(20)))
         .get(format!("{}/Items/{item_id}/Images/Primary", session.server))
@@ -429,8 +431,8 @@ pub fn safe_name(s: &str) -> String {
 
 /// Ziel-Datei eines Downloads: `<dir>/<Interpret>/<Album>/<Nr> - <Titel>.<endung>`.
 pub fn download_target(dir: &Path, track: &Track, extra: &Extra) -> PathBuf {
-    let artist = safe_name(track.artist.as_deref().unwrap_or("Unbekannter Interpret"));
-    let album = safe_name(track.album.as_deref().unwrap_or("Ohne Album"));
+    let artist = safe_name(track.artist.as_deref().unwrap_or(t("Unbekannter Interpret")));
+    let album = safe_name(track.album.as_deref().unwrap_or(t("Ohne Album")));
     let number = match (track.disc_number, track.track_number) {
         (Some(d), Some(n)) if d > 1 => format!("{d}-{n:02} - "),
         (_, Some(n)) => format!("{n:02} - "),
@@ -457,19 +459,19 @@ pub fn free_target(target: &Path) -> PathBuf {
 /// Erst in eine Zwischendatei, dann umbenennen – so entsteht nie eine halbe Datei.
 pub fn download(session: &Session, item_id: &str, target: &Path, mut progress: impl FnMut(u64, Option<u64>)) -> Result<(), Error> {
     if let Some(dir) = target.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| Error(format!("Ordner nicht anlegbar ({e}).")))?;
+        std::fs::create_dir_all(dir).map_err(|e| Error(tr!("Ordner nicht anlegbar ({e}).", e = e)))?;
     }
     let a = agent(None);
     let auth = auth_header(&session.device_id, Some(&session.token));
     if !valid_id(item_id) {
-        return Err(Error("Ungültige Kennung.".into()));
+        return Err(Error(tr!("Ungültige Kennung.")));
     }
     // Hat der Server-Verwalter Downloads für diesen Benutzer verboten, halten wir uns daran
     // (kein Umweg über den Stream).
     let response = match a.get(format!("{}/Items/{item_id}/Download", session.server)).header("Authorization", &auth).call() {
         Ok(r) => r,
         Err(ureq::Error::StatusCode(403)) => {
-            return Err(Error("Der Server erlaubt diesem Benutzer keine Downloads (Einstellung in Jellyfin: „Herunterladen von Medien erlauben“).".into()))
+            return Err(Error(tr!("Der Server erlaubt diesem Benutzer keine Downloads (Einstellung in Jellyfin: „Herunterladen von Medien erlauben“).")))
         }
         Err(e) => return Err(http_error(e)),
     };
@@ -477,27 +479,27 @@ pub fn download(session: &Session, item_id: &str, target: &Path, mut progress: i
     let mut reader = response.into_body().into_reader();
     let tmp = target.with_extension("pegel-part");
     let result = (|| -> Result<(), Error> {
-        let mut file = std::fs::File::create(&tmp).map_err(|e| Error(format!("Datei nicht anlegbar ({e}).")))?;
+        let mut file = std::fs::File::create(&tmp).map_err(|e| Error(tr!("Datei nicht anlegbar ({e}).", e = e)))?;
         let mut buf = vec![0u8; 256 * 1024];
         let mut done = 0u64;
         loop {
-            let n = reader.read(&mut buf).map_err(|e| Error(format!("Download abgebrochen ({e}).")))?;
+            let n = reader.read(&mut buf).map_err(|e| Error(tr!("Download abgebrochen ({e}).", e = e)))?;
             if n == 0 {
                 break;
             }
-            std::io::Write::write_all(&mut file, &buf[..n]).map_err(|e| Error(format!("Schreiben fehlgeschlagen ({e}).")))?;
+            std::io::Write::write_all(&mut file, &buf[..n]).map_err(|e| Error(tr!("Schreiben fehlgeschlagen ({e}).", e = e)))?;
             done += n as u64;
             progress(done, total);
         }
         if total.is_some_and(|t| t != done) {
-            return Err(Error("Download unvollständig.".into()));
+            return Err(Error(tr!("Download unvollständig.")));
         }
         file.sync_all().ok();
         // Erst jetzt den endgültigen Namen wählen (vorhandene Dateien bleiben unangetastet).
         if target.exists() {
-            return Err(Error("Datei existiert schon.".into()));
+            return Err(Error(tr!("Datei existiert schon.")));
         }
-        std::fs::rename(&tmp, target).map_err(|e| Error(format!("Umbenennen fehlgeschlagen ({e}).")))
+        std::fs::rename(&tmp, target).map_err(|e| Error(tr!("Umbenennen fehlgeschlagen ({e}).", e = e)))
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(&tmp);

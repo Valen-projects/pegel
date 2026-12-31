@@ -16,13 +16,15 @@
 (function (Pegel) {
   'use strict';
 
+  const { t } = Pegel;
+
   // Fenster, die man vom Player aus ein- und ausblenden kann.
   const WINDOW_TOGGLES = [
-    { id: 'equalizer', label: 'EQ', title: 'Equalizer' },
-    { id: 'playlist', label: 'PL', title: 'Playlist' },
-    { id: 'library', label: 'BIB', title: 'Bibliothek' },
+    { id: 'equalizer', label: 'EQ', title: t('Equalizer') },
+    { id: 'playlist', label: 'PL', title: t('Playlist') },
+    { id: 'library', label: t('BIB'), title: t('Bibliothek') },
     // Pflicht: Info-Fenster (Anleitung, Lizenz, offizielle Quelle) muss immer erreichbar sein.
-    { id: 'info', label: 'INFO', title: 'Info & Anleitung' },
+    { id: 'info', label: 'INFO', title: t('Info & Anleitung') },
   ];
 
   Pegel.modules.register({
@@ -39,11 +41,11 @@
       mini.className = 'pg-mini';
       mini.innerHTML = `
         <span class="pg-mini-time" data-ref="miniTime">--:--</span>
-        <button class="pg-tb-btn" type="button" data-cmd="prev"  aria-label="Zurück">${ui.icon('prev')}</button>
+        <button class="pg-tb-btn" type="button" data-cmd="prev"  aria-label="${t('Zurück')}">${ui.icon('prev')}</button>
         <button class="pg-tb-btn" type="button" data-cmd="play"  aria-label="Play">${ui.icon('play')}</button>
         <button class="pg-tb-btn" type="button" data-cmd="pause" aria-label="Pause">${ui.icon('pause')}</button>
         <button class="pg-tb-btn" type="button" data-cmd="stop"  aria-label="Stop">${ui.icon('stop')}</button>
-        <button class="pg-tb-btn" type="button" data-cmd="next"  aria-label="Vor">${ui.icon('next')}</button>
+        <button class="pg-tb-btn" type="button" data-cmd="next"  aria-label="${t('Vor')}">${ui.icon('next')}</button>
       `;
 
       const win = windows.create({
@@ -59,8 +61,8 @@
       });
 
       const toggleButtons = WINDOW_TOGGLES.map(
-        (t) => `<button class="pg-btn pg-btn-mini" type="button" data-window="${t.id}" aria-pressed="false"
-                  title="${t.title} ein-/ausblenden" aria-label="${t.title} ein- oder ausblenden">${t.label}</button>`
+        (w) => `<button class="pg-btn pg-btn-mini" type="button" data-window="${w.id}" aria-pressed="false"
+                  title="${t('{name} ein-/ausblenden', { name: w.title })}" aria-label="${t('{name} ein-/ausblenden', { name: w.title })}">${w.label}</button>`
       ).join('');
 
       win.body.innerHTML = `
@@ -68,7 +70,7 @@
           <div class="pg-cover" data-ref="cover" role="img" hidden></div>
           <div class="pg-display-left">
             <div class="pg-time-row">
-              <span class="pg-state" data-ref="state" role="img" aria-label="Gestoppt">${ui.icon('stop')}</span>
+              <span class="pg-state" data-ref="state" role="img" aria-label="${t('Gestoppt')}">${ui.icon('stop')}</span>
               <span class="pg-time" data-ref="time">--:--</span>
             </div>
             <div class="pg-vis-slot" data-ref="visSlot"></div>
@@ -90,35 +92,35 @@
         </div>
 
         <div class="pg-mixer">
-          <label class="pg-volume" title="Lautstärke (Pfeiltasten ↑ ↓)">
+          <label class="pg-volume" title="${t('Lautstärke (Pfeiltasten ↑ ↓)')}">
             <span class="pg-volume-icon">${ui.icon('volume')}</span>
-            <input class="pg-range" data-ref="volume" type="range" min="0" max="100" step="1" aria-label="Lautstärke">
+            <input class="pg-range" data-ref="volume" type="range" min="0" max="100" step="1" aria-label="${t('Lautstärke')}">
           </label>
-          <div class="pg-toggles" role="group" aria-label="Fenster">
+          <div class="pg-toggles" role="group" aria-label="${t('Fenster')}">
             ${toggleButtons}
             <button class="pg-btn pg-btn-mini" type="button" data-cmd="skin-menu" aria-haspopup="menu" aria-expanded="false"
-                    title="Skin wählen (Aussehen)" aria-label="Skin wählen">${ui.icon('palette')}</button>
+                    title="${t('Menü: Skins, Sprache, Einstellungen')}" aria-label="${t('Menü: Skins, Sprache, Einstellungen')}">${ui.icon('palette')}</button>
             <button class="pg-btn pg-btn-mini" type="button" data-cmd="reset-layout"
-                    title="Fenster-Anordnung zurücksetzen" aria-label="Fenster-Anordnung zurücksetzen">${ui.icon('reset')}</button>
+                    title="${t('Fenster-Anordnung zurücksetzen')}" aria-label="${t('Fenster-Anordnung zurücksetzen')}">${ui.icon('reset')}</button>
           </div>
         </div>
 
         <input class="pg-range pg-seek" data-ref="seek" type="range"
                min="0" max="1000" step="1" value="0" disabled
-               aria-label="Position im Titel">
+               aria-label="${t('Position im Titel')}">
 
         <div class="pg-controls">
-          <div class="pg-transport" role="group" aria-label="Wiedergabe">
-            <button class="pg-btn" type="button" data-cmd="prev"  title="Zurück"            aria-label="Zurück">${ui.icon('prev')}</button>
-            <button class="pg-btn" type="button" data-cmd="play"  title="Play (Leertaste)"  aria-label="Play">${ui.icon('play')}</button>
-            <button class="pg-btn" type="button" data-cmd="pause" title="Pause (Leertaste)" aria-label="Pause">${ui.icon('pause')}</button>
+          <div class="pg-transport" role="group" aria-label="${t('Wiedergabe')}">
+            <button class="pg-btn" type="button" data-cmd="prev"  title="${t('Zurück')}"            aria-label="${t('Zurück')}">${ui.icon('prev')}</button>
+            <button class="pg-btn" type="button" data-cmd="play"  title="${t('Play (Leertaste)')}"  aria-label="Play">${ui.icon('play')}</button>
+            <button class="pg-btn" type="button" data-cmd="pause" title="${t('Pause (Leertaste)')}" aria-label="Pause">${ui.icon('pause')}</button>
             <button class="pg-btn" type="button" data-cmd="stop"  title="Stop"              aria-label="Stop">${ui.icon('stop')}</button>
-            <button class="pg-btn" type="button" data-cmd="next"  title="Vor"               aria-label="Vor">${ui.icon('next')}</button>
+            <button class="pg-btn" type="button" data-cmd="next"  title="${t('Vor')}"               aria-label="${t('Vor')}">${ui.icon('next')}</button>
           </div>
-          <button class="pg-btn" type="button" data-cmd="open-folder" title="Musikordner öffnen" aria-label="Musikordner öffnen">${ui.icon('folder')}</button>
+          <button class="pg-btn" type="button" data-cmd="open-folder" title="${t('Musikordner öffnen')}" aria-label="${t('Musikordner öffnen')}">${ui.icon('folder')}</button>
           <div class="pg-modes">
-            <button class="pg-btn" type="button" data-cmd="toggle-shuffle" data-ref="shuffle" aria-pressed="false" title="Zufall" aria-label="Zufall">${ui.icon('shuffle')}</button>
-            <button class="pg-btn" type="button" data-cmd="toggle-repeat" data-ref="repeat" aria-pressed="false" title="Wiederholen" aria-label="Wiederholen">${ui.icon('repeat')}</button>
+            <button class="pg-btn" type="button" data-cmd="toggle-shuffle" data-ref="shuffle" aria-pressed="false" title="${t('Zufall')}" aria-label="${t('Zufall')}">${ui.icon('shuffle')}</button>
+            <button class="pg-btn" type="button" data-cmd="toggle-repeat" data-ref="repeat" aria-pressed="false" title="${t('Wiederholen')}" aria-label="${t('Wiederholen')}">${ui.icon('repeat')}</button>
           </div>
         </div>
       `;
@@ -129,8 +131,8 @@
         trayBtn.type = 'button';
         trayBtn.className = 'pg-tb-btn';
         trayBtn.dataset.cmd = 'minimize-app';
-        trayBtn.title = 'In die Taskleiste (alle Fenster)';
-        trayBtn.setAttribute('aria-label', `${config.appName} in die Taskleiste minimieren`);
+        trayBtn.title = t('In die Taskleiste (alle Fenster)');
+        trayBtn.setAttribute('aria-label', t('In die Taskleiste (alle Fenster)'));
         trayBtn.innerHTML = ui.icon('taskbar');
         win.titlebar.querySelector('.pg-titlebar-buttons').append(trayBtn);
 
@@ -138,8 +140,8 @@
         quitBtn.type = 'button';
         quitBtn.className = 'pg-tb-btn';
         quitBtn.dataset.cmd = 'quit';
-        quitBtn.title = `${config.appName} beenden`;
-        quitBtn.setAttribute('aria-label', `${config.appName} beenden`);
+        quitBtn.title = t('{name} beenden', { name: config.appName });
+        quitBtn.setAttribute('aria-label', t('{name} beenden', { name: config.appName }));
         quitBtn.innerHTML = ui.icon('power');
         win.titlebar.querySelector('.pg-titlebar-buttons').append(quitBtn);
       }
@@ -234,7 +236,7 @@
       refs.marquee.addEventListener('mouseenter', () => startMarquee());
 
       // --- Anzeige-Funktionen für andere Module --------------------------
-      const STATE_LABELS = { playing: 'Spielt', paused: 'Pausiert', stopped: 'Gestoppt' };
+      const STATE_LABELS = { playing: t('Spielt'), paused: t('Pausiert'), stopped: t('Gestoppt') };
       const STATE_ICONS = { playing: 'play', paused: 'pause', stopped: 'stop' };
 
       function setState(state) {
@@ -274,14 +276,14 @@
 
       function setShuffle(on) {
         refs.shuffle.setAttribute('aria-pressed', String(Boolean(on)));
-        refs.shuffle.title = `Zufall: ${on ? 'an' : 'aus'} (S)`;
+        refs.shuffle.title = `${on ? t('Zufall: an') : t('Zufall: aus')} (S)`;
       }
 
       /** mode: 'off' | 'all' | 'one' (true/false gehen auch). */
       function setRepeat(mode) {
         if (mode === true) mode = 'all';
         if (!mode) mode = 'off';
-        const titles = { off: 'Wiederholen: aus', all: 'Wiederholen: ganze Playlist', one: 'Wiederholen: dieser Titel' };
+        const titles = { off: t('Wiederholen: aus'), all: t('Wiederholen: ganze Playlist'), one: t('Wiederholen: dieser Titel') };
         refs.repeat.setAttribute('aria-pressed', String(mode !== 'off'));
         refs.repeat.dataset.repeat = mode;
         refs.repeat.title = `${titles[mode] || titles.off} (R)`;
@@ -298,17 +300,17 @@
       setTime(0, NaN);
       setTrackInfo();
       setVolume(settings.get('volume', config.defaultVolume));
-      setMarquee(`${config.appName} ${config.version}  ·  Starte …`);
+      setMarquee(`${config.appName} ${config.version}  ·  ${t('Starte …')}`);
 
       // Lebenszeichen vom Rust-Kern
-      events.on('core:ready', (info) => {
-        setMarquee(`${config.appName} ${config.version}  ·  Rust-Kern ${info.version} verbunden  ·  Wähle einen Musikordner, um loszulegen.`);
+      events.on('core:ready', () => {
+        setMarquee(`${config.appName} ${config.version}  ·  ${t('Wähle einen Musikordner, um loszulegen.')}`);
       });
-      events.on('source:loading', ({ name }) => setMarquee(`Lese „${name}“ …`));
+      events.on('source:loading', ({ name }) => setMarquee(t('Lese „{name}“ …', { name })));
       events.on('playlist:loaded', ({ tracks, name, unreadable, missing }) => {
-        let extra = unreadable ? `  ·  ${unreadable} Datei(en) ohne lesbare Titel-Infos` : '';
-        if (missing) extra += `  ·  ${missing} Datei(en) nicht mehr gefunden`;
-        setMarquee(`${tracks.length} Titel aus „${name}“ geladen${extra}`);
+        let extra = unreadable ? `  ·  ${t('{n} Dateien ohne lesbare Titel-Infos', { n: unreadable })}` : '';
+        if (missing) extra += `  ·  ${t('{n} Dateien nicht mehr gefunden', { n: missing })}`;
+        setMarquee(`${t('{n} Titel aus „{name}“ geladen', { n: tracks.length, name })}${extra}`);
       });
       // Hinweise beim Bearbeiten der Playlist – nur, wenn gerade nichts läuft,
       // damit der Titel des laufenden Stücks stehen bleibt.
@@ -317,8 +319,8 @@
       };
       events.on('playlist:notice', ({ message }) => showNotice(message));
       events.on('playlist:changed', ({ tracks, added, removed, missing }) => {
-        if (added) showNotice(`${added} Titel hinzugefügt  ·  jetzt ${tracks.length} Titel${missing ? `  ·  ${missing} nicht gefunden` : ''}`);
-        else if (removed) showNotice(`${removed} Titel entfernt  ·  jetzt ${tracks.length} Titel`);
+        if (added) showNotice(`${t('{n} Titel hinzugefügt', { n: added })}  ·  ${t('jetzt {n} Titel', { n: tracks.length })}${missing ? `  ·  ${t('{n} nicht gefunden', { n: missing })}` : ''}`);
+        else if (removed) showNotice(`${t('{n} Titel entfernt', { n: removed })}  ·  ${t('jetzt {n} Titel', { n: tracks.length })}`);
       });
       events.on('source:error', ({ message }) => setMarquee(message));
       // --- Wiedergabe ----------------------------------------------------
@@ -346,7 +348,7 @@
         refs.display.classList.toggle('has-cover', Boolean(url));
         if (url) fitCover();
         refs.cover.style.backgroundImage = url ? `url("${url}")` : '';
-        refs.cover.setAttribute('aria-label', url ? `Cover: ${title || ''}` : '');
+        refs.cover.setAttribute('aria-label', url ? t('Cover: {name}', { name: title || '' }) : '');
       }
       let coverTitle = '';
       events.on('engine:cover', ({ index, url }) => {
@@ -369,7 +371,7 @@
         setTime(0, track.duration ?? NaN);
       });
       events.on('engine:track-failed', ({ index, message }) => {
-        setMarquee(`Titel ${index + 1} übersprungen: ${message}`);
+        setMarquee(t('Titel {number} übersprungen: {message}', { number: index + 1, message }));
       });
       events.on('engine:error', ({ message }) => setMarquee(message));
       events.on('engine:volume', setVolume);
@@ -380,7 +382,7 @@
       });
 
       events.on('core:missing', () => {
-        setMarquee(`${config.appName} ${config.version}  ·  Vorschau ohne Rust-Kern – bitte Pegel über das Startsymbol öffnen.`);
+        setMarquee(`${config.appName} ${config.version}  ·  ${t('Vorschau ohne Rust-Kern – bitte Pegel über das Startsymbol öffnen.')}`);
       });
 
       return {

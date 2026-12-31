@@ -544,7 +544,7 @@ html.pg-overlay body { background: transparent; }
   position: fixed;
   z-index: 100000;
   min-width: 170px;
-  max-width: 320px;
+  max-width: 380px;
   overflow-y: auto;
   padding: 3px;
   background: var(--pg-list-bg);
@@ -688,11 +688,15 @@ html.pg-overlay body { background: transparent; }
 
 .pg-library .pg-window-body { display: flex; flex-direction: column; }
 
+/* Spanisch und Französisch haben längere Wörter in der Seitenleiste. */
+:root:lang(es),
+:root:lang(fr) { --pg-lib-side: 152px; }
+
 .pg-lib {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-columns: var(--pg-lib-side, 132px) minmax(0, 1fr);
   gap: 4px;
 }
 
@@ -904,6 +908,9 @@ html.pg-overlay body { background: transparent; }
 }
 .pg-free-note strong { color: var(--pg-accent); }
 .pg-free-note a { color: var(--pg-display-text); }
+
+/* Sprach-Auswahl */
+.pg-lang { display: flex; flex-wrap: wrap; flex: none; gap: 4px; margin-bottom: 5px; }
 
 .pg-doc {
   flex: 1;

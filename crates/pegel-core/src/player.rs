@@ -26,6 +26,7 @@ use crate::order::{PlayOrder, RepeatMode};
 use crate::replaygain::{self, Gains, ReplayGainMode};
 use crate::resample::Resample;
 use crate::spectrum::{self, Analyzer, SharedTap, Tap};
+use crate::tr;
 use crate::track::Track;
 
 /// "Zurück" springt an den Titelanfang, wenn schon so viele Sekunden gespielt wurden.
@@ -98,6 +99,7 @@ enum Command {
     SetBalance(f32),
     SetReplayGain(ReplayGainMode),
     Cue(u32, f64),
+    Announce,
     Shutdown,
 }
 
@@ -201,6 +203,11 @@ impl Player {
     /// zum Fortsetzen nach dem Start. Play spielt dann von dort weiter.
     pub fn cue(&self, index: u32, position: f64) {
         self.send(Command::Cue(index, position));
+    }
+    /// Titel, Zustand und Stelle noch einmal melden – für eine Oberfläche, die
+    /// sich neu geladen hat. An der Wiedergabe ändert sich nichts.
+    pub fn announce(&self) {
+        self.send(Command::Announce);
     }
 }
 
@@ -402,6 +409,15 @@ impl AudioThread {
                     let _ = self.start_track_at(index, Some(position), true);
                 }
             }
+            Command::Announce => {
+                let playing = self.sink.is_some().then_some(self.current).flatten();
+                if let Some((index, track)) = playing.and_then(|i| Some((i, self.tracks.get(i)?.clone()))) {
+                    // "resumed": derselbe Titel wie zuvor, kein neuer Eintrag im Verlauf
+                    self.emit(PlayerEvent::TrackChanged { index: index as u32, track: Box::new(track), resumed: true });
+                }
+                self.emit_state();
+                self.emit_position();
+            }
             Command::Shutdown => {}
         }
     }
@@ -547,6 +563,8 @@ impl AudioThread {
         if track.sample_rate.is_none() {
             track.sample_rate = Some(source.sample_rate().get());
         }
+        self.tracks[index].channels = track.channels;
+        self.tracks[index].sample_rate = track.sample_rate;
         // Fortsetzen: Decoder an die Stelle setzen (klappt das nicht, eben von vorn).
         self.pos_offset = 0.0;
         if let Some(at) = start.filter(|s| s.is_finite() && *s > 0.0) {
@@ -588,7 +606,7 @@ impl AudioThread {
         if !track.path.to_string_lossy().contains("://") {
             return Ok((open_source(&track.path)?, replaygain::read(&track.path)));
         }
-        let resolver = self.resolver.as_ref().ok_or("Diese Quelle ist nicht verbunden.")?;
+        let resolver = self.resolver.as_ref().ok_or_else(|| tr!("Diese Quelle ist nicht verbunden."))?;
         match resolver(track)? {
             Location::File(path) => Ok((open_source(&path)?, replaygain::read(&path))),
             Location::Stream { url, gain } => {
@@ -625,7 +643,7 @@ impl AudioThread {
             }
             Err(e) => {
                 self.emit(PlayerEvent::Error {
-                    message: format!("Kein Audio-Ausgabegerät gefunden ({e})."),
+                    message: tr!("Kein Audio-Ausgabegerät gefunden ({e}).", e = e),
                 });
                 self.set_state(PlaybackState::Stopped);
                 Err(())
@@ -666,7 +684,7 @@ impl AudioThread {
         if let Some(sink) = &self.sink {
             self.pos_offset = 0.0; // Spulen setzt die Ausgabe auf die echte Stelle
             if let Err(e) = sink.try_seek(Duration::from_secs_f64(seconds.max(0.0))) {
-                self.emit(PlayerEvent::Error { message: format!("Spulen nicht möglich ({e}).") });
+                self.emit(PlayerEvent::Error { message: tr!("Spulen nicht möglich ({e}).", e = e) });
             }
             self.emit_position();
         }
@@ -723,7 +741,7 @@ fn open_source(path: &Path) -> Result<TrackSource, String> {
 }
 
 fn open_decoder(path: &Path) -> Result<Decoder<BufReader<File>>, String> {
-    let file = File::open(path).map_err(|e| format!("Datei nicht lesbar ({e})"))?;
+    let file = File::open(path).map_err(|e| tr!("Datei nicht lesbar ({e})", e = e))?;
     let len = file.metadata().map_err(|e| e.to_string())?.len();
     let mut builder = Decoder::builder()
         .with_data(BufReader::new(file))
@@ -732,7 +750,7 @@ fn open_decoder(path: &Path) -> Result<Decoder<BufReader<File>>, String> {
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
         builder = builder.with_hint(&ext.to_lowercase());
     }
-    builder.build().map_err(|e| format!("Format nicht abspielbar ({e})"))
+    builder.build().map_err(|e| tr!("Format nicht abspielbar ({e})", e = e))
 }
 
 /// Regler-Stellung (0 … 1) → Verstärkung. Quadratisch, damit sich der Regler

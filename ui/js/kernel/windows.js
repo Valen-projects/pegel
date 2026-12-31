@@ -137,8 +137,8 @@
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'pg-tb-btn';
-      closeBtn.title = 'Ausblenden';
-      closeBtn.setAttribute('aria-label', `${o.title} ausblenden`);
+      closeBtn.title = Pegel.t('Ausblenden');
+      closeBtn.setAttribute('aria-label', Pegel.t('{name} ausblenden', { name: o.title }));
       closeBtn.innerHTML = ui.icon('close');
       closeBtn.addEventListener('click', () => hide(o.id));
       buttons.append(closeBtn);
@@ -154,7 +154,7 @@
     if (o.resizable) {
       resizeHandle = document.createElement('span');
       resizeHandle.className = 'pg-resize';
-      resizeHandle.title = 'Größe ändern';
+      resizeHandle.title = Pegel.t('Größe ändern');
       resizeHandle.setAttribute('aria-hidden', 'true');
       root.append(resizeHandle);
     }
@@ -206,7 +206,11 @@
     for (const win of wins.values()) {
       const s = saved[win.id] || {};
       const remembered = win.opts.rememberVisible && typeof s.visible === 'boolean';
-      win.visible = win.opts.closable ? (remembered ? s.visible : win.opts.visible) : true;
+      // Wird nur neu angeordnet (z. B. weil das Programmfenster erst nach dem Start
+      // bildschirmfüllend wird), bleibt ein gerade geöffnetes Fenster offen.
+      const fallback = win.placed ? win.visible : win.opts.visible;
+      win.visible = win.opts.closable ? (remembered ? s.visible : fallback) : true;
+      win.placed = true;
       win.minimized = win.opts.minimizable ? Boolean(s.minimized) : false;
 
       if (win.opts.resizable) {
@@ -342,6 +346,7 @@
   function resetLayout() {
     saved = {};
     Pegel.settings.set(STORE_KEY, saved);
+    wins.forEach((win) => (win.placed = false)); // auch die Sichtbarkeit zurücksetzen
     applyLayout();
   }
 
@@ -353,7 +358,7 @@
     win.root.hidden = !win.visible;
     win.root.classList.toggle('is-minimized', win.minimized);
     if (win.minBtn) {
-      const label = win.minimized ? 'Ausklappen' : 'Einklappen';
+      const label = win.minimized ? Pegel.t('Ausklappen') : Pegel.t('Einklappen');
       win.minBtn.title = label;
       win.minBtn.setAttribute('aria-label', `${win.opts.title}: ${label}`);
       win.minBtn.setAttribute('aria-pressed', String(win.minimized));
