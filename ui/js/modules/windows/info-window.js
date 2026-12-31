@@ -8,9 +8,7 @@
  * Beim allerersten Start öffnet sich das Fenster automatisch, danach nur noch
  * über den Schalter INFO im Player.
  *
- * WICHTIG: Dieses Fenster gehört zu den rechtlichen Hinweisen von Pegel
- * (GPL-3.0 Abschnitt 5 d und ZUSATZBEDINGUNGEN.md). Es muss in allen
- * Fassungen erhalten und erreichbar bleiben.
+ * Dieses Fenster zeigt die rechtlichen Hinweise von Pegel (GPL-3.0, Abschnitt 5 d).
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -53,7 +51,7 @@
           <p class="pg-doc-loading">Anleitung wird geladen …</p>
         </article>
         <footer class="pg-info-footer">
-          ${esc(config.appName)} ${esc(config.version)} · Lizenz: ${esc(config.license)} mit Zusatzbedingungen · © ${esc(config.author)}
+          ${esc(config.appName)} ${esc(config.version)} · Lizenz: ${esc(config.license)} · © ${esc(config.author)}
         </footer>
       `;
 

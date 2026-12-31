@@ -12,7 +12,7 @@ Name und Rechteinhaber
     Bisher Platzhalter "Die Pegel-Autoren" in:
       - Cargo.toml (workspace.package.authors)
       - ui/js/config.js (author)
-      - README.md und ZUSATZBEDINGUNGEN.md ("Rechteinhaber")
+      - README.md ("Rechteinhaber")
     Ohne erreichbaren Rechteinhaber kann niemand um Erlaubnis für Name/Logo fragen.
 
 [ ] Name "Pegel" endgültig festlegen.
@@ -23,8 +23,7 @@ Name und Rechteinhaber
     Aktuell nur ein vorläufiges Programmsymbol: src-tauri/icons/pegel.svg
 
 [ ] Marke anmelden? (optional, DPMA ca. 290 €)
-    Ohne eingetragene Marke ist der Namensschutz aus den Zusatzbedingungen
-    in der Praxis schwach.
+    Ohne eingetragene Marke ist der Name nicht geschützt.
 
 
 Offizielle Quelle
@@ -40,8 +39,7 @@ Offizielle Quelle
 
 Rechtliches
 -----------
-[ ] Zusatzbedingungen (ZUSATZBEDINGUNGEN.md, GPL Abschnitt 7) und den Hinweis
-    "Pegel ist kostenlos" ggf. rechtlich prüfen lassen.
+[ ] Hinweis "Pegel ist kostenlos" ggf. rechtlich prüfen lassen.
 
 
 Zum Schluss

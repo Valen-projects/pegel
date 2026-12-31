@@ -250,12 +250,10 @@ Die Pakete zum Weitergeben baut GitHub (`.github/workflows/pakete.yml`); `./werk
 
 Rechteinhaber: **Valen-Projects** (Kontakt über die [Issues](https://github.com/Valen-projects/pegel/issues)).
 
-[GPL-3.0-or-later](LICENSE) mit [Zusatzbedingungen](ZUSATZBEDINGUNGEN.md) nach Abschnitt 7.
+[GPL-3.0-or-later](LICENSE), ohne zusätzliche Bedingungen.
 
 - Du darfst Pegel frei nutzen, verändern und weitergeben. Veränderte Fassungen müssen ebenfalls unter der GPL mit offenem Quellcode weitergegeben werden.
-- **Name und Logo „Pegel“** dürfen für veränderte oder verkaufte Fassungen nur mit Erlaubnis verwendet werden.
-- Veränderte Fassungen müssen als verändert gekennzeichnet sein.
-- Das Info-Fenster mit Lizenzhinweis und offizieller Quelle muss erhalten bleiben.
+- Verbindlich ist allein der Text der Lizenz.
 
 Pegel enthält Bausteine anderer freier Projekte, ihre Lizenzen stehen in [DRITTANBIETER-LIZENZEN.txt](DRITTANBIETER-LIZENZEN.txt).
 

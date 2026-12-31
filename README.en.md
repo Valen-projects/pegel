@@ -29,4 +29,4 @@ Please report problems in the [Issues](https://github.com/Valen-projects/pegel/i
 
 ## Licence
 
-[GPL-3.0-or-later](LICENSE) with [additional terms](ZUSATZBEDINGUNGEN.md) under section 7 (name and logo, marking of changes, legal notices). Copyright holder: Valen-Projects. Licences of included components: [DRITTANBIETER-LIZENZEN.txt](DRITTANBIETER-LIZENZEN.txt).
+[GPL-3.0-or-later](LICENSE), without additional terms. Copyright holder: Valen-Projects. Licences of included components: [DRITTANBIETER-LIZENZEN.txt](DRITTANBIETER-LIZENZEN.txt).
