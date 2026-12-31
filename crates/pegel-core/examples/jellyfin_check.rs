@@ -30,7 +30,7 @@ fn main() {
     println!("Stream: {}", jellyfin::stream_url(&s, &e.item_id).replace(&s.token, "<token>"));
     // Stream öffnen, spulen, Rest zählen
     use rodio::Source;
-    let mut src = pegel_core::ffmpeg::FfmpegSource::open_url(&jellyfin::stream_url(&s, &e.item_id), None).expect("Stream");
+    let mut src = pegel_core::ffmpeg::FfmpegSource::open_url(&jellyfin::stream_url(&s, &e.item_id), None, t.duration).expect("Stream");
     let rate = src.sample_rate().get() as f64 * src.channels().get() as f64;
     let total = src.total_duration().map(|d| d.as_secs_f64());
     src.try_seek(std::time::Duration::from_secs(12)).expect("Spulen");

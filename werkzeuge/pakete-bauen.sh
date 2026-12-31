@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Baut die Pakete zum Weitergeben:
+# Baut die Linux-Pakete auf diesem Rechner.
 #
-#   AppImage   eine Datei, läuft auf fast jedem Linux (mit Update-Funktion)
+# ACHTUNG: Sie laufen nur auf Systemen, die mindestens so neu sind wie dieses.
+# Zum Weitergeben ./werkzeuge/pakete-holen.sh nehmen (baut auf GitHub).
+#
+#   AppImage   eine Datei (mit Update-Funktion)
 #   .deb       für Debian, Ubuntu, Mint …
 #   .rpm       für Fedora, openSUSE …
 #

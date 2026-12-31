@@ -591,7 +591,7 @@ impl AudioThread {
                     _ => None,
                 };
                 let gains = Gains { track_gain: gain, ..Default::default() };
-                Ok((Box::new(crate::ffmpeg::FfmpegSource::open_url(&url, known)?), gains))
+                Ok((Box::new(crate::ffmpeg::FfmpegSource::open_url(&url, known, track.duration)?), gains))
             }
         }
     }

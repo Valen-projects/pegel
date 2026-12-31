@@ -3,7 +3,7 @@
  *
  * Kurz nach dem Start fragt Pegel nach, ob es eine neuere Version gibt. Wenn
  * ja: Hinweis in der Anzeige und oben im Menü "Update auf Version … installieren".
- * Solange Updates ausgeschaltet sind (bis zur ersten Veröffentlichung),
+ * Wo Pegel sich nicht selbst aktualisieren kann (alles außer dem AppImage),
  * meldet der Kern nie etwas – dann zeigt dieses Modul auch nichts an.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later

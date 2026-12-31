@@ -16,7 +16,7 @@ Thumbs.db
 /target/
 /src-tauri/gen/
 
-# Gebaute Pakete (werkzeuge/pakete-bauen.sh)
+# Gebaute Pakete (werkzeuge/pakete-holen.sh, pakete-bauen.sh)
 /pakete/
 
 # FFmpeg für das Windows-Paket (wird beim Bauen geladen)

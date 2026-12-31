@@ -1,6 +1,7 @@
 # Zusätzliche Bedingungen zur Lizenz (GPL-3.0, Abschnitt 7)
 
 Pegel steht unter der **GNU General Public License, Version 3 oder später** (siehe [LICENSE](LICENSE)).
+Rechteinhaber ist **Valen-Projects** (Kontakt: https://github.com/Valen-projects/pegel/issues).
 Nach Abschnitt 7 dieser Lizenz gelten zusätzlich die folgenden Bedingungen:
 
 1. **Name und Logo** (Abschnitt 7 e)
@@ -20,6 +21,8 @@ Nach Abschnitt 7 dieser Lizenz gelten zusätzlich die folgenden Bedingungen:
 ---
 
 ## Additional terms (GPL-3.0, section 7) – English summary
+
+Copyright holder: **Valen-Projects** (contact: https://github.com/Valen-projects/pegel/issues).
 
 1. **Name and logo (7e):** This license grants no rights to the name "Pegel" or its logo/icon. Modified
    versions and versions distributed for a fee may only use them with written permission of the

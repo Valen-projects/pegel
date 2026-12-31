@@ -6,10 +6,9 @@
 //! Unterschrift (öffentlicher Schlüssel in `tauri.conf.json`) und ersetzt die
 //! AppImage-Datei. Danach startet Pegel neu.
 //!
-//! **Bis zur ersten Veröffentlichung ausgeschaltet** ([`ENABLED`]). Zum
-//! Ausprobieren lässt es sich mit der Umgebungsvariable
-//! `PEGEL_UPDATE_ENDPOINT=<Adresse von latest.json>` einschalten – die
-//! Unterschrift wird auch dann geprüft.
+//! Zum Ausprobieren lässt sich mit der Umgebungsvariable
+//! `PEGEL_UPDATE_ENDPOINT=<Adresse von latest.json>` eine andere Adresse
+//! angeben – die Unterschrift wird auch dann geprüft.
 //!
 //! Updates gibt es nur für das AppImage. Andere Installationen (z. B. über
 //! `werkzeuge/installieren.sh` oder später Flatpak/AUR) aktualisiert man
@@ -21,8 +20,8 @@ use serde::Serialize;
 use tauri::{AppHandle, Url};
 use tauri_plugin_updater::UpdaterExt;
 
-/// Bei der ersten Veröffentlichung auf `true` stellen.
-pub const ENABLED: bool = false;
+/// Updates ganz abschalten: auf `false` stellen.
+pub const ENABLED: bool = true;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

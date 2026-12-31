@@ -5,9 +5,39 @@
 
 Ein kompakter, schneller Open-Source-Musikplayer im Geist der klassischen Desktop-Player der späten 90er: ein Player mit Leuchtanzeige, Lauftext und Spektrum-Balken, dazu Playlist, Equalizer und Bibliothek als eigenständige Fenster, die sich frei anordnen und aneinander andocken lassen. Das Design ist eigenständig, modern und gut lesbar.
 
-> **Version 0.1.0** – die erste nutzbare Fassung. Musik einlesen und abspielen (MP3, FLAC, OGG, M4A, WAV, AIFF, Opus, WMA), Playlist bearbeiten, speichern und laden, Zufall und Wiederholen, Equalizer, Spektrum-Anzeige, Bibliothek, Skins, Tastenkürzel und das Fenster-System funktionieren.
+*[English summary](README.en.md)*
 
-## Installieren (Linux)
+![Pegel mit Player, Equalizer, Playlist und Bibliothek](bilder/pegel.png)
+
+> **Version 0.2.0** – die erste veröffentlichte Fassung. Entwickelt und getestet unter **Linux**. Das **Windows-Paket ist noch ungetestet** – Rückmeldungen sind willkommen.
+
+## Herunterladen und installieren
+
+Alle Pakete gibt es kostenlos unter **[Releases](https://github.com/Valen-projects/pegel/releases/latest)**.
+
+### Linux
+
+- **AppImage** – eine einzige Datei ohne Installation: ausführbar machen (`chmod +x Pegel_*.AppImage` oder im Dateimanager unter „Eigenschaften“) und starten.
+- **.deb** für Debian 12, Ubuntu 22.04, Linux Mint 21 und neuere Fassungen.
+- **.rpm** für Fedora, openSUSE und ähnliche.
+
+Für Opus, WMA und Jellyfin braucht Pegel zusätzlich das Programm **FFmpeg** (Paket `ffmpeg`), das meist schon installiert ist.
+
+### Windows (ungetestet)
+
+`Pegel_…_x64-setup.exe` ist für Windows 10 und 11 (64 Bit) gedacht und braucht keine Administrator-Rechte. FFmpeg ist enthalten. **Diese Fassung wurde bisher nur gebaut, aber noch auf keinem Windows-Rechner ausprobiert.** Lässt sich etwas nicht anklicken, weil Pegel im Weg ist: mit **Alt+F4** oder über den Task-Manager beenden.
+
+Windows warnt vermutlich vor einem unbekannten Herausgeber, weil das Programm nicht kostenpflichtig signiert ist. Lade Pegel deshalb nur von der offiziellen Quelle oben. Ob es klappt oder nicht: Schreib es bitte in die [Issues](https://github.com/Valen-projects/pegel/issues).
+
+### Updates
+
+Das **AppImage** kann sich selbst aktualisieren. Kurz nach dem Start fragt Pegel bei GitHub nach einer neuen Version. Gibt es eine, erscheint ein Hinweis in der Anzeige und oben im Menü **Update auf Version … installieren**. Erst dann lädt Pegel sie, prüft die digitale Unterschrift und startet neu. Alle anderen Pakete aktualisiert man, indem man die neue Fassung drüber installiert.
+
+### Fehler melden
+
+Fehler und Wünsche bitte in die [Issues](https://github.com/Valen-projects/pegel/issues) schreiben: welches System, welches Paket, was du gemacht hast und was passiert ist.
+
+### Selbst bauen (Linux)
 
 Einmalig nötig: Rust und die Tauri-Abhängigkeiten. Unter Arch/CachyOS:
 
@@ -23,15 +53,6 @@ Dann im Pegel-Ordner:
 ```
 
 Das Bauen dauert einige Minuten. Danach ist **Pegel** im Anwendungsmenü zu finden. Installiert wird nur für deinen Benutzer (`~/.local/bin/pegel`), ohne Administrator-Rechte. Deine Einstellungen bleiben beim Aktualisieren und Entfernen erhalten.
-
-### Als Paket (AppImage, .deb, .rpm)
-
-Zum Weitergeben baut `./werkzeuge/pakete-bauen.sh` (einmalig vorher: `cargo install tauri-cli --version "^2" --locked`) drei Pakete in den Ordner `pakete/`:
-
-- **AppImage** – eine einzige Datei, läuft auf fast jedem Linux ohne Installation: ausführbar machen (`chmod +x Pegel_*.AppImage` oder im Dateimanager unter „Eigenschaften“) und starten.
-- **.deb** für Debian, Ubuntu, Linux Mint …, **.rpm** für Fedora, openSUSE …
-
-**Updates:** Das AppImage kann sich selbst aktualisieren. Gibt es eine neue Version, erscheint ein Hinweis in der Anzeige und oben im Menü **Update auf Version … installieren**. Pegel lädt sie, prüft die digitale Unterschrift und startet neu. *Bis zur ersten Veröffentlichung ist das noch ausgeschaltet.* Die .deb-/.rpm-Pakete und die Installation über `installieren.sh` aktualisiert man, indem man die neue Fassung drüber installiert.
 
 ## Musik laden und Playlist
 
@@ -60,7 +81,7 @@ Die Musik läuft beim Bearbeiten weiter. Entfernst du den laufenden Titel, spiel
 - Am **Fortschrittsbalken** springst du an eine Stelle im Titel, der **Lautstärkeregler** wird gespeichert.
 - Nach dem Ende eines Titels geht es automatisch weiter. Dateien, die sich nicht abspielen lassen, werden übersprungen und in der Playlist durchgestrichen.
 - **Weiterspielen, wo du aufgehört hast:** Pegel merkt sich den Titel und die Stelle. Nach dem nächsten Start steht der Titel pausiert an dieser Stelle bereit – **Play** spielt dort weiter. (Es startet nichts von selbst.) Abschalten: Menü → **Einstellungen** → **Beim Start an der letzten Stelle fortsetzen**.
-- **Opus und WMA** spielt Pegel über das Programm **FFmpeg** ab, das unter Linux fast immer installiert ist (sonst Paket `ffmpeg` installieren). Fehlt es, sagt Pegel das beim Abspielen.
+- **Opus und WMA** spielt Pegel über das Programm **FFmpeg** ab, das unter Linux meist schon installiert ist (sonst Paket `ffmpeg` installieren) und unter Windows mitgeliefert wird. Fehlt es, sagt Pegel das beim Abspielen.
 - **Klangqualität:** Verlustfreie Formate wie FLAC werden verlustfrei gelesen, auch mit 24 Bit und hohen Abtastraten. Hat eine Datei eine andere Abtastrate als das Ausgabegerät (typisch: Musik mit 44,1 kHz, System mit 48 kHz), rechnet Pegel mit einem hochwertigen Verfahren um (FFT-Resampler, wie in Studio-Programmen) – sauber bis in die höchsten Töne. Passen die Raten zusammen, gehen die Daten unverändert durch.
 - **Gleiche Lautstärke (ReplayGain):** Viele Musikdateien tragen eine Angabe, wie laut sie im Vergleich zu anderen sind (geschrieben z. B. von Ripping- oder Tagging-Programmen). Pegel gleicht damit die Lautstärke an, sodass du nicht bei jedem Titel nachregeln musst. Einstellung: Menü → **Einstellungen** → **Gleiche Lautstärke**:
   - **Automatisch** (Standard): Alben bleiben in sich stimmig – ein leises Zwischenstück bleibt leise. Bei Zufallswiedergabe gilt jeder Titel für sich.
@@ -223,7 +244,11 @@ Im Ordner `crates/pegel-core/examples/` liegen kleine Prüfprogramme, die ohne O
 
 Wird `ui/index.html` direkt im Browser geöffnet, sieht man nur eine Vorschau der Oberfläche. Ohne Rust-Kern spielt sie keine Musik.
 
+Die Pakete zum Weitergeben baut GitHub (`.github/workflows/pakete.yml`); `./werkzeuge/pakete-holen.sh` startet das und holt sie ab. `./werkzeuge/pakete-bauen.sh` baut die Linux-Pakete auf dem eigenen Rechner. Diese laufen aber nur auf Systemen, die mindestens so neu sind. Nach Änderungen an den Abhängigkeiten frischt `./werkzeuge/lizenzen-sammeln.py` die Lizenztexte auf.
+
 ## Lizenz
+
+Rechteinhaber: **Valen-Projects** (Kontakt über die [Issues](https://github.com/Valen-projects/pegel/issues)).
 
 [GPL-3.0-or-later](LICENSE) mit [Zusatzbedingungen](ZUSATZBEDINGUNGEN.md) nach Abschnitt 7.
 
@@ -231,5 +256,7 @@ Wird `ui/index.html` direkt im Browser geöffnet, sieht man nur eine Vorschau de
 - **Name und Logo „Pegel“** dürfen für veränderte oder verkaufte Fassungen nur mit Erlaubnis verwendet werden.
 - Veränderte Fassungen müssen als verändert gekennzeichnet sein.
 - Das Info-Fenster mit Lizenzhinweis und offizieller Quelle muss erhalten bleiben.
+
+Pegel enthält Bausteine anderer freier Projekte, ihre Lizenzen stehen in [DRITTANBIETER-LIZENZEN.txt](DRITTANBIETER-LIZENZEN.txt).
 
 Pegel ist ein eigenständiges Projekt. Es steht in keiner Verbindung zu anderen Musikplayern und verwendet keine fremden Namen, Logos oder Grafiken.

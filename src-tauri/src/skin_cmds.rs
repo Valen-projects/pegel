@@ -1,5 +1,5 @@
 //! Eigene Skins: CSS-Dateien im Skin-Ordner von Pegel
-//! (unter Linux `~/.local/share/org.pegel.player/skins/`) und klassische
+//! (unter Linux `~/.local/share/io.github.valen-projects.pegel/skins/`) und klassische
 //! Skins (`.wsz`) im Unterordner `klassisch/`.
 //!
 //! Ein Skin belegt einfach die Farb-Variablen aus `ui/css/themes/default.css`

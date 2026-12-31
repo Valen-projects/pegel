@@ -71,6 +71,8 @@
       let m;
 
       if (!line.trim()) { i++; continue; }
+      // Bilder (z. B. Bildschirmfotos) zeigt nur die Projektseite.
+      if (/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test(line)) { i++; continue; }
 
       if (RE.fence.test(line)) {
         const buf = [];

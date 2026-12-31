@@ -19,8 +19,8 @@
 
   window.Pegel.config = Object.freeze({
     appName,
-    version: '0.1.0',
-    author: 'Die Pegel-Autoren', // Platzhalter, bis der Name feststeht.
+    version: '0.2.0',
+    author: 'Valen-Projects',
     license: 'GPL-3.0-or-later',
 
     // Offizielle, kostenlose Quelle von Pegel (steht ganz oben im Info-Fenster).
